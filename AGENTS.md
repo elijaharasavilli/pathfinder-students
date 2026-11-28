@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## PathFinder rules
+- Design rules live in /DESIGN.md; motion constants in src/lib/motion.ts — use them, never ad-hoc easings. Why: one consistent cinematic feel.
+- App state is mock data in src/context/app-store.tsx (no backend yet; Firebase auth comes later). Why: frontend-only phase.
+- Particle shapes are plain TS in src/lib/particles/shapes.ts; ParticleCanvas only renders them and is lazy-loaded via ParticleScene (client-only, static SVG fallback). Why: SSR safety and testable shapes.
+- Reusable UI lives in src/components/pf/. Why: shared design system across screens.
+- Level/tree rules in src/lib/progress.ts, tested in src/test/progress.test.ts.
