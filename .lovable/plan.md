@@ -15,7 +15,7 @@ Role-finder questions and Day-detail topic quizzes stay untouched. Everything fo
 3. Section screens (each its own route under /career/...)
    - Checklist: 9 items with expandable how-to steps; self-drawing check, XP burst, vibration. Interview, mock, aptitude and application items auto-tick from their sections.
    - Resume builder: Edit/Preview toggle on mobile, side by side on laptop; Classic and Modern single-column templates; white A4 preview; prefill from skills and completed project days; "Write it for me" templates and action-verb picker; live ATS panel with keyword chips (tap missing → highlights the section); score ring; Download PDF via window.print with print-only CSS; autosave.
-   - Interview prep: 20 questions per role category (8 fundamentals, 8 practical, 4 HR) with outline, common mistake, difficulty, Practiced toggle; flashcards (3D flip, rubber-band, review-again queue); mock interview (8 questions, 2-min ring, self-rating, end screen with score, strengths, revisit list, XP).
+   - Interview prep: 20 questions for each of the 28 roles, specific to that role (8 fundamentals, 8 practical, 4 HR; 560 total) with outline, common mistake, difficulty, Practiced toggle; flashcards (3D flip, rubber-band, review-again queue); mock interview (8 questions, 2-min ring, self-rating, end screen with score, strengths, revisit list, XP).
    - Aptitude: Quantitative, Logical, Verbal × 5 sets × 10 MCQs with step-by-step solutions; per-set timer; score/accuracy history chart.
    - Coding path (roles with codeLevel low/high only): 4-level ladder with topics and platform home-page links; weekly target 5/10/15, "+1 solved", streak.
    - Profile builders: LinkedIn headlines + About, GitHub README, 3 outreach templates; copy buttons with animated Copied.
@@ -29,8 +29,8 @@ Role-finder questions and Day-detail topic quizzes stay untouched. Everything fo
 
 ## Technical details
 
-- New data: src/data/interview/ (one file per role category), src/data/aptitude/ (quant, logical, verbal), src/data/career.ts (checklist guides, job sites, certificates, coding ladders, timeline, salary tips, action verbs, role keywords), src/data/badges.ts.
-- New pure logic with tests: src/lib/readiness.ts (score, next step), src/lib/resume.ts (prefill, writers, ATS checks, score), src/lib/badges.ts (unlock rules), src/lib/masterPrompt.ts; validation test that every MCQ has 4 options, 1 correct answer and a solution, and every role category has 8/8/4 interview questions.
+- New data: src/data/interview/<category>.ts (each file holds the roles of that category, keyed by role id), src/data/aptitude/ (quant, logical, verbal), src/data/career.ts (checklist guides, job sites, certificates, coding ladders, timeline, salary tips, action verbs, role keywords), src/data/badges.ts.
+- New pure logic with tests: src/lib/readiness.ts (score, next step), src/lib/resume.ts (prefill, writers, ATS checks, score), src/lib/badges.ts (unlock rules), src/lib/masterPrompt.ts; validation test that every MCQ has 4 options, 1 correct answer and a solution, and every one of the 28 roles has exactly 8/8/4 interview questions.
 - Store: new persisted `career` slice (checklist, resume, interview practiced/mock results, aptitude history, coding counter, applications, badges seen) via src/lib/storage.ts.
 - New particle shape "document" in src/lib/particles/shapes.ts.
 - AGENTS.md rules added for the career data, readiness and master prompt modules.
