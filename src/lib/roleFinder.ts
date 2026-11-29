@@ -86,8 +86,47 @@ export function roleMatch(p: TypeProfile, role: Role, comfort: CodeComfort | nul
   return Math.max(0, Math.min(100, Math.round(sim * 100 - penalty)));
 }
 
+/** Unrounded similarity × 100 minus the code penalty (used for ranking). */
+export function rawRoleScore(p: TypeProfile, role: Role, comfort: CodeComfort | null) {
+  let dot = 0, pp = 0, rr = 0;
+  for (const t of TYPE_IDS) {
+    const a = p[t] / 100, b = role.traits[t] ?? 0;
+    dot += a * b; pp += a * a; rr += b * b;
+  }
+  const sim = pp && rr ? dot / Math.sqrt(pp * rr) : 0;
+  const penalty = role.codeLevel === "high" && comfort ? CODE_PENALTY[comfort] : 0;
+  return sim * 100 - penalty;
+}
+
+export const MATCH_FLOOR = 35;
+export const MIN_TOP_GAP = 3;
+
+/**
+ * Rescales raw scores across all roles so the best lands at 90–97% and the weakest at 35%,
+ * keeping the order. The top 3 are kept at least 3 points apart when their raw scores differ.
+ */
+export function rescaleMatches(raw: { id: string; score: number }[]) {
+  const sorted = [...raw].sort((a, b) => b.score - a.score);
+  const hi = sorted[0]?.score ?? 0, lo = sorted[sorted.length - 1]?.score ?? 0;
+  const top = Math.round(90 + 7 * Math.max(0, Math.min(1, hi / 100)));
+  const span = hi - lo;
+  const out: { id: string; match: number }[] = [];
+  sorted.forEach((r, i) => {
+    let m = span > 1e-9 ? Math.round(MATCH_FLOOR + ((r.score - lo) / span) * (top - MATCH_FLOOR)) : top;
+    const prev = out[i - 1], prevRaw = sorted[i - 1]?.score;
+    if (prev && prevRaw !== undefined) {
+      const same = Math.abs(prevRaw - r.score) < 1e-9;
+      if (same) m = prev.match;
+      else if (i < 3) m = Math.min(m, prev.match - MIN_TOP_GAP);
+      else m = Math.min(m, prev.match);
+    }
+    out.push({ id: r.id, match: Math.max(30, m) });
+  });
+  return out;
+}
+
 export function rankRoles(p: TypeProfile, comfort: CodeComfort | null, roles: Role[] = ROLES) {
-  return roles.map((r) => ({ id: r.id, match: roleMatch(p, r, comfort) })).sort((a, b) => b.match - a.match);
+  return rescaleMatches(roles.map((r) => ({ id: r.id, score: rawRoleScore(p, r, comfort) })));
 }
 
 /** 1st = best role for the primary type, 2nd = best role for the secondary type (by trait, then match). */

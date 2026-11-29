@@ -1,20 +1,25 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { FileText, ListChecks, Lock, MessagesSquare } from "lucide-react";
+import { ArrowRight, Award, Briefcase, Code2, FileText, Kanban, ListChecks, Map as MapIcon, MessagesSquare, Sigma, Sparkles, UserRound, type LucideIcon } from "lucide-react";
+import { AnimatedNumber } from "@/components/pf/AnimatedNumber";
 import { MonoLabel } from "@/components/pf/Bits";
-import { ProgressRing } from "@/components/pf/Progress";
+import { LockChip, ScoreRing } from "@/components/pf/CareerBits";
 import { RevealText } from "@/components/pf/RevealText";
 import { TabScreen } from "@/components/pf/TabScreen";
 import { useApp } from "@/context/app-store";
-import { listContainer, listItem } from "@/lib/motion";
+import { useCareer } from "@/hooks/use-career";
+import { appsSent, uniqueSets } from "@/lib/career";
+import { ease, listContainer, listItem } from "@/lib/motion";
+import { setOrigin } from "@/lib/origin";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/career")({
   head: () => ({
     meta: [
       { title: "Career — PathFinder" },
-      { name: "description", content: "Job Ready unlocks at 60%: resume, interview prep and checklist." },
+      { name: "description", content: "Your Job Ready hub: readiness score, checklist, resume, interview and aptitude prep, job tracker." },
       { property: "og:title", content: "Career — PathFinder" },
-      { property: "og:description", content: "Job Ready unlocks at 60%: resume, interview prep and checklist." },
+      { property: "og:description", content: "Your Job Ready hub: readiness score, checklist, resume, interview and aptitude prep, job tracker." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -22,38 +27,87 @@ export const Route = createFileRoute("/career")({
   component: CareerPage,
 });
 
-const UNLOCK = 0.6;
+type HubPath = "/career/checklist" | "/career/resume" | "/career/interview" | "/career/aptitude" | "/career/coding" | "/career/builders" | "/career/tracker" | "/career/guide" | "/career/achievements" | "/master-prompt";
+type Tile = { to: HubPath; title: string; meta: string; icon: LucideIcon; wide?: boolean; pro?: boolean };
 
 function CareerPage() {
-  const { learn, plan } = useApp();
-  const pct = plan.length ? learn.doneCount / plan.length : 0;
-  const toUnlock = Math.min(1, pct / UNLOCK);
+  const { career } = useApp();
+  const c = useCareer();
+  const codes = [c.role1, c.role2].some((r) => r && r.codeLevel !== "none");
+  const done = c.checklist.filter((x) => x.done).length;
+  const tiles: Tile[] = [
+    { to: "/career/checklist", title: "Job checklist", meta: `${done} / 9 done`, icon: ListChecks, wide: true },
+    { to: "/career/resume", title: "Resume builder", meta: c.ats ? `Score ${c.ats.score}` : "Start here", icon: FileText },
+    { to: "/career/interview", title: "Interview prep", meta: `${c.role1 ? c.practicedFor(c.role1.id) : 0} / 20 practiced`, icon: MessagesSquare },
+    { to: "/career/aptitude", title: "Aptitude", meta: `${uniqueSets(career.aptitude)} / 15 sets`, icon: Sigma },
+    ...(codes ? [{ to: "/career/coding", title: "Coding path", meta: "4 levels", icon: Code2 } as Tile] : []),
+    { to: "/career/builders", title: "Profile builders", meta: "LinkedIn · GitHub · Email", icon: UserRound },
+    { to: "/career/tracker", title: "Job tracker", meta: `${appsSent(career.apps)} applied`, icon: Kanban, wide: !codes },
+    { to: "/career/guide", title: "Role guide", meta: c.role1?.name ?? "Before you apply", icon: MapIcon },
+    { to: "/career/achievements", title: "Achievements", meta: `${c.earned.length} / 9 badges`, icon: Award },
+    { to: "/master-prompt", title: "Master Prompt", meta: "Your AI mentor brief", icon: Sparkles, wide: true, pro: true },
+  ];
+  const pct = Math.round(c.planPct * 100);
+
   return (
     <TabScreen>
       <MonoLabel>— Career</MonoLabel>
-      <RevealText lines={["Job ready,", "soon."]} className="display-hero mt-3 text-[52px]" lineClassName={(i) => (i === 1 ? "text-muted-foreground" : "")} />
-      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="mt-8 rounded-[24px] border border-ember/50 bg-raised p-6 shadow-ember edge-highlight">
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5">
-          <ProgressRing value={toUnlock} size={104} tone="xp">
-            <span className="font-display text-[24px] font-semibold tabular-nums">{Math.round(pct * 100)}%</span>
-          </ProgressRing>
-          <div className="min-w-0">
-            <p className="flex items-center gap-2 font-display text-[22px] font-semibold leading-tight"><Lock className="size-4 shrink-0 text-xp" /> Job Ready</p>
-            <p className="mt-1 text-[14px] text-muted-foreground">Unlocks at 60% · Resume, interview prep, checklist</p>
-          </div>
+      <RevealText lines={["Job ready,", c.unlocked ? "let's go." : "step by step."]} className="display-hero mt-3 text-[52px]" lineClassName={(i) => (i === 1 ? "text-muted-foreground" : "")} />
+      {!c.unlocked && <p className="mt-3 text-[14px] text-muted-foreground">Everything is open to explore. Sections fully unlock at 60% of your plan — you're at {pct}%.</p>}
+
+      {/* Readiness hero — the one standout */}
+      <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.48, ease: ease.enter }}
+        className="mt-7 rounded-[24px] border border-ember/50 bg-raised p-5 shadow-ember" aria-label="Job readiness">
+        <MonoLabel>— Job readiness</MonoLabel>
+        <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5">
+          <ScoreRing value={c.readiness.score} size={132} stroke={9}>
+            <div className="text-center">
+              <span className="font-display text-[38px] font-semibold leading-none tabular-nums"><AnimatedNumber value={c.readiness.score} from={0} />%</span>
+              <MonoLabel className="mt-1 block text-[9px]">Ready</MonoLabel>
+            </div>
+          </ScoreRing>
+          <ul className="min-w-0 space-y-2.5">
+            {c.readiness.parts.map((p, i) => (
+              <li key={p.id} className="min-w-0">
+                <div className="flex items-baseline justify-between gap-2 text-[12px]"><span className="truncate text-muted-foreground">{p.label}</span><span className="shrink-0 font-mono text-[10px] text-muted-foreground">{p.weight}%</span></div>
+                <div className="mt-1 h-[3px] overflow-hidden rounded-full bg-foreground/10">
+                  <motion.div className="h-full origin-left rounded-full bg-ember-gradient" initial={{ scaleX: 0 }} animate={{ scaleX: p.value }} transition={{ duration: 0.9, delay: 0.3 + i * 0.06, ease: ease.enter }} />
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
-      </motion.div>
-      <motion.ul variants={listContainer} initial="hidden" animate="show" className="mt-5 flex flex-col gap-3">
-        {[[FileText, "Resume builder", "A one-page resume from your projects and skills."], [MessagesSquare, "Interview prep", "Role-wise questions with model answers."], [ListChecks, "Job-ready checklist", "Portfolio, GitHub, LinkedIn and applications."]].map(([Icon, t, d]) => {
-          const I = Icon as typeof FileText;
-          return (
-            <motion.li key={t as string} variants={listItem} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 rounded-[20px] border border-border bg-surface p-4 opacity-70 edge-highlight">
-              <span className="grid size-11 place-items-center rounded-[14px] bg-foreground/5"><I className="size-5 text-muted-foreground" /></span>
-              <span className="min-w-0"><span className="block text-[15px] font-semibold">{t as string}</span><span className="block text-[13px] text-muted-foreground">{d as string}</span></span>
-            </motion.li>
-          );
-        })}
+        <Link to={c.readiness.next.to} onPointerDown={(e) => setOrigin(e.clientX, e.clientY)}
+          className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[18px] border border-border bg-surface p-4 edge-highlight">
+          <span className="min-w-0">
+            <MonoLabel className="text-ember">Next best step · +{c.readiness.next.gain} pts</MonoLabel>
+            <span className="mt-1 block text-[16px] font-semibold">{c.readiness.next.title}</span>
+            <span className="block text-[13px] text-muted-foreground">{c.readiness.next.body}</span>
+          </span>
+          <ArrowRight className="size-5 shrink-0" />
+        </Link>
+      </motion.section>
+
+      <motion.ul variants={listContainer} initial="hidden" animate="show" className="mt-5 grid grid-cols-2 gap-3">
+        {tiles.map((t) => (
+          <motion.li key={t.to} variants={listItem} className={cn(t.wide && "col-span-2")}>
+            <Link to={t.to} onPointerDown={(e) => setOrigin(e.clientX, e.clientY)} className="group block h-full">
+              <motion.div whileHover={{ y: -2 }} whileTap={{ scaleX: 1.02, scaleY: 0.96 }}
+                className={cn("flex h-full min-h-[128px] flex-col justify-between rounded-[20px] border bg-surface p-4 edge-highlight transition-colors group-hover:border-foreground/20", t.pro ? "border-xp/40" : "border-border")}>
+                <div className="flex items-start justify-between gap-2">
+                  <span className={cn("grid size-11 place-items-center rounded-[14px] transition-transform group-hover:rotate-6", t.pro ? "bg-xp/15 text-xp" : "bg-foreground/5")}><t.icon className="size-5" /></span>
+                  {t.pro ? <span className="rounded-full bg-xp/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-xp">Pro</span> : !c.unlocked && <LockChip />}
+                </div>
+                <span className="mt-3 block min-w-0">
+                  <span className="block text-[15px] font-semibold leading-tight">{t.title}</span>
+                  <span className="mt-0.5 block truncate text-[12px] text-muted-foreground">{t.meta}</span>
+                </span>
+              </motion.div>
+            </Link>
+          </motion.li>
+        ))}
       </motion.ul>
+      <p className="mt-6 flex items-center gap-2 text-[13px] text-muted-foreground"><Briefcase className="size-4" /> Your progress here is saved on this device.</p>
     </TabScreen>
   );
 }

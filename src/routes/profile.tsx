@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { ArrowLeftRight, ChevronRight, Compass, Sparkles, Trash2, Volume2 } from "lucide-react";
+import { ArrowLeftRight, Briefcase, ChevronRight, Compass, FileText, Sparkles, Trash2, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { MonoLabel, ThemeToggle } from "@/components/pf/Bits";
+import { BadgeShelf } from "@/components/pf/BadgeShelf";
 import { Button } from "@/components/pf/Button";
 import { RankBadge, RankedSelect } from "@/components/pf/RankedSelect";
 import { RoleIcon } from "@/components/pf/RoleBits";
@@ -15,6 +16,8 @@ import { useApp } from "@/context/app-store";
 import { VIDEO_LANGUAGES } from "@/data/languages";
 import { PROGRAMMING_LANGUAGES } from "@/data/programmingLanguages";
 import { roleById } from "@/data/roles";
+import { useCareer } from "@/hooks/use-career";
+import { setOrigin } from "@/lib/origin";
 import { spring, vibrate } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +53,7 @@ function ProfilePage() {
   const roles = displayRoleIds.slice(0, 2).map((id) => roleById(id)).filter((r) => !!r);
   const [pending, setPending] = useState<null | { days?: number; hours?: string }>(null);
   const [resetOpen, setResetOpen] = useState(false);
+  const career = useCareer();
 
   const applyPending = () => {
     if (!pending) return;
@@ -90,6 +94,22 @@ function ProfilePage() {
         )}
         <Link to="/roles" className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center text-[14px] font-semibold text-muted-foreground">Change roles</Link>
       </Section>
+
+      <Section label={`— Badges · ${career.earned.length} / ${career.badges.length}`}>
+        <BadgeShelf badges={career.badges} compact />
+        <Link to="/career/achievements" onPointerDown={(e) => setOrigin(e.clientX, e.clientY)} className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center text-[14px] font-semibold text-muted-foreground">See unlock conditions</Link>
+      </Section>
+
+      <Link to="/master-prompt" className="mt-6 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-[20px] border border-xp/40 bg-raised p-5 edge-highlight">
+        <span className="grid size-11 place-items-center rounded-[14px] bg-xp/15 text-xp"><FileText className="size-5" /></span>
+        <span className="min-w-0"><span className="block text-[15px] font-semibold">Master Prompt <span className="ml-1 rounded-full bg-xp/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-xp">Pro</span></span><span className="block text-[13px] text-muted-foreground">Your whole journey, ready for any AI chat.</span></span>
+        <ChevronRight className="size-4 text-muted-foreground" />
+      </Link>
+      <Link to="/career" className="mt-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-[20px] border border-border bg-surface p-5 edge-highlight">
+        <span className="grid size-11 place-items-center rounded-[14px] bg-foreground/5"><Briefcase className="size-5" /></span>
+        <span className="min-w-0"><span className="block text-[15px] font-semibold">Job readiness · {career.readiness.score}%</span><span className="block text-[13px] text-muted-foreground">{career.readiness.next.title}</span></span>
+        <ChevronRight className="size-4 text-muted-foreground" />
+      </Link>
 
       <Section label="— Video languages">
         <RankedSelect

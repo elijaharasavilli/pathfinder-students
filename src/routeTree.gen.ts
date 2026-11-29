@@ -18,6 +18,7 @@ import { Route as FocusRouteImport } from './routes/focus'
 import { Route as GeneratingRouteImport } from './routes/generating'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as LanguagesRouteImport } from './routes/languages'
+import { Route as MasterPromptRouteImport } from './routes/master-prompt'
 import { Route as ModeRouteImport } from './routes/mode'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ProgressRouteImport } from './routes/progress'
@@ -26,6 +27,15 @@ import { Route as RoadmapRouteImport } from './routes/roadmap'
 import { Route as RolesRouteImport } from './routes/roles'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as VideosRouteImport } from './routes/videos'
+import { Route as CareerAchievementsRouteImport } from './routes/career_.achievements'
+import { Route as CareerAptitudeRouteImport } from './routes/career_.aptitude'
+import { Route as CareerBuildersRouteImport } from './routes/career_.builders'
+import { Route as CareerChecklistRouteImport } from './routes/career_.checklist'
+import { Route as CareerCodingRouteImport } from './routes/career_.coding'
+import { Route as CareerGuideRouteImport } from './routes/career_.guide'
+import { Route as CareerInterviewRouteImport } from './routes/career_.interview'
+import { Route as CareerResumeRouteImport } from './routes/career_.resume'
+import { Route as CareerTrackerRouteImport } from './routes/career_.tracker'
 import { Route as DayDayRouteImport } from './routes/day.$day'
 import { Route as OnboardingStepRouteImport } from './routes/onboarding.$step'
 import { Route as QuizQRouteImport } from './routes/quiz.$q'
@@ -76,6 +86,11 @@ const LanguagesRoute = LanguagesRouteImport.update({
   path: '/languages',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MasterPromptRoute = MasterPromptRouteImport.update({
+  id: '/master-prompt',
+  path: '/master-prompt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ModeRoute = ModeRouteImport.update({
   id: '/mode',
   path: '/mode',
@@ -116,6 +131,51 @@ const VideosRoute = VideosRouteImport.update({
   path: '/videos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CareerAchievementsRoute = CareerAchievementsRouteImport.update({
+  id: '/career_/achievements',
+  path: '/career/achievements',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareerAptitudeRoute = CareerAptitudeRouteImport.update({
+  id: '/career_/aptitude',
+  path: '/career/aptitude',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareerBuildersRoute = CareerBuildersRouteImport.update({
+  id: '/career_/builders',
+  path: '/career/builders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareerChecklistRoute = CareerChecklistRouteImport.update({
+  id: '/career_/checklist',
+  path: '/career/checklist',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareerCodingRoute = CareerCodingRouteImport.update({
+  id: '/career_/coding',
+  path: '/career/coding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareerGuideRoute = CareerGuideRouteImport.update({
+  id: '/career_/guide',
+  path: '/career/guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareerInterviewRoute = CareerInterviewRouteImport.update({
+  id: '/career_/interview',
+  path: '/career/interview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareerResumeRoute = CareerResumeRouteImport.update({
+  id: '/career_/resume',
+  path: '/career/resume',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareerTrackerRoute = CareerTrackerRouteImport.update({
+  id: '/career_/tracker',
+  path: '/career/tracker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DayDayRoute = DayDayRouteImport.update({
   id: '/day/$day',
   path: '/day/$day',
@@ -147,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/generating': typeof GeneratingRoute
   '/home': typeof HomeRoute
   '/languages': typeof LanguagesRoute
+  '/master-prompt': typeof MasterPromptRoute
   '/mode': typeof ModeRoute
   '/profile': typeof ProfileRoute
   '/progress': typeof ProgressRoute
@@ -155,6 +216,15 @@ export interface FileRoutesByFullPath {
   '/roles': typeof RolesRoute
   '/signup': typeof SignupRoute
   '/videos': typeof VideosRoute
+  '/career/achievements': typeof CareerAchievementsRoute
+  '/career/aptitude': typeof CareerAptitudeRoute
+  '/career/builders': typeof CareerBuildersRoute
+  '/career/checklist': typeof CareerChecklistRoute
+  '/career/coding': typeof CareerCodingRoute
+  '/career/guide': typeof CareerGuideRoute
+  '/career/interview': typeof CareerInterviewRoute
+  '/career/resume': typeof CareerResumeRoute
+  '/career/tracker': typeof CareerTrackerRoute
   '/day/$day': typeof DayDayRoute
   '/onboarding/$step': typeof OnboardingStepRoute
   '/quiz/$q': typeof QuizQRoute
@@ -170,6 +240,7 @@ export interface FileRoutesByTo {
   '/generating': typeof GeneratingRoute
   '/home': typeof HomeRoute
   '/languages': typeof LanguagesRoute
+  '/master-prompt': typeof MasterPromptRoute
   '/mode': typeof ModeRoute
   '/profile': typeof ProfileRoute
   '/progress': typeof ProgressRoute
@@ -178,6 +249,15 @@ export interface FileRoutesByTo {
   '/roles': typeof RolesRoute
   '/signup': typeof SignupRoute
   '/videos': typeof VideosRoute
+  '/career/achievements': typeof CareerAchievementsRoute
+  '/career/aptitude': typeof CareerAptitudeRoute
+  '/career/builders': typeof CareerBuildersRoute
+  '/career/checklist': typeof CareerChecklistRoute
+  '/career/coding': typeof CareerCodingRoute
+  '/career/guide': typeof CareerGuideRoute
+  '/career/interview': typeof CareerInterviewRoute
+  '/career/resume': typeof CareerResumeRoute
+  '/career/tracker': typeof CareerTrackerRoute
   '/day/$day': typeof DayDayRoute
   '/onboarding/$step': typeof OnboardingStepRoute
   '/quiz/$q': typeof QuizQRoute
@@ -194,6 +274,7 @@ export interface FileRoutesById {
   '/generating': typeof GeneratingRoute
   '/home': typeof HomeRoute
   '/languages': typeof LanguagesRoute
+  '/master-prompt': typeof MasterPromptRoute
   '/mode': typeof ModeRoute
   '/profile': typeof ProfileRoute
   '/progress': typeof ProgressRoute
@@ -202,6 +283,15 @@ export interface FileRoutesById {
   '/roles': typeof RolesRoute
   '/signup': typeof SignupRoute
   '/videos': typeof VideosRoute
+  '/career_/achievements': typeof CareerAchievementsRoute
+  '/career_/aptitude': typeof CareerAptitudeRoute
+  '/career_/builders': typeof CareerBuildersRoute
+  '/career_/checklist': typeof CareerChecklistRoute
+  '/career_/coding': typeof CareerCodingRoute
+  '/career_/guide': typeof CareerGuideRoute
+  '/career_/interview': typeof CareerInterviewRoute
+  '/career_/resume': typeof CareerResumeRoute
+  '/career_/tracker': typeof CareerTrackerRoute
   '/day/$day': typeof DayDayRoute
   '/onboarding/$step': typeof OnboardingStepRoute
   '/quiz/$q': typeof QuizQRoute
@@ -219,6 +309,7 @@ export interface FileRouteTypes {
     | '/generating'
     | '/home'
     | '/languages'
+    | '/master-prompt'
     | '/mode'
     | '/profile'
     | '/progress'
@@ -227,6 +318,15 @@ export interface FileRouteTypes {
     | '/roles'
     | '/signup'
     | '/videos'
+    | '/career/achievements'
+    | '/career/aptitude'
+    | '/career/builders'
+    | '/career/checklist'
+    | '/career/coding'
+    | '/career/guide'
+    | '/career/interview'
+    | '/career/resume'
+    | '/career/tracker'
     | '/day/$day'
     | '/onboarding/$step'
     | '/quiz/$q'
@@ -242,6 +342,7 @@ export interface FileRouteTypes {
     | '/generating'
     | '/home'
     | '/languages'
+    | '/master-prompt'
     | '/mode'
     | '/profile'
     | '/progress'
@@ -250,6 +351,15 @@ export interface FileRouteTypes {
     | '/roles'
     | '/signup'
     | '/videos'
+    | '/career/achievements'
+    | '/career/aptitude'
+    | '/career/builders'
+    | '/career/checklist'
+    | '/career/coding'
+    | '/career/guide'
+    | '/career/interview'
+    | '/career/resume'
+    | '/career/tracker'
     | '/day/$day'
     | '/onboarding/$step'
     | '/quiz/$q'
@@ -265,6 +375,7 @@ export interface FileRouteTypes {
     | '/generating'
     | '/home'
     | '/languages'
+    | '/master-prompt'
     | '/mode'
     | '/profile'
     | '/progress'
@@ -273,6 +384,15 @@ export interface FileRouteTypes {
     | '/roles'
     | '/signup'
     | '/videos'
+    | '/career_/achievements'
+    | '/career_/aptitude'
+    | '/career_/builders'
+    | '/career_/checklist'
+    | '/career_/coding'
+    | '/career_/guide'
+    | '/career_/interview'
+    | '/career_/resume'
+    | '/career_/tracker'
     | '/day/$day'
     | '/onboarding/$step'
     | '/quiz/$q'
@@ -289,6 +409,7 @@ export interface RootRouteChildren {
   GeneratingRoute: typeof GeneratingRoute
   HomeRoute: typeof HomeRoute
   LanguagesRoute: typeof LanguagesRoute
+  MasterPromptRoute: typeof MasterPromptRoute
   ModeRoute: typeof ModeRoute
   ProfileRoute: typeof ProfileRoute
   ProgressRoute: typeof ProgressRoute
@@ -297,6 +418,15 @@ export interface RootRouteChildren {
   RolesRoute: typeof RolesRoute
   SignupRoute: typeof SignupRoute
   VideosRoute: typeof VideosRoute
+  CareerAchievementsRoute: typeof CareerAchievementsRoute
+  CareerAptitudeRoute: typeof CareerAptitudeRoute
+  CareerBuildersRoute: typeof CareerBuildersRoute
+  CareerChecklistRoute: typeof CareerChecklistRoute
+  CareerCodingRoute: typeof CareerCodingRoute
+  CareerGuideRoute: typeof CareerGuideRoute
+  CareerInterviewRoute: typeof CareerInterviewRoute
+  CareerResumeRoute: typeof CareerResumeRoute
+  CareerTrackerRoute: typeof CareerTrackerRoute
   DayDayRoute: typeof DayDayRoute
   OnboardingStepRoute: typeof OnboardingStepRoute
   QuizQRoute: typeof QuizQRoute
@@ -368,6 +498,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LanguagesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/master-prompt': {
+      id: '/master-prompt'
+      path: '/master-prompt'
+      fullPath: '/master-prompt'
+      preLoaderRoute: typeof MasterPromptRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mode': {
       id: '/mode'
       path: '/mode'
@@ -424,6 +561,69 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VideosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/career_/achievements': {
+      id: '/career_/achievements'
+      path: '/career/achievements'
+      fullPath: '/career/achievements'
+      preLoaderRoute: typeof CareerAchievementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/career_/aptitude': {
+      id: '/career_/aptitude'
+      path: '/career/aptitude'
+      fullPath: '/career/aptitude'
+      preLoaderRoute: typeof CareerAptitudeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/career_/builders': {
+      id: '/career_/builders'
+      path: '/career/builders'
+      fullPath: '/career/builders'
+      preLoaderRoute: typeof CareerBuildersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/career_/checklist': {
+      id: '/career_/checklist'
+      path: '/career/checklist'
+      fullPath: '/career/checklist'
+      preLoaderRoute: typeof CareerChecklistRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/career_/coding': {
+      id: '/career_/coding'
+      path: '/career/coding'
+      fullPath: '/career/coding'
+      preLoaderRoute: typeof CareerCodingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/career_/guide': {
+      id: '/career_/guide'
+      path: '/career/guide'
+      fullPath: '/career/guide'
+      preLoaderRoute: typeof CareerGuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/career_/interview': {
+      id: '/career_/interview'
+      path: '/career/interview'
+      fullPath: '/career/interview'
+      preLoaderRoute: typeof CareerInterviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/career_/resume': {
+      id: '/career_/resume'
+      path: '/career/resume'
+      fullPath: '/career/resume'
+      preLoaderRoute: typeof CareerResumeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/career_/tracker': {
+      id: '/career_/tracker'
+      path: '/career/tracker'
+      fullPath: '/career/tracker'
+      preLoaderRoute: typeof CareerTrackerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/day/$day': {
       id: '/day/$day'
       path: '/day/$day'
@@ -465,6 +665,7 @@ const rootRouteChildren: RootRouteChildren = {
   GeneratingRoute: GeneratingRoute,
   HomeRoute: HomeRoute,
   LanguagesRoute: LanguagesRoute,
+  MasterPromptRoute: MasterPromptRoute,
   ModeRoute: ModeRoute,
   ProfileRoute: ProfileRoute,
   ProgressRoute: ProgressRoute,
@@ -473,6 +674,15 @@ const rootRouteChildren: RootRouteChildren = {
   RolesRoute: RolesRoute,
   SignupRoute: SignupRoute,
   VideosRoute: VideosRoute,
+  CareerAchievementsRoute: CareerAchievementsRoute,
+  CareerAptitudeRoute: CareerAptitudeRoute,
+  CareerBuildersRoute: CareerBuildersRoute,
+  CareerChecklistRoute: CareerChecklistRoute,
+  CareerCodingRoute: CareerCodingRoute,
+  CareerGuideRoute: CareerGuideRoute,
+  CareerInterviewRoute: CareerInterviewRoute,
+  CareerResumeRoute: CareerResumeRoute,
+  CareerTrackerRoute: CareerTrackerRoute,
   DayDayRoute: DayDayRoute,
   OnboardingStepRoute: OnboardingStepRoute,
   QuizQRoute: QuizQRoute,

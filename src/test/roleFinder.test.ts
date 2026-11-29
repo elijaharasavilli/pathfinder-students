@@ -3,7 +3,7 @@ import { FINDER_QUESTIONS, NOT_SURE } from "@/data/roleFinder";
 import { ROLES, roleById } from "@/data/roles";
 import { TYPE_IDS } from "@/data/thinkingTypes";
 import {
-  applyTasters, confidence, diffProfiles, maxPoints, normalize, rawPoints, roleMatch, scoreProfile, selectAnswer, suggestRoles, topTypes, type TypeProfile,
+  applyTasters, confidence, diffProfiles, maxPoints, normalize, rawPoints, rankRoles, rawRoleScore, rescaleMatches, roleMatch, scoreProfile, selectAnswer, suggestRoles, topTypes, type TypeProfile,
 } from "@/lib/roleFinder";
 
 const flat = (v: number): TypeProfile => ({ BUILD: v, DESIGN: v, DATA: v, SECURE: v, SYSTEMS: v, PEOPLE: v });
@@ -77,5 +77,32 @@ describe("role finder scoring", () => {
   });
   it("diff shows what changed", () => {
     expect(diffProfiles(flat(40), { ...flat(40), DESIGN: 52 })).toEqual([{ type: "DESIGN", delta: 12 }]);
+  });
+});
+
+describe("match % rescale", () => {
+  const p: TypeProfile = { BUILD: 80, DESIGN: 60, DATA: 30, SECURE: 10, SYSTEMS: 40, PEOPLE: 20 };
+  it("keeps raw order, best 90–97, weakest 30–40", () => {
+    const ranked = rankRoles(p, "love");
+    expect(ranked).toHaveLength(28);
+    const raw = ROLES.map((r) => ({ id: r.id, s: rawRoleScore(p, r, "love") })).sort((a, b) => b.s - a.s);
+    expect(ranked.map((r) => r.id)).toEqual(raw.map((r) => r.id));
+    expect(ranked[0]!.match).toBeGreaterThanOrEqual(90);
+    expect(ranked[0]!.match).toBeLessThanOrEqual(97);
+    expect(ranked[27]!.match).toBeGreaterThanOrEqual(30);
+    expect(ranked[27]!.match).toBeLessThanOrEqual(40);
+    for (let i = 1; i < ranked.length; i++) expect(ranked[i]!.match).toBeLessThanOrEqual(ranked[i - 1]!.match);
+  });
+  it("top 3 are at least 3 points apart when raw scores differ", () => {
+    const out = rescaleMatches([{ id: "a", score: 80 }, { id: "b", score: 79.9 }, { id: "c", score: 79.8 }, { id: "d", score: 20 }]);
+    expect(out[0]!.match - out[1]!.match).toBeGreaterThanOrEqual(3);
+    expect(out[1]!.match - out[2]!.match).toBeGreaterThanOrEqual(3);
+    const real = rankRoles(p, "little");
+    expect(real[0]!.match - real[1]!.match).toBeGreaterThanOrEqual(3);
+    expect(real[1]!.match - real[2]!.match).toBeGreaterThanOrEqual(3);
+  });
+  it("equal raw scores stay equal", () => {
+    const out = rescaleMatches([{ id: "a", score: 70 }, { id: "b", score: 70 }, { id: "c", score: 10 }]);
+    expect(out[0]!.match).toBe(out[1]!.match);
   });
 });

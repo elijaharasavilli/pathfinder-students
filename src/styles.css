@@ -88,10 +88,16 @@
   --color-type-design: var(--type-design);
   --color-type-people: var(--type-people);
   --color-cta: var(--cta);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
   --color-cta-foreground: var(--cta-foreground);
 }
 
 :root {
+  --paper: oklch(1 0 0);
+  --ink: oklch(0.185 0.004 264);
+  --ink-muted: oklch(0.45 0.01 260);
   --radius: 1.25rem;
   /* PathFinder dark (default) */
   --background: oklch(0.135 0.004 264);      /* #08090B */
@@ -221,4 +227,14 @@
   20%, 80% { transform: translateX(3px); }
   30%, 50%, 70% { transform: translateX(-6px); }
   40%, 60% { transform: translateX(6px); }
+}
+
+/* Resume: print only the A4 page. */
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body * { visibility: hidden !important; }
+  .print-resume, .print-resume * { visibility: visible !important; }
+  .print-resume { position: absolute; inset: 0 auto auto 0; width: 100% !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; background: #fff !important; color: #000 !important; transform: none !important; }
+  .print-resume * { color: #000 !important; }
+  .print-resume article { width: 100% !important; min-height: 0 !important; padding: 0 !important; }
 }

@@ -6,6 +6,7 @@ import { has, load, save, clear } from "@/lib/storage";
 import { topicById, topicsForSkill } from "@/data/topics";
 import type { TypeId } from "@/data/thinkingTypes";
 import { selectAnswer, type Feedback, type FinderResult } from "@/lib/roleFinder";
+import { EMPTY_CAREER, type CareerState } from "@/lib/career";
 
 export type Answers = { year: string | null; hours: string | null; knowsRole: "yes" | "no" | null };
 export type Profile = { name: string; phone: string; email: string };
@@ -53,6 +54,8 @@ type Store = {
   finder: Finder; setFinderAnswer: (q: string, v: string[]) => void; setTaster: (t: TypeId, f: Feedback) => void;
   saveFinderResult: (r: FinderResult) => void; retakeFinder: () => void;
   profile: Profile; setProfile: (p: Profile) => void;
+  /** Job Ready hub state (checklist, resume, interview, aptitude, coding, tracker, badges). */
+  career: CareerState; updateCareer: (fn: (c: CareerState) => CareerState) => void;
   progress: Progress; addXp: (n: number) => void;
   plan: PlanDay[]; currentDay: number; learn: Learn;
   toggleTask: (n: number, task: string) => boolean;
@@ -91,6 +94,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [finder, setFinder] = useState<Finder>(EMPTY_FINDER);
   const [profile, setProfile] = useState<Profile>({ name: "", phone: "", email: "" });
   const [learn, setLearn] = useState<Learn>(FRESH);
+  const [career, setCareer] = useState<CareerState>(EMPTY_CAREER);
   const [theme, setTheme] = useState<Theme>("dark");
   const [sounds, setSounds] = useState(false);
 
@@ -102,6 +106,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setPreferences((p) => ({ ...p, ...load<Partial<Preferences>>("preferences", {}) }));
     setFinder((f) => ({ ...f, ...load<Partial<Finder>>("finder", {}) }));
     setProfile((p) => load("profile", p));
+    setCareer((c) => ({ ...c, ...load<Partial<CareerState>>("career", {}) }));
     setTheme(load<Theme>("theme", "dark"));
     setSounds(load("sounds", false));
     let l = has("learn") ? { ...FRESH, ...load<Partial<Learn>>("learn", {}) } : demoLearn(now);
@@ -122,6 +127,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => { if (hydrated) save("finder", finder); }, [hydrated, finder]);
   useEffect(() => { if (hydrated) save("profile", profile); }, [hydrated, profile]);
   useEffect(() => { if (hydrated) save("learn", learn); }, [hydrated, learn]);
+  useEffect(() => { if (hydrated) save("career", career); }, [hydrated, career]);
   useEffect(() => { if (hydrated) save("sounds", sounds); }, [hydrated, sounds]);
   useEffect(() => {
     document.documentElement.classList.toggle("light", theme === "light");
@@ -139,6 +145,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const setTaster = useCallback((t: TypeId, fb: Feedback) => setFinder((f) => ({ ...f, tasters: { ...f.tasters, [t]: fb } })), []);
   const saveFinderResult = useCallback((r: FinderResult) => setFinder((f) => ({ ...f, history: [...f.history, r].slice(-20) })), []);
   const retakeFinder = useCallback(() => setFinder((f) => ({ ...f, answers: {}, tasters: {} })), []);
+  const updateCareer = useCallback((fn: (c: CareerState) => CareerState) => setCareer(fn), []);
   const addXp = useCallback((n: number) => setLearn((l) => ({ ...l, xp: l.xp + n })), []);
 
   // Until onboarding sets real roles, the app previews a two-role demo.
@@ -219,11 +226,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(
     () => ({
       hydrated, answers, setAnswer, preferences, setPref, roleIds: chosenIds, displayRoleIds: roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder,
-      profile, setProfile, progress, addXp, plan, currentDay, learn, toggleTask, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched,
+      profile, setProfile, career, updateCareer, progress, addXp, plan, currentDay, learn, toggleTask, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched,
       addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress,
       theme, toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")), sounds, setSounds,
     }),
-    [hydrated, answers, setAnswer, preferences, setPref, chosenIds, roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder, profile, progress, addXp, plan, currentDay, learn,
+    [hydrated, answers, setAnswer, preferences, setPref, chosenIds, roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder, profile, career, updateCareer, progress, addXp, plan, currentDay, learn,
       toggleTask, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched, addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress, theme, sounds],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

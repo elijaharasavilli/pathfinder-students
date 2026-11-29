@@ -10,7 +10,9 @@ export type ShapeSpec =
   /** Two SVG icons (24x24 Lucide markup): main large, second small beside it. */
   | { kind: "dualIcon"; main: string; side?: string }
   /** Path that splits into two branches near the top. */
-  | { kind: "fork"; split: boolean };
+  | { kind: "fork"; split: boolean }
+  /** A glowing page with text lines (Master Prompt). */
+  | { kind: "document" };
 
 export type Shape = { positions: Float32Array; colors: Float32Array };
 type RGB = [number, number, number];
@@ -263,6 +265,27 @@ function fork(count: number, light: boolean, split: boolean) {
   });
 }
 
+function documentShape(count: number, light: boolean) {
+  const W = 2.6, H = 3.4;
+  return make(count, light, (i, r) => {
+    if (i % 10 === 0) return { p: [(r() - 0.5) * 10, (r() - 0.5) * 7, (r() - 0.5) * 4 - 1], c: mix(EMBER_A, EMBER_B, r()) };
+    const j = (s2: number) => (r() - 0.5) * s2;
+    if (i % 3 === 0) {
+      // page outline with a folded top-right corner
+      const t = r() * 4, side = Math.floor(t), u = t - side;
+      const pts: [number, number][] = side === 0 ? [[-W / 2 + u * (W - 0.6), H / 2]] : side === 1 ? [[W / 2, H / 2 - 0.6 - u * (H - 0.6)]] : side === 2 ? [[W / 2 - u * W, -H / 2]] : [[-W / 2, -H / 2 + u * H]];
+      const [x, y] = pts[0]!;
+      return { p: [x + j(0.05), y + j(0.05), j(0.1)], c: mix(EMBER_A, EMBER_B, r()) };
+    }
+    // text lines, the first one a bright heading
+    const line = Math.floor(r() * 9);
+    const y = H / 2 - 0.55 - line * 0.33;
+    const len = line === 0 ? 0.55 : [0.92, 0.8, 0.88, 0.6, 0.9, 0.75, 0.85, 0.5][line - 1] ?? 0.8;
+    const x = -W / 2 + 0.3 + r() * (W - 0.6) * len;
+    return { p: [x, y + j(0.04), j(0.08)], c: line === 0 ? mix(GOLD, BLOOM, 0.4) : mix(EMBER_A, EMBER_B, r()) };
+  });
+}
+
 export function buildShape(spec: ShapeSpec, count: number, light: boolean): Shape {
   switch (spec.kind) {
     case "scatter":
@@ -281,5 +304,7 @@ export function buildShape(spec: ShapeSpec, count: number, light: boolean): Shap
       return dualIcon(count, light, spec.main, spec.side);
     case "fork":
       return fork(count, light, spec.split);
+    case "document":
+      return documentShape(count, light);
   }
 }
