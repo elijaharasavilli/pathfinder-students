@@ -5,8 +5,12 @@ export type ShapeSpec =
   | { kind: "river" }
   | { kind: "path" }
   | { kind: "ambient" }
-  | { kind: "tree"; days: number; total: number }
-  | { kind: "icon"; glyph: string };
+  | { kind: "tree"; days: number; total: number; second?: { side: 1 | -1; shared: number } }
+  | { kind: "icon"; glyph: string }
+  /** Two SVG icons (24x24 Lucide markup): main large, second small beside it. */
+  | { kind: "dualIcon"; main: string; side?: string }
+  /** Path that splits into two branches near the top. */
+  | { kind: "fork"; split: boolean };
 
 export type Shape = { positions: Float32Array; colors: Float32Array };
 type RGB = [number, number, number];
@@ -83,7 +87,7 @@ function ambient(count: number, light: boolean) {
 
 type Seg = { a: [number, number, number]; b: [number, number, number]; depth: number };
 
-function tree(count: number, light: boolean, days: number, total: number) {
+function tree(count: number, light: boolean, days: number, total: number, second?: { side: 1 | -1; shared: number }) {
   const g = treeGrowth(days, total);
   const ratio = total > 0 ? Math.min(days / total, 1) : 0;
   const r0 = rng(42);
@@ -103,7 +107,15 @@ function tree(count: number, light: boolean, days: number, total: number) {
       grow(b, ang + (k - (kids - 1) / 2) * spread + (r0() - 0.5) * 0.3, yaw + (r0() - 0.5) * 2.2, len * (0.68 + r0() * 0.1), depth + 1);
     }
   };
-  grow([0, -2.9, 0], 0, 0, 1.5 * (0.6 + 0.4 * g), 0);
+  if (second) {
+    // main branch leans away from the side branch; side branch is smaller and leaves the trunk low
+    const side = second.side;
+    grow([0, -2.9, 0], -side * 0.22, 0, 1.5 * (0.6 + 0.4 * g), 0);
+    const before = segs.length;
+    grow([0, -2.1, 0], side * 0.95, 0, 1.05 * (0.6 + 0.4 * g), 2);
+    for (let i = before; i < segs.length; i++) segs[i]!.depth = Math.max(segs[i]!.depth, 2);
+  } else grow([0, -2.9, 0], 0, 0, 1.5 * (0.6 + 0.4 * g), 0);
+  const sharedGold = second ? Math.min(Math.max(second.shared, 0), 1) * 0.45 : 0;
   const tips = segs.filter((s) => s.depth >= maxDepth - 2);
   const totalLen = segs.reduce((s, x) => s + Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1], x.b[2] - x.a[2]) * (1.6 - x.depth * 0.2), 0);
   const branchShare = 0.3;
@@ -140,7 +152,7 @@ function tree(count: number, light: boolean, days: number, total: number) {
       const u = r() * Math.PI * 2;
       const v = Math.acos(2 * r() - 1);
       const d = Math.cbrt(r()) * rad;
-      const c = kind === "revision" ? GOLD : kind === "project" ? BLOOM : mix(EMBER_A, EMBER_B, r());
+      const c = kind === "revision" || r() < sharedGold ? GOLD : kind === "project" ? BLOOM : mix(EMBER_A, EMBER_B, r());
       return { p: [tip.b[0] + Math.sin(v) * Math.cos(u) * d, tip.b[1] + Math.cos(v) * d * 0.8, tip.b[2] + Math.sin(v) * Math.sin(u) * d], c };
     }
     // ground glow + floating motes
@@ -178,6 +190,78 @@ function icon(count: number, light: boolean, glyph: string) {
   });
 }
 
+/** Rasterise Lucide SVG markup (24x24 viewBox, stroked) to 2D points in -0.5..0.5. */
+function svgPoints(svg: string): [number, number][] {
+  if (typeof document === "undefined" || typeof DOMParser === "undefined") return [];
+  const size = 160;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = size;
+  const ctx = cv.getContext("2d");
+  if (!ctx) return [];
+  const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+  const k = size / 24;
+  ctx.setTransform(k * 0.84, 0, 0, k * 0.84, size * 0.08, size * 0.08);
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = ctx.lineJoin = "round";
+  const n = (el: Element, a: string) => parseFloat(el.getAttribute(a) ?? "0") || 0;
+  doc.querySelectorAll("path,circle,rect,line,polyline,polygon,ellipse").forEach((el) => {
+    const t = el.tagName.toLowerCase();
+    if (t === "path") return ctx.stroke(new Path2D(el.getAttribute("d") ?? ""));
+    ctx.beginPath();
+    if (t === "circle") ctx.arc(n(el, "cx"), n(el, "cy"), n(el, "r"), 0, Math.PI * 2);
+    else if (t === "ellipse") ctx.ellipse(n(el, "cx"), n(el, "cy"), n(el, "rx"), n(el, "ry"), 0, 0, Math.PI * 2);
+    else if (t === "rect") ctx.roundRect(n(el, "x"), n(el, "y"), n(el, "width"), n(el, "height"), n(el, "rx"));
+    else if (t === "line") { ctx.moveTo(n(el, "x1"), n(el, "y1")); ctx.lineTo(n(el, "x2"), n(el, "y2")); }
+    else {
+      const pts = (el.getAttribute("points") ?? "").trim().split(/[\s,]+/).map(Number);
+      for (let i = 0; i + 1 < pts.length; i += 2) (i ? ctx.lineTo : ctx.moveTo).call(ctx, pts[i]!, pts[i + 1]!);
+      if (t === "polygon") ctx.closePath();
+    }
+    ctx.stroke();
+  });
+  const data = ctx.getImageData(0, 0, size, size).data;
+  const out: [number, number][] = [];
+  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) if ((data[(y * size + x) * 4 + 3] ?? 0) > 120) out.push([x / size - 0.5, y / size - 0.5]);
+  return out;
+}
+
+function dualIcon(count: number, light: boolean, main: string, side?: string) {
+  const a = svgPoints(main);
+  const b = side ? svgPoints(side) : [];
+  if (!a.length) return ambient(count, light);
+  const hasB = b.length > 0;
+  return make(count, light, (i, r) => {
+    if (i % 8 === 0) return { p: [(r() - 0.5) * 10, (r() - 0.5) * 7, (r() - 0.5) * 3 - 1], c: mix(EMBER_A, EMBER_B, r()) };
+    const useB = hasB && i % 8 >= 6; // ~25% of the shape for the side icon
+    const pts = useB ? b : a;
+    const pt = pts[Math.floor(r() * pts.length)]!;
+    const scale = useB ? 1.6 : 3.8;
+    const cx = hasB ? (useB ? 2.15 : -0.55) : 0;
+    const cy = useB ? 1.3 : 0.35;
+    const c = useB ? mix(EMBER_B, GOLD, 0.55) : mix(EMBER_A, EMBER_B, pt[1] + 0.5);
+    return { p: [cx + pt[0] * scale + (r() - 0.5) * 0.02, cy - pt[1] * scale, (r() - 0.5) * 0.25], c };
+  });
+}
+
+function fork(count: number, light: boolean, split: boolean) {
+  return make(count, light, (i, r) => {
+    if (i % 9 === 0) return { p: [(r() - 0.5) * 10, (r() - 0.5) * 7, (r() - 0.5) * 4 - 1], c: mix(EMBER_A, EMBER_B, r()) };
+    const t = r();
+    const y = -3 + t * 6;
+    let x = Math.sin(t * Math.PI * 1.6 + 0.3) * (1.3 - t * 0.9) * (t < 0.5 ? 1 : 1 - (t - 0.5) * 2);
+    let c = mix(EMBER_A, EMBER_B, t);
+    if (split && t > 0.5) {
+      const side = r() < 0.65 ? -1 : 1;
+      const k = (t - 0.5) * 2;
+      x += side * Math.pow(k, 1.3) * (side < 0 ? 1.9 : 1.3);
+      if (side > 0) c = mix(c, GOLD, 0.5);
+    }
+    const w = (0.05 + (1 - t) * 0.28) * (r() - 0.5) * 2 * Math.pow(r(), 0.7);
+    return { p: [x + w, y + (r() - 0.5) * 0.08, 1.2 - t * 4 + w * 0.6], c: t > 0.94 ? mix(c, BLOOM, 0.5) : c };
+  });
+}
+
 export function buildShape(spec: ShapeSpec, count: number, light: boolean): Shape {
   switch (spec.kind) {
     case "scatter":
@@ -189,8 +273,12 @@ export function buildShape(spec: ShapeSpec, count: number, light: boolean): Shap
     case "ambient":
       return ambient(count, light);
     case "tree":
-      return tree(count, light, spec.days, spec.total);
+      return tree(count, light, spec.days, spec.total, spec.second);
     case "icon":
       return icon(count, light, spec.glyph);
+    case "dualIcon":
+      return dualIcon(count, light, spec.main, spec.side);
+    case "fork":
+      return fork(count, light, spec.split);
   }
 }

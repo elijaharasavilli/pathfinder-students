@@ -10,7 +10,14 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ChosenRouteImport } from './routes/chosen'
+import { Route as CompareRouteImport } from './routes/compare'
+import { Route as DaysRouteImport } from './routes/days'
+import { Route as GeneratingRouteImport } from './routes/generating'
+import { Route as LanguagesRouteImport } from './routes/languages'
+import { Route as ModeRouteImport } from './routes/mode'
 import { Route as ProgressRouteImport } from './routes/progress'
+import { Route as RolesRouteImport } from './routes/roles'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as OnboardingStepRouteImport } from './routes/onboarding.$step'
 
@@ -19,9 +26,44 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChosenRoute = ChosenRouteImport.update({
+  id: '/chosen',
+  path: '/chosen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompareRoute = CompareRouteImport.update({
+  id: '/compare',
+  path: '/compare',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DaysRoute = DaysRouteImport.update({
+  id: '/days',
+  path: '/days',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GeneratingRoute = GeneratingRouteImport.update({
+  id: '/generating',
+  path: '/generating',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LanguagesRoute = LanguagesRouteImport.update({
+  id: '/languages',
+  path: '/languages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModeRoute = ModeRouteImport.update({
+  id: '/mode',
+  path: '/mode',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProgressRoute = ProgressRouteImport.update({
   id: '/progress',
   path: '/progress',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RolesRoute = RolesRouteImport.update({
+  id: '/roles',
+  path: '/roles',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignupRoute = SignupRouteImport.update({
@@ -37,34 +79,96 @@ const OnboardingStepRoute = OnboardingStepRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/chosen': typeof ChosenRoute
+  '/compare': typeof CompareRoute
+  '/days': typeof DaysRoute
+  '/generating': typeof GeneratingRoute
+  '/languages': typeof LanguagesRoute
+  '/mode': typeof ModeRoute
   '/progress': typeof ProgressRoute
+  '/roles': typeof RolesRoute
   '/signup': typeof SignupRoute
   '/onboarding/$step': typeof OnboardingStepRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/chosen': typeof ChosenRoute
+  '/compare': typeof CompareRoute
+  '/days': typeof DaysRoute
+  '/generating': typeof GeneratingRoute
+  '/languages': typeof LanguagesRoute
+  '/mode': typeof ModeRoute
   '/progress': typeof ProgressRoute
+  '/roles': typeof RolesRoute
   '/signup': typeof SignupRoute
   '/onboarding/$step': typeof OnboardingStepRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/chosen': typeof ChosenRoute
+  '/compare': typeof CompareRoute
+  '/days': typeof DaysRoute
+  '/generating': typeof GeneratingRoute
+  '/languages': typeof LanguagesRoute
+  '/mode': typeof ModeRoute
   '/progress': typeof ProgressRoute
+  '/roles': typeof RolesRoute
   '/signup': typeof SignupRoute
   '/onboarding/$step': typeof OnboardingStepRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/progress' | '/signup' | '/onboarding/$step'
+  fullPaths:
+    | '/'
+    | '/chosen'
+    | '/compare'
+    | '/days'
+    | '/generating'
+    | '/languages'
+    | '/mode'
+    | '/progress'
+    | '/roles'
+    | '/signup'
+    | '/onboarding/$step'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/progress' | '/signup' | '/onboarding/$step'
-  id: '__root__' | '/' | '/progress' | '/signup' | '/onboarding/$step'
+  to:
+    | '/'
+    | '/chosen'
+    | '/compare'
+    | '/days'
+    | '/generating'
+    | '/languages'
+    | '/mode'
+    | '/progress'
+    | '/roles'
+    | '/signup'
+    | '/onboarding/$step'
+  id:
+    | '__root__'
+    | '/'
+    | '/chosen'
+    | '/compare'
+    | '/days'
+    | '/generating'
+    | '/languages'
+    | '/mode'
+    | '/progress'
+    | '/roles'
+    | '/signup'
+    | '/onboarding/$step'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ChosenRoute: typeof ChosenRoute
+  CompareRoute: typeof CompareRoute
+  DaysRoute: typeof DaysRoute
+  GeneratingRoute: typeof GeneratingRoute
+  LanguagesRoute: typeof LanguagesRoute
+  ModeRoute: typeof ModeRoute
   ProgressRoute: typeof ProgressRoute
+  RolesRoute: typeof RolesRoute
   SignupRoute: typeof SignupRoute
   OnboardingStepRoute: typeof OnboardingStepRoute
 }
@@ -78,11 +182,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/chosen': {
+      id: '/chosen'
+      path: '/chosen'
+      fullPath: '/chosen'
+      preLoaderRoute: typeof ChosenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compare': {
+      id: '/compare'
+      path: '/compare'
+      fullPath: '/compare'
+      preLoaderRoute: typeof CompareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/days': {
+      id: '/days'
+      path: '/days'
+      fullPath: '/days'
+      preLoaderRoute: typeof DaysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/generating': {
+      id: '/generating'
+      path: '/generating'
+      fullPath: '/generating'
+      preLoaderRoute: typeof GeneratingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/languages': {
+      id: '/languages'
+      path: '/languages'
+      fullPath: '/languages'
+      preLoaderRoute: typeof LanguagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mode': {
+      id: '/mode'
+      path: '/mode'
+      fullPath: '/mode'
+      preLoaderRoute: typeof ModeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/progress': {
       id: '/progress'
       path: '/progress'
       fullPath: '/progress'
       preLoaderRoute: typeof ProgressRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/roles': {
+      id: '/roles'
+      path: '/roles'
+      fullPath: '/roles'
+      preLoaderRoute: typeof RolesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signup': {
@@ -104,7 +257,14 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ChosenRoute: ChosenRoute,
+  CompareRoute: CompareRoute,
+  DaysRoute: DaysRoute,
+  GeneratingRoute: GeneratingRoute,
+  LanguagesRoute: LanguagesRoute,
+  ModeRoute: ModeRoute,
   ProgressRoute: ProgressRoute,
+  RolesRoute: RolesRoute,
   SignupRoute: SignupRoute,
   OnboardingStepRoute: OnboardingStepRoute,
 }

@@ -57,7 +57,7 @@ void main(){
 type Props = { spec: ShapeSpec; count: number; light: boolean; dpr: number; active: boolean; size?: number; onReady?: () => void };
 
 function sequenceFor(spec: ShapeSpec): ShapeSpec[] {
-  if (spec.kind === "path") return [{ kind: "river" }, spec];
+  if (spec.kind === "path" || spec.kind === "fork") return [{ kind: "river" }, spec];
   return [spec];
 }
 
@@ -125,7 +125,7 @@ function Field({ spec, count, light, dpr, size = 72, onReady }: Omit<Props, "act
       CT.set(next.colors);
       pos.needsUpdate = tgt.needsUpdate = col.needsUpdate = colT.needsUpdate = true;
       u["uMorph"]!.value = 0;
-      u["uBurst"]!.value = s.kind === "icon" ? 2.2 : s.kind === "path" ? 0.2 : 0.5;
+      u["uBurst"]!.value = s.kind === "icon" || s.kind === "dualIcon" ? 2.2 : s.kind === "path" ? 0.2 : 0.5;
     };
     const tl = gsap.timeline();
     sequenceFor(spec).forEach((s, idx, arr) => {
