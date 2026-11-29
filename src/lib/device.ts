@@ -1,14 +1,21 @@
 export type Capabilities = { webgl: boolean; reduced: boolean; count: number; dpr: number; tier: "low" | "mid" | "high" };
 
+let cachedWebgl: boolean | null = null;
+
 export function detectCapabilities(): Capabilities {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let webgl = false;
-  try {
-    const c = document.createElement("canvas");
-    webgl = !!(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch {
-    webgl = false;
+  if (cachedWebgl === null) {
+    try {
+      const c = document.createElement("canvas");
+      const gl = (c.getContext("webgl2") || c.getContext("webgl")) as WebGLRenderingContext | null;
+      cachedWebgl = !!gl;
+      // Release the probe context so it doesn't count against the browser's context limit.
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch {
+      cachedWebgl = false;
+    }
   }
+  const webgl = cachedWebgl;
   const cores = navigator.hardwareConcurrency || 4;
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4;
   const mobile = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;

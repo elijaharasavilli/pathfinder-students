@@ -4,6 +4,7 @@ import type { ShapeSpec } from "@/lib/particles/shapes";
 import { useApp } from "@/context/app-store";
 import { cn } from "@/lib/utils";
 import { StaticGlow } from "./StaticGlow";
+import { SceneBoundary } from "./SceneBoundary";
 
 const ParticleCanvas = lazy(() => import("./ParticleCanvas"));
 
@@ -37,6 +38,7 @@ export function ParticleScene({ spec, className, density = 1, size }: Props) {
       {useStatic ? (
         <StaticGlow spec={spec} />
       ) : (
+        <SceneBoundary fallback={<StaticGlow spec={spec} />}>
         <Suspense fallback={<StaticGlow spec={spec} />}>
           <ParticleCanvas
             spec={spec}
@@ -48,6 +50,7 @@ export function ParticleScene({ spec, className, density = 1, size }: Props) {
             {...(size !== undefined ? { size } : {})}
           />
         </Suspense>
+        </SceneBoundary>
       )}
     </div>
   );
