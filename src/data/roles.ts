@@ -4,8 +4,9 @@ import {
   Server, ShieldCheck, Smartphone, Sparkles, type LucideIcon,
 } from "lucide-react";
 import type { TypeId } from "./thinkingTypes";
+import { NEWGEN_RAW, NEWGEN_TRAITS } from "./roles-newgen";
 
-export type RoleCategory = "Support & Quality" | "Design & Product" | "Web & App" | "Data & AI" | "Cloud & Infra" | "Security" | "Specialized";
+export type RoleCategory = "Support & Quality" | "Design & Product" | "Web & App" | "Data & AI" | "Cloud & Infra" | "Security" | "Specialized" | "New-Age Tech" | "Creator & Media" | "Business & Freelance";
 export type RoleLevel = "Beginner" | "Intermediate" | "Advanced";
 export type CodeLevel = "none" | "low" | "high";
 export type Role = {
@@ -19,7 +20,9 @@ export type Role = {
   plain: string;
 };
 
-export const ROLE_CATEGORIES: RoleCategory[] = ["Support & Quality", "Design & Product", "Web & App", "Data & AI", "Cloud & Infra", "Security", "Specialized"];
+export const ROLE_CATEGORIES: RoleCategory[] = ["Support & Quality", "Design & Product", "Web & App", "Data & AI", "Cloud & Infra", "Security", "Specialized", "New-Age Tech", "Creator & Media", "Business & Freelance"];
+/** Paths open to everyone — no computer-science degree needed. */
+export const OPEN_CATEGORIES: RoleCategory[] = ["New-Age Tech", "Creator & Media", "Business & Freelance"];
 export const ROLE_LEVELS: RoleLevel[] = ["Beginner", "Intermediate", "Advanced"];
 export const CATEGORY_TONE: Record<RoleCategory, string> = {
   "Support & Quality": "bg-info/15 text-info",
@@ -29,6 +32,9 @@ export const CATEGORY_TONE: Record<RoleCategory, string> = {
   "Cloud & Infra": "bg-info/15 text-info",
   Security: "bg-ember/15 text-ember",
   Specialized: "bg-xp/15 text-xp",
+  "New-Age Tech": "bg-ember/15 text-ember",
+  "Creator & Media": "bg-xp/15 text-xp",
+  "Business & Freelance": "bg-success/15 text-success",
 };
 
 const RAW: Omit<Role, "traits" | "plain">[] = [
@@ -270,4 +276,5 @@ const TRAITS: Record<string, [Partial<Record<TypeId, number>>, string]> = {
   architect: [{ SYSTEMS: 0.9, BUILD: 0.6, PEOPLE: 0.5 }, "Plans how all the parts of a big app fit together"],
 };
 
-export const ROLES: Role[] = RAW.map((r) => ({ ...r, traits: TRAITS[r.id]?.[0] ?? {}, plain: TRAITS[r.id]?.[1] ?? r.description }));
+const ALL_TRAITS = { ...TRAITS, ...NEWGEN_TRAITS };
+export const ROLES: Role[] = [...RAW, ...NEWGEN_RAW].map((r) => ({ ...r, traits: ALL_TRAITS[r.id]?.[0] ?? {}, plain: ALL_TRAITS[r.id]?.[1] ?? r.description }));

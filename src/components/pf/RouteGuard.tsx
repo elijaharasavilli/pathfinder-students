@@ -1,5 +1,4 @@
 import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
-import { motion } from "framer-motion";
 import { useEffect } from "react";
 import { useApp } from "@/context/app-store";
 import { useAuth } from "@/context/auth";
@@ -50,14 +49,20 @@ export function RouteGuard() {
   return cover ? <Cover /> : null;
 }
 
-/** A calm cover with the brand mark; a spinner appears only if checking takes a while. */
+/**
+ * Branded splash shown while we check who you are.
+ * Pure HTML + CSS (no JavaScript animation), so it's visible INSTANTLY —
+ * even on a slow connection before the app's JavaScript has loaded.
+ */
 function Cover() {
   return (
-    <div role="status" aria-label="Opening PathFinder" className="fixed inset-0 z-[60] grid place-items-center bg-background">
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5, duration: 0.3 }} className="flex flex-col items-center gap-3">
-        <span className="size-8 animate-spin rounded-full border-2 border-foreground/15 border-t-ember" />
+    <div role="status" aria-busy="true" aria-label="Opening PathFinder" className="fixed inset-0 z-[60] grid place-items-center bg-background">
+      <div className="flex flex-col items-center gap-4">
+        <img src="/icon.svg" alt="" width={72} height={72} className="size-[72px] rounded-[20px] shadow-ember" />
+        <span className="font-display text-[22px] font-semibold tracking-[-0.02em] text-foreground">PathFinder</span>
+        <span className="mt-1 size-6 animate-spin rounded-full border-2 border-foreground/15 border-t-ember" />
         <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Opening your plan</span>
-      </motion.div>
+      </div>
     </div>
   );
 }

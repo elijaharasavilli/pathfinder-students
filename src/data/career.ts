@@ -95,6 +95,9 @@ const CATEGORY_PROVIDERS: Record<Role["category"], (keyof typeof PROVIDERS)[]> =
   "Cloud & Infra": ["aws", "ms", "cisco", "nptel"],
   Security: ["cisco", "ms", "google", "nptel"],
   Specialized: ["nptel", "fcc", "ms", "aws"],
+  "New-Age Tech": ["google", "ms", "fcc", "aws"],
+  "Creator & Media": ["skillshop", "google", "fcc", "nptel"],
+  "Business & Freelance": ["skillshop", "google", "ms", "nptel"],
 };
 export const providersFor = (r: Role): Provider[] => CATEGORY_PROVIDERS[r.category].map((k) => PROVIDERS[k]);
 
@@ -159,6 +162,17 @@ export const ROLE_KEYWORDS: Record<string, string[]> = {
   blockchain: ["Solidity", "Ethereum", "Smart contracts", "Hardhat", "ethers.js", "JavaScript", "React", "Web3", "Git", "Security"],
   embedded: ["C", "C++", "Embedded C", "Arduino", "ESP32", "STM32", "Microcontrollers", "MQTT", "IoT", "RTOS", "Linux"],
   architect: ["System design", "Microservices", "REST APIs", "DSA", "OOP", "Design patterns", "AWS", "Kafka", "Kubernetes", "Docker", "DBMS"],
+  // New-generation roles
+  fde: ["Python", "LLMs", "REST APIs", "RAG", "Prompt engineering", "SQL", "Docker", "Cloud", "Customer-facing", "Prototyping", "Git"],
+  "vibe-coder": ["AI app builders", "Prompt engineering", "React", "JavaScript", "HTML", "CSS", "Firebase", "Supabase", "Vercel", "Git", "Deployment"],
+  "ai-automation": ["n8n", "Zapier", "Make", "Workflow automation", "LLM APIs", "Prompt engineering", "Google Sheets", "Webhooks", "REST APIs", "Process mapping"],
+  "ai-agent-dev": ["Python", "LLM APIs", "AI agents", "Function calling", "RAG", "Vector databases", "Embeddings", "FastAPI", "Prompt engineering", "Evaluation", "Git"],
+  "youtube-creator": ["YouTube", "Scriptwriting", "Video editing", "Thumbnails", "YouTube SEO", "YouTube Analytics", "Storytelling", "Canva", "Audience retention", "Content strategy"],
+  "shortform-creator": ["Reels", "YouTube Shorts", "Short-form video", "Hooks", "Video editing", "CapCut", "Captions", "Trends", "Instagram", "Content strategy"],
+  "video-editor": ["Video editing", "DaVinci Resolve", "Premiere Pro", "CapCut", "Color correction", "Sound design", "Motion graphics", "Captions", "B-roll", "Storytelling"],
+  "social-media-manager": ["Social media marketing", "Content calendar", "Instagram", "LinkedIn", "Canva", "Copywriting", "Community management", "Analytics", "Engagement rate", "Brand voice"],
+  "digital-marketer": ["Digital marketing", "SEO", "Google Analytics", "Google Ads", "Meta Ads", "Content marketing", "Email marketing", "Keyword research", "Conversion rate", "ROI"],
+  "ai-freelancer": ["Freelancing", "Client communication", "Prompt engineering", "AI tools", "Automation", "Proposals", "Project management", "Canva", "Portfolio", "Upwork"],
 };
 
 /** ATS keywords for a role (curated list; falls back to its tools). */

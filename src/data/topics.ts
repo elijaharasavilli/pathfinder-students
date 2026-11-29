@@ -5,6 +5,7 @@ import { SYSTEMS } from "./topics/systems";
 import { TOOLS } from "./topics/tools";
 import type { RawSkillTopics } from "./topics/types";
 import { WEB } from "./topics/web";
+import { NEWGEN } from "./topics/newgen";
 
 export type QuizQuestion = { q: string; options: string[]; answer: number };
 export type Topic = { id: string; title: string; skillId: string; order: number; minutes: number; why: string; task: string; quiz: QuizQuestion[] };
@@ -15,14 +16,17 @@ function shuffle(id: string, opts: string[], answer: number): { options: string[
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   const order = opts.map((_, i) => i);
   for (let i = order.length - 1; i > 0; i--) {
-    h = (h * 1103515245 + 12345) >>> 0;
-    const j = h % (i + 1);
+    // Math.imul keeps exact 32-bit maths (a plain * loses precision above 2^53 and
+    // made the right answer land on option D almost every time). Use the high bits,
+    // which are the well-mixed part of this generator.
+    h = (Math.imul(h, 1103515245) + 12345) >>> 0;
+    const j = (h >>> 16) % (i + 1);
     [order[i], order[j]] = [order[j]!, order[i]!];
   }
   return { options: order.map((i) => opts[i]!), answer: order.indexOf(answer) };
 }
 
-const RAW: RawSkillTopics = { ...WEB, ...PROGRAMMING, ...DATA, ...SYSTEMS, ...TOOLS };
+const RAW: RawSkillTopics = { ...WEB, ...PROGRAMMING, ...DATA, ...SYSTEMS, ...TOOLS, ...NEWGEN };
 
 export const TOPICS: Topic[] = SKILLS.flatMap((s) =>
   (RAW[s.id] ?? []).map(([id, title, minutes, why, task, qs], order) => ({

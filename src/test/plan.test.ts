@@ -24,8 +24,8 @@ describe("ranked select", () => {
 });
 
 describe("data", () => {
-  it("has 28 roles with skills from skills.ts", () => {
-    expect(ROLES).toHaveLength(28);
+  it("has 38 roles with skills from skills.ts", () => {
+    expect(ROLES).toHaveLength(38);
     const ids = new Set(SKILLS.map((s) => s.id));
     for (const r of ROLES) for (const s of r.skillIds) expect(ids.has(s), `${r.id}:${s}`).toBe(true);
   });

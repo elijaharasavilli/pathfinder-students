@@ -11,8 +11,8 @@ import { keywordsFor, ROLE_KEYWORDS } from "@/data/career";
 const F: CareerFacts = { planPct: 0, daysDone: 0, bestStreak: 0, projectsDone: 0, mastered: 0, masteryPct: 0, practiced: 0, mocks: 0, aptSetsDone: 0, appsSent: 0, offers: 0, resumeScore: 0 };
 
 describe("interview content", () => {
-  it("every one of the 28 roles has exactly 8 fundamentals, 8 practical and 4 HR", () => {
-    expect(ROLES).toHaveLength(28);
+  it("every one of the 38 roles has exactly 8 fundamentals, 8 practical and 4 HR", () => {
+    expect(ROLES).toHaveLength(38);
     for (const r of ROLES) {
       const qs = questionsFor(r.id);
       expect(qs.filter((q) => q.group === "f"), r.id).toHaveLength(GROUP_COUNT.f);

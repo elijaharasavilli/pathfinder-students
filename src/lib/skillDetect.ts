@@ -39,6 +39,18 @@ const ALIASES: Record<string, string[]> = {
   testing: ["testing", "unit testing", "selenium", "jest", "pytest", "junit", "test cases", "manual testing", "automation testing", "cypress"],
   agile: ["agile", "scrum", "jira", "kanban", "sprint"],
   communication: ["communication", "presentation", "technical writing", "documentation", "public speaking"],
+  aitools: ["chatgpt", "claude", "gemini", "copilot", "perplexity", "notebooklm", "ai tools", "generative ai", "genai"],
+  prompting: ["prompt engineering", "prompting", "prompt design"],
+  vibecoding: ["vibe coding", "lovable", "bolt.new", "v0", "cursor", "ai app builder", "no-code app"],
+  automation: ["n8n", "zapier", "make.com", "power automate", "workflow automation", "automation"],
+  agents: ["ai agents", "ai agent", "langchain", "llamaindex", "rag", "function calling", "llm", "llms", "vector database", "embeddings"],
+  scripting: ["scriptwriting", "script writing", "storytelling", "copywriting"],
+  videoedit: ["video editing", "davinci resolve", "premiere pro", "capcut", "final cut", "after effects"],
+  thumbs: ["canva", "thumbnail", "thumbnails", "graphic design", "photoshop"],
+  ytgrowth: ["youtube seo", "youtube analytics", "youtube studio", "youtube channel"],
+  social: ["social media", "instagram", "reels", "content calendar", "community management", "linkedin content"],
+  marketing: ["digital marketing", "seo", "google ads", "meta ads", "google analytics", "email marketing", "content marketing", "sem"],
+  freelancing: ["freelance", "freelancing", "freelancer", "upwork", "fiverr", "client management"],
 };
 
 /** Names in skills.ts end with " basics" — strip it so "Python basics" matches "Python". */

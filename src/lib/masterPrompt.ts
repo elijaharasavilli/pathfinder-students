@@ -9,6 +9,10 @@
  *  5. GUARDRAILS— honesty: never invent experience, numbers or links; ask when unsure
  * Pure and unit-tested (test/masterPrompt.test.ts).
  */
+import { trackOf } from "./flow";
+
+/** "3rd year (B.Tech CSE, India)" or "Working professional (India)". */
+export const stageText = (stage: string | null) => (!stage ? "not set" : trackOf(stage) === "open" ? `${stage} (India)` : `${stage} (B.Tech CSE, India)`);
 export type MPUploads = {
   resume: { score: number; skills: string[]; missingKeywords: string[]; topIssues: string[] } | null;
   projects: { name: string; url: string | null; languages: string[]; score: number }[];
@@ -56,7 +60,7 @@ export const HONESTY_RULES = [
 function about(i: MPInput, o: MPOptions) {
   const l = [
     `- First name: ${firstName(i.name) || "Student"}`,
-    `- Year of study: ${i.year ?? "not set"} (CSE, India)`,
+    `- Current stage: ${stageText(i.year)}`,
     `- Study time: ${hoursOf(i)} per day`,
     `- Target plan length: ${i.days ? `${i.days} days` : "not set"}`,
     `- Preferred video languages (ranked): ${i.videoLanguages.length ? i.videoLanguages.map((v, k) => `${k + 1}. ${v}`).join(", ") : "English"}`,

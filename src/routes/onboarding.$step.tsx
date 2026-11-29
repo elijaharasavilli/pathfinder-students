@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { AppFrame } from "@/components/pf/AppFrame";
 import { Button } from "@/components/pf/Button";
 import { MonoLabel, PageTransition } from "@/components/pf/Bits";
+import { BTECH_STAGES, OPEN_STAGES } from "@/lib/flow";
 import { OptionCard } from "@/components/pf/OptionCard";
 import { RankedSelect } from "@/components/pf/RankedSelect";
 import { AnimatedNumber } from "@/components/pf/AnimatedNumber";
@@ -37,7 +38,6 @@ const COMFORT: { id: CodeComfort; label: string; hint: string; icon: typeof Hear
   { id: "little", label: "A little is fine", hint: "Some scripts and queries", icon: Code2, tone: "bg-xp/15 text-xp" },
   { id: "none", label: "Prefer no code", hint: "Design, testing, support and more", icon: Type, tone: "bg-info/15 text-info" },
 ];
-const YEARS = ["1st year", "2nd year", "3rd year", "4th year", "Graduate"];
 const HOURS = [
   { id: "1", label: "1 hour", hint: "A steady daily habit" },
   { id: "2", label: "2 hours", hint: "Balanced pace" },
@@ -103,10 +103,15 @@ function Onboarding() {
           )}
           {n === 2 && (
             <>
-              <RevealText key="q2" lines={["What year", "are you in?"]} className="display-hero text-[44px]" />
-              <p className="mt-3 text-[15px] text-muted-foreground">So your plan starts at the right level.</p>
-              <motion.div variants={listContainer} initial="hidden" animate="show" className="mt-8 flex flex-col gap-3" role="radiogroup" aria-label="Year of study">
-                {YEARS.map((y) => (
+              <RevealText key="q2" lines={["Where are", "you now?"]} className="display-hero text-[44px]" />
+              <p className="mt-3 text-[15px] text-muted-foreground">PathFinder works for everyone — your plan starts at the right level.</p>
+              <motion.div variants={listContainer} initial="hidden" animate="show" className="mt-8 flex flex-col gap-3" role="radiogroup" aria-label="Where are you now">
+                <MonoLabel className="mt-1 block">— B.Tech / CSE student</MonoLabel>
+                {BTECH_STAGES.map((y) => (
+                  <OptionCard key={y} label={y} selected={answers.year === y} onSelect={() => pickAndGo(() => setAnswer("year", y))} />
+                ))}
+                <MonoLabel className="mt-4 block">— Anyone else · no degree needed</MonoLabel>
+                {OPEN_STAGES.map((y) => (
                   <OptionCard key={y} label={y} selected={answers.year === y} onSelect={() => pickAndGo(() => setAnswer("year", y))} />
                 ))}
               </motion.div>

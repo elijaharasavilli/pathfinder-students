@@ -1,7 +1,7 @@
-export type SkillCategory = "Web" | "Programming" | "Data" | "Systems" | "Tools & work";
+export type SkillCategory = "Web" | "Programming" | "Data" | "Systems" | "Tools & work" | "AI & no-code" | "Creator & marketing";
 export type Skill = { id: string; name: string; category: SkillCategory };
 
-export const SKILL_CATEGORIES: SkillCategory[] = ["Web", "Programming", "Data", "Systems", "Tools & work"];
+export const SKILL_CATEGORIES: SkillCategory[] = ["Web", "Programming", "Data", "Systems", "Tools & work", "AI & no-code", "Creator & marketing"];
 
 export const SKILLS: Skill[] = [
   { id: "html", name: "HTML", category: "Web" },
@@ -34,6 +34,19 @@ export const SKILLS: Skill[] = [
   { id: "testing", name: "Software testing", category: "Tools & work" },
   { id: "agile", name: "Agile & Jira", category: "Tools & work" },
   { id: "communication", name: "Writing & communication", category: "Tools & work" },
+  // New-generation skills (AI era, creator economy, independent work)
+  { id: "aitools", name: "AI tools for work", category: "AI & no-code" },
+  { id: "prompting", name: "Prompt engineering", category: "AI & no-code" },
+  { id: "vibecoding", name: "Vibe coding (AI app building)", category: "AI & no-code" },
+  { id: "automation", name: "No-code automation", category: "AI & no-code" },
+  { id: "agents", name: "AI agents & LLM APIs", category: "AI & no-code" },
+  { id: "scripting", name: "Storytelling & scripting", category: "Creator & marketing" },
+  { id: "videoedit", name: "Video editing", category: "Creator & marketing" },
+  { id: "thumbs", name: "Thumbnails & Canva design", category: "Creator & marketing" },
+  { id: "ytgrowth", name: "YouTube SEO & analytics", category: "Creator & marketing" },
+  { id: "social", name: "Social media strategy", category: "Creator & marketing" },
+  { id: "marketing", name: "Digital marketing (SEO & ads)", category: "Creator & marketing" },
+  { id: "freelancing", name: "Freelancing & client work", category: "Creator & marketing" },
 ];
 
 export const skillById = (id: string) => SKILLS.find((s) => s.id === id);

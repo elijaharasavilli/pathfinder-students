@@ -12,7 +12,7 @@ describe("role finder data", () => {
   it("12 questions, A–D options, every role has traits", () => {
     expect(FINDER_QUESTIONS).toHaveLength(12);
     for (const q of FINDER_QUESTIONS) expect(q.options.map((o) => o.id)).toEqual(["a", "b", "c", "d"]);
-    expect(ROLES).toHaveLength(28);
+    expect(ROLES).toHaveLength(38);
     for (const r of ROLES) expect(Object.keys(r.traits).length, r.id).toBeGreaterThan(0);
   });
 });
@@ -84,13 +84,13 @@ describe("match % rescale", () => {
   const p: TypeProfile = { BUILD: 80, DESIGN: 60, DATA: 30, SECURE: 10, SYSTEMS: 40, PEOPLE: 20 };
   it("keeps raw order, best 90–97, weakest 30–40", () => {
     const ranked = rankRoles(p, "love");
-    expect(ranked).toHaveLength(28);
+    expect(ranked).toHaveLength(38);
     const raw = ROLES.map((r) => ({ id: r.id, s: rawRoleScore(p, r, "love") })).sort((a, b) => b.s - a.s);
     expect(ranked.map((r) => r.id)).toEqual(raw.map((r) => r.id));
     expect(ranked[0]!.match).toBeGreaterThanOrEqual(90);
     expect(ranked[0]!.match).toBeLessThanOrEqual(97);
-    expect(ranked[27]!.match).toBeGreaterThanOrEqual(30);
-    expect(ranked[27]!.match).toBeLessThanOrEqual(40);
+    expect(ranked.at(-1)!.match).toBeGreaterThanOrEqual(30);
+    expect(ranked.at(-1)!.match).toBeLessThanOrEqual(40);
     for (let i = 1; i < ranked.length; i++) expect(ranked[i]!.match).toBeLessThanOrEqual(ranked[i - 1]!.match);
   });
   it("top 3 are at least 3 points apart when raw scores differ", () => {

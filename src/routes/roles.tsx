@@ -11,8 +11,8 @@ import { OverlapRing, RoleCard, RoleIcon } from "@/components/pf/RoleBits";
 import { RoleDetailSheet } from "@/components/pf/RoleDetailSheet";
 import { ScreenTop } from "@/components/pf/ScreenTop";
 import { useApp } from "@/context/app-store";
-import { ROLE_CATEGORIES, ROLE_LEVELS, ROLES, roleById } from "@/data/roles";
-import { afterRoles } from "@/lib/flow";
+import { OPEN_CATEGORIES, ROLE_CATEGORIES, ROLE_LEVELS, ROLES, roleById } from "@/data/roles";
+import { afterRoles, trackOf } from "@/lib/flow";
 import { listContainer, spring } from "@/lib/motion";
 import { matchesComfort, skillOverlap } from "@/lib/plan";
 import { placeAt } from "@/lib/ranked";
@@ -43,7 +43,10 @@ function RolesPage() {
   const search = Route.useSearch();
   const nav = Route.useNavigate();
   const navigate = useNavigate();
-  const { roleIds, setRoleIds, preferences } = useApp();
+  const { roleIds, setRoleIds, preferences, answers } = useApp();
+  // Students outside B.Tech see the new, open-to-everyone paths first.
+  const openTrack = trackOf(answers.year) === "open";
+  const cats = openTrack ? [...OPEN_CATEGORIES, ...ROLE_CATEGORIES.filter((c) => !OPEN_CATEGORIES.includes(c))] : ROLE_CATEGORIES;
   const [detail, setDetail] = useState<string | null>(null);
   const r = useRanked({ value: roleIds, onChange: setRoleIds, max: 2, noun: "roles", labelOf: (id) => roleById(id)?.name ?? id });
   const q = (search.q ?? "").toLowerCase();
@@ -61,8 +64,9 @@ function RolesPage() {
     () => ROLES.filter((x) =>
       (cat === "All" || x.category === cat) &&
       (!search.match || matchesComfort(preferences.codeComfort, x.codeLevel)) &&
-      (!q || `${x.name} ${x.description} ${x.category}`.toLowerCase().includes(q))),
-    [cat, q, search.match, preferences.codeComfort],
+      (!q || `${x.name} ${x.description} ${x.category}`.toLowerCase().includes(q)))
+      .sort((a, b) => (openTrack ? Number(OPEN_CATEGORIES.includes(b.category)) - Number(OPEN_CATEGORIES.includes(a.category)) : 0)),
+    [cat, q, search.match, preferences.codeComfort, openTrack],
   );
   const chosen = roleIds.map((id) => roleById(id)).filter((x) => !!x);
   const overlap = chosen[0] && chosen[1] ? skillOverlap(chosen[0], chosen[1]) : 0;
@@ -81,7 +85,7 @@ function RolesPage() {
             className="min-w-0 flex-1 bg-transparent text-[15px] outline-hidden placeholder:text-muted-foreground" />
         </label>
 
-        <CategoryChips value={cat} onChange={(c) => setSearch({ cat: c })} />
+        <CategoryChips value={cat} onChange={(c) => setSearch({ cat: c })} cats={cats} />
 
         <div className="mt-4 flex flex-col items-start gap-3">
           <button type="button" role="switch" aria-checked={!!search.match} onClick={() => setSearch({ match: !search.match })}
@@ -162,7 +166,7 @@ function RolesPage() {
   );
 }
 
-function CategoryChips({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+function CategoryChips({ value, onChange, cats = ROLE_CATEGORIES }: { value: string; onChange: (c: string) => void; cats?: readonly string[] }) {
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = scroller.current?.querySelector<HTMLElement>('[aria-selected="true"]');
@@ -173,7 +177,7 @@ function CategoryChips({ value, onChange }: { value: string; onChange: (c: strin
       <div ref={scroller} className="snap-x snap-mandatory overflow-x-auto scroll-px-6 px-6 pr-14 [scrollbar-width:none]">
         <LayoutGroup id="cats">
           <div className="flex w-max gap-1.5" role="tablist" aria-label="Category">
-            {["All", ...ROLE_CATEGORIES].map((c) => (
+            {["All", ...cats].map((c) => (
               <button key={c} type="button" role="tab" aria-selected={value === c} onClick={() => onChange(c)}
                 className={cn("relative min-h-[40px] snap-start whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition-colors", value === c ? "text-cta-foreground" : "text-muted-foreground hover:text-foreground")}>
                 {value === c && <motion.span layoutId="cat-indicator" className="absolute inset-0 rounded-full bg-ember-gradient" transition={spring.smooth} />}

@@ -3,7 +3,7 @@
  * Same recipe as masterPrompt.ts: role → the student's real data in tags →
  * step-by-step method → exact format → honesty rules. Pure and unit-tested.
  */
-import { HONESTY_RULES, firstName, languageRule } from "./masterPrompt";
+import { HONESTY_RULES, firstName, languageRule, stageText } from "./masterPrompt";
 import type { ResumeAnalysis } from "./resumeAnalysis";
 import type { ProjectAnalysis, ProjectSource } from "./projectAnalysis";
 
@@ -19,7 +19,7 @@ export type Learner = {
 
 const rules = (l: Learner, extra: string[] = []) => ["## RULES", ...[...extra, ...HONESTY_RULES, languageRule(l.videoLanguages)].map((r) => `- ${r}`)].join("\n");
 const me = (l: Learner) => [
-  `- Name: ${firstName(l.name) || "Student"}, CSE ${l.year ?? "student"} in India`,
+  `- Name: ${firstName(l.name) || "Student"} · ${stageText(l.year)}`,
   `- Goal: fresher ${l.role}`,
   `- Study time: ${l.hours ? `${l.hours} hour(s)` : "about 2 hours"} per day`,
   `- Already know: ${l.known.length ? l.known.join(", ") : "only the basics"}`,
