@@ -138,7 +138,7 @@ function Runner({ set, minutes, onExit }: { set: AptSet; minutes: number; onExit
             {q.options.map((o, k) => {
               const state = chosen === undefined ? "idle" : k === q.correct ? "right" : k === chosen ? "wrong" : "dim";
               return (
-                <motion.button key={o} type="button" onClick={() => choose(k)} whileTap={chosen === undefined ? { scale: 0.98 } : {}} transition={spring.snappy} disabled={chosen !== undefined}
+                <motion.button key={o} type="button" onClick={() => choose(k)} whileTap={chosen === undefined ? { scale: 0.98 } : {}} transition={{ ...spring.snappy, x: { duration: 0.4, ease: "easeInOut" } }} disabled={chosen !== undefined}
                   animate={state === "wrong" ? { x: [0, -6, 6, -4, 0] } : {}}
                   className={cn("grid min-h-12 w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-[16px] border px-4 py-3 text-left text-[15px]",
                     state === "right" ? "border-success/60 bg-success/10" : state === "wrong" ? "border-ember/60 bg-ember/10" : state === "dim" ? "border-border opacity-60" : "border-border bg-surface")}>
