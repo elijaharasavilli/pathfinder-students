@@ -85,6 +85,8 @@
   --color-success: var(--success);
   --color-xp: var(--xp);
   --color-info: var(--info);
+  --color-type-design: var(--type-design);
+  --color-type-people: var(--type-people);
   --color-cta: var(--cta);
   --color-cta-foreground: var(--cta-foreground);
 }
@@ -102,6 +104,8 @@
   --success: oklch(0.765 0.19 152);          /* #2BD576 */
   --xp: oklch(0.849 0.166 83);               /* #FFC23C */
   --info: oklch(0.67 0.14 248);              /* #4C9EEB */
+  --type-design: oklch(0.74 0.17 350);       /* #FF7AB6 */
+  --type-people: oklch(0.78 0.16 60);        /* #FF9F43 */
   --cta: oklch(0.69 0.19 35);                /* #FF6B4A */
   --cta-foreground: oklch(0.135 0.004 264);
   --halo: oklch(0.668 0.214 12 / 0.22);

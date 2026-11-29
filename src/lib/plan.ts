@@ -1,5 +1,4 @@
 import { roleById, type CodeLevel, type Role } from "@/data/roles";
-import { QUIZ } from "@/data/quiz";
 import { topicsForSkill, topicById, type Topic } from "@/data/topics";
 
 export type SkillLevel = "basics" | "comfortable";
@@ -75,23 +74,6 @@ export function paceFor(chosen: number, suggested: number): Pace {
   if (chosen >= suggested * 0.9) return "great";
   if (chosen >= suggested * 0.7) return "tight";
   return "fast";
-}
-
-/** Quiz: answers per question in rank order. 1st answer 2 points, 2nd 1 point. */
-export function scoreQuiz(answers: Record<string, string[]>) {
-  const scores = new Map<string, number>();
-  for (const q of QUIZ) {
-    const picked = answers[q.id] ?? [];
-    picked.slice(0, 2).forEach((optId, i) => {
-      const opt = q.options.find((o) => o.id === optId);
-      if (!opt) return;
-      const pts = i === 0 ? 2 : 1;
-      for (const r of opt.roles) scores.set(r, (scores.get(r) ?? 0) + pts);
-    });
-  }
-  const sorted = [...scores.entries()].sort((a, b) => b[1] - a[1]);
-  const top = sorted[0]?.[1] ?? 0;
-  return sorted.map(([id, score]) => ({ id, score, match: top ? Math.round(58 + 39 * (score / top)) : 0 }));
 }
 
 /* ===================== Plan engine ===================== */

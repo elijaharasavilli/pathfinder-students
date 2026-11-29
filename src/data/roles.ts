@@ -3,6 +3,7 @@ import {
   FlaskConical, Gamepad2, Glasses, HardDrive, Headset, Infinity as InfinityIcon, Layers, Network, Palette, PenLine, Rocket,
   Server, ShieldCheck, Smartphone, Sparkles, type LucideIcon,
 } from "lucide-react";
+import type { TypeId } from "./thinkingTypes";
 
 export type RoleCategory = "Support & Quality" | "Design & Product" | "Web & App" | "Data & AI" | "Cloud & Infra" | "Security" | "Specialized";
 export type RoleLevel = "Beginner" | "Intermediate" | "Advanced";
@@ -12,6 +13,10 @@ export type Role = {
   description: string; day: [string, string, string]; skillIds: string[]; tools: string[];
   projects: [string, string, string]; certificates: string[]; languages: string[];
   salary: [number, number]; growth: [string, string, string]; days: number;
+  /** Thinking-type weights 0..1 for the role finder. */
+  traits: Partial<Record<TypeId, number>>;
+  /** One plain-English line for students new to tech. */
+  plain: string;
 };
 
 export const ROLE_CATEGORIES: RoleCategory[] = ["Support & Quality", "Design & Product", "Web & App", "Data & AI", "Cloud & Infra", "Security", "Specialized"];
@@ -26,7 +31,7 @@ export const CATEGORY_TONE: Record<RoleCategory, string> = {
   Specialized: "bg-xp/15 text-xp",
 };
 
-export const ROLES: Role[] = [
+const RAW: Omit<Role, "traits" | "plain">[] = [
   // Support & Quality
   { id: "it-support", name: "IT Support Engineer", category: "Support & Quality", level: "Beginner", codeLevel: "none", icon: Headset,
     description: "Keep people's computers, accounts and networks running.",
@@ -233,3 +238,36 @@ export const ROLES: Role[] = [
 ];
 
 export const roleById = (id: string) => ROLES.find((r) => r.id === id);
+
+const TRAITS: Record<string, [Partial<Record<TypeId, number>>, string]> = {
+  "it-support": [{ SYSTEMS: 0.7, PEOPLE: 0.6, SECURE: 0.3 }, "Helps people when their computers, accounts or internet stop working"],
+  "manual-qa": [{ SECURE: 0.6, DATA: 0.5, SYSTEMS: 0.3 }, "Tries apps like a user would and finds mistakes before customers do"],
+  sdet: [{ BUILD: 0.6, SECURE: 0.5, SYSTEMS: 0.5 }, "Writes small programs that check an app works, again and again"],
+  "ui-ux": [{ DESIGN: 0.9, PEOPLE: 0.4 }, "Designs how app screens look and how easy they are to use"],
+  "tech-writer": [{ PEOPLE: 0.7, DESIGN: 0.5, DATA: 0.2 }, "Writes clear guides so anyone can understand how a product works"],
+  "business-analyst": [{ DATA: 0.7, PEOPLE: 0.7 }, "Talks to people, studies numbers and explains what a business needs"],
+  "product-manager": [{ PEOPLE: 0.9, DESIGN: 0.5, DATA: 0.4 }, "Decides what an app should do next and guides the team to build it"],
+  frontend: [{ BUILD: 0.8, DESIGN: 0.7 }, "Builds the parts of apps and websites you see and tap"],
+  backend: [{ BUILD: 0.9, SYSTEMS: 0.6 }, "Builds the hidden engine that saves data and makes apps work"],
+  fullstack: [{ BUILD: 0.9, SYSTEMS: 0.5, DESIGN: 0.4 }, "Builds both what you see in an app and the engine behind it"],
+  mobile: [{ BUILD: 0.8, DESIGN: 0.6 }, "Builds the apps people use on their phones every day"],
+  "game-dev": [{ BUILD: 0.9, DESIGN: 0.6, DATA: 0.2 }, "Creates games: how they play, move and feel"],
+  "ar-vr": [{ BUILD: 0.8, DESIGN: 0.7, SYSTEMS: 0.3 }, "Builds 3D worlds people explore with headsets or phone cameras"],
+  "data-analyst": [{ DATA: 0.9, PEOPLE: 0.4 }, "Turns numbers into charts and answers that help people decide"],
+  "data-engineer": [{ SYSTEMS: 0.8, DATA: 0.6, BUILD: 0.5 }, "Builds the pipes that move information to where it's needed"],
+  "data-scientist": [{ DATA: 0.9, BUILD: 0.4 }, "Finds hidden patterns in information and predicts what comes next"],
+  "ml-engineer": [{ DATA: 0.8, BUILD: 0.7, SYSTEMS: 0.4 }, "Teaches computers to learn from examples, like spotting spam"],
+  "ai-engineer": [{ BUILD: 0.8, DATA: 0.7, DESIGN: 0.2 }, "Builds smart assistants and tools powered by AI"],
+  "cloud-engineer": [{ SYSTEMS: 0.9, SECURE: 0.4 }, "Sets up the giant online computers that apps run on"],
+  devops: [{ SYSTEMS: 0.9, BUILD: 0.5 }, "Makes sure new app updates reach users quickly and safely"],
+  sre: [{ SYSTEMS: 0.9, SECURE: 0.4, DATA: 0.3 }, "Keeps big apps running day and night, and fixes them fast when they break"],
+  "network-engineer": [{ SYSTEMS: 0.9, SECURE: 0.5 }, "Connects computers so the internet and office networks work"],
+  dba: [{ SYSTEMS: 0.7, DATA: 0.6, SECURE: 0.4 }, "Looks after the places where an app's information is stored"],
+  "cyber-analyst": [{ SECURE: 0.9, SYSTEMS: 0.5 }, "Watches for online attacks and protects people's data"],
+  pentester: [{ SECURE: 1, BUILD: 0.4, SYSTEMS: 0.3 }, "Tries to break into systems, with permission, to find weak spots first"],
+  blockchain: [{ BUILD: 0.8, SECURE: 0.6, SYSTEMS: 0.4 }, "Builds apps for digital money and records nobody can secretly change"],
+  embedded: [{ BUILD: 0.8, SYSTEMS: 0.7 }, "Programs small devices like smart watches, cars and home gadgets"],
+  architect: [{ SYSTEMS: 0.9, BUILD: 0.6, PEOPLE: 0.5 }, "Plans how all the parts of a big app fit together"],
+};
+
+export const ROLES: Role[] = RAW.map((r) => ({ ...r, traits: TRAITS[r.id]?.[0] ?? {}, plain: TRAITS[r.id]?.[1] ?? r.description }));

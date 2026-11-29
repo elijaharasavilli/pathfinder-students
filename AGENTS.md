@@ -43,3 +43,5 @@ use the editor.
 - Video slots in src/data/videos.ts stay null until an admin curates them; never invent YouTube ids. YouTube URLs only via src/lib/youtube.ts. Why: no fake links.
 - The day plan is derived, never stored: generatePlan/catchUp in src/lib/plan.ts from preferences + learn state; XP/streak/task rules in src/lib/progress.ts. Tests in src/test/engine.test.ts. Why: editing preferences re-generates the plan without losing progress.
 - Tab pages (/home, /roadmap, /videos, /career, /profile) wrap content in TabScreen; BottomNav in __root shows only on TAB_PATHS. Why: one nav, safe-area padding everywhere.
+- "Help me decide" role finder: questions in src/data/roleFinder.ts, thinking types in src/data/thinkingTypes.ts, role traits/plain lines in src/data/roles.ts; scoring is pure in src/lib/roleFinder.ts, tested in src/test/roleFinder.test.ts. Type names never show while answering. Why: fair, testable scoring and one data source.
+- Role-finder state (answers, taster feedback, result history) lives in the store's `finder` slice, persisted via storage.ts. Why: kept for the Master Prompt later.

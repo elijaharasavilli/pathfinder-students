@@ -58,7 +58,7 @@ function Onboarding() {
 
   const go = (to: number) => {
     if (to < 1) return void navigate({ to: "/signup" });
-    if (to > TOTAL) return void navigate(answers.knowsRole === "no" ? { to: "/quiz/$q", params: { q: "1" } } : { to: "/roles" });
+    if (to > TOTAL) return void navigate(answers.knowsRole === "no" ? { to: "/quiz/$q", params: { q: "intro" } } : { to: "/roles" });
     void navigate({ to: "/onboarding/$step", params: { step: String(to) } });
   };
   const pickAndGo = (fn: () => void) => {

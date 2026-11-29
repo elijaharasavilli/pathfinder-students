@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { ArrowLeftRight, ChevronRight, Sparkles, Trash2, Volume2 } from "lucide-react";
+import { ArrowLeftRight, ChevronRight, Compass, Sparkles, Trash2, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { MonoLabel, ThemeToggle } from "@/components/pf/Bits";
@@ -45,7 +45,7 @@ function Section({ label, children, className }: { label: string; children: Reac
 }
 
 function ProfilePage() {
-  const { profile, displayRoleIds, swapRoles, preferences, setPref, answers, setAnswer, plan, sounds, setSounds, resetProgress, learn } = useApp();
+  const { profile, displayRoleIds, swapRoles, preferences, setPref, answers, setAnswer, plan, sounds, setSounds, resetProgress, learn, finder, retakeFinder } = useApp();
   const initials = (profile.name.trim() || "Path Finder").split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("");
   const roles = displayRoleIds.slice(0, 2).map((id) => roleById(id)).filter((r) => !!r);
   const [pending, setPending] = useState<null | { days?: number; hours?: string }>(null);
@@ -134,6 +134,9 @@ function ProfilePage() {
         </button>
         <Link to="/recap" search={{}} className="grid min-h-[52px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t border-border">
           <Sparkles className="size-[18px] text-xp" /><span className="text-[15px] font-semibold">Weekly recap</span><ChevronRight className="size-4 text-muted-foreground" />
+        </Link>
+        <Link to="/quiz/$q" params={{ q: "intro" }} onClick={retakeFinder} className="grid min-h-[52px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t border-border">
+          <Compass className="size-[18px] text-info" /><span className="text-[15px] font-semibold">Retake role quiz{finder.history.length ? ` · ${finder.history.length} past result${finder.history.length > 1 ? "s" : ""}` : ""}</span><ChevronRight className="size-4 text-muted-foreground" />
         </Link>
         <button type="button" onClick={() => setResetOpen(true)} className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-t border-border text-left text-ember">
           <Trash2 className="size-[18px]" /><span className="text-[15px] font-semibold">Reset progress</span>

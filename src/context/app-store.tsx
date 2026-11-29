@@ -4,6 +4,8 @@ import { applyMissed, dayCompleteXp, dayTasks, isoDate, missedDays, weekKey, XP 
 import { swapFirstTwo } from "@/lib/ranked";
 import { has, load, save, clear } from "@/lib/storage";
 import { topicById, topicsForSkill } from "@/data/topics";
+import type { TypeId } from "@/data/thinkingTypes";
+import { selectAnswer, type Feedback, type FinderResult } from "@/lib/roleFinder";
 
 export type Answers = { year: string | null; hours: string | null; knowsRole: "yes" | "no" | null };
 export type Profile = { name: string; phone: string; email: string };
@@ -39,13 +41,17 @@ export type Progress = {
 };
 export type DaySummary = { n: number; tasks: number; minutes: number; streak: number; xp: number };
 type Theme = "dark" | "light";
+/** Role-finder state: answers, taster feedback and every past result (for the Master Prompt later). */
+export type Finder = { answers: Record<string, string[]>; tasters: Partial<Record<TypeId, Feedback>>; history: FinderResult[] };
+const EMPTY_FINDER: Finder = { answers: {}, tasters: {}, history: [] };
 
 type Store = {
   hydrated: boolean;
   answers: Answers; setAnswer: <K extends keyof Answers>(k: K, v: Answers[K]) => void;
   preferences: Preferences; setPref: <K extends keyof Preferences>(k: K, v: Preferences[K]) => void;
   roleIds: string[]; displayRoleIds: string[]; setRoleIds: (ids: string[]) => void; swapRoles: () => void;
-  quizAnswers: Record<string, string[]>; setQuizAnswer: (q: string, v: string[]) => void;
+  finder: Finder; setFinderAnswer: (q: string, v: string[]) => void; setTaster: (t: TypeId, f: Feedback) => void;
+  saveFinderResult: (r: FinderResult) => void; retakeFinder: () => void;
   profile: Profile; setProfile: (p: Profile) => void;
   progress: Progress; addXp: (n: number) => void;
   plan: PlanDay[]; currentDay: number; learn: Learn;
@@ -82,7 +88,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [answers, setAnswers] = useState<Answers>({ year: null, hours: null, knowsRole: null });
   const [preferences, setPreferences] = useState<Preferences>(EMPTY_PREFS);
-  const [quizAnswers, setQuizAnswers] = useState<Record<string, string[]>>({});
+  const [finder, setFinder] = useState<Finder>(EMPTY_FINDER);
   const [profile, setProfile] = useState<Profile>({ name: "", phone: "", email: "" });
   const [learn, setLearn] = useState<Learn>(FRESH);
   const [theme, setTheme] = useState<Theme>("dark");
@@ -94,7 +100,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const today = isoDate(now);
     setAnswers((a) => load("answers", a));
     setPreferences((p) => ({ ...p, ...load<Partial<Preferences>>("preferences", {}) }));
-    setQuizAnswers((q) => load("quiz", q));
+    setFinder((f) => ({ ...f, ...load<Partial<Finder>>("finder", {}) }));
     setProfile((p) => load("profile", p));
     setTheme(load<Theme>("theme", "dark"));
     setSounds(load("sounds", false));
@@ -113,7 +119,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { if (hydrated) save("answers", answers); }, [hydrated, answers]);
   useEffect(() => { if (hydrated) save("preferences", preferences); }, [hydrated, preferences]);
-  useEffect(() => { if (hydrated) save("quiz", quizAnswers); }, [hydrated, quizAnswers]);
+  useEffect(() => { if (hydrated) save("finder", finder); }, [hydrated, finder]);
   useEffect(() => { if (hydrated) save("profile", profile); }, [hydrated, profile]);
   useEffect(() => { if (hydrated) save("learn", learn); }, [hydrated, learn]);
   useEffect(() => { if (hydrated) save("sounds", sounds); }, [hydrated, sounds]);
@@ -129,7 +135,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => setPreferences((p) => ({ ...p, roles: swapFirstTwo([...(p.roles.length ? p.roles : DEMO_ROLES)].sort((a, b) => a.rank - b.rank).map((r) => r.id)).map((id, i) => ({ id, rank: i + 1 })) })),
     [],
   );
-  const setQuizAnswer = useCallback((q: string, v: string[]) => setQuizAnswers((a) => ({ ...a, [q]: v })), []);
+  const setFinderAnswer = useCallback((q: string, v: string[]) => setFinder((f) => ({ ...f, answers: { ...f.answers, [q]: selectAnswer(f.answers[q] ?? [], v) } })), []);
+  const setTaster = useCallback((t: TypeId, fb: Feedback) => setFinder((f) => ({ ...f, tasters: { ...f.tasters, [t]: fb } })), []);
+  const saveFinderResult = useCallback((r: FinderResult) => setFinder((f) => ({ ...f, history: [...f.history, r].slice(-20) })), []);
+  const retakeFinder = useCallback(() => setFinder((f) => ({ ...f, answers: {}, tasters: {} })), []);
   const addXp = useCallback((n: number) => setLearn((l) => ({ ...l, xp: l.xp + n })), []);
 
   // Until onboarding sets real roles, the app previews a two-role demo.
@@ -209,12 +218,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Store>(
     () => ({
-      hydrated, answers, setAnswer, preferences, setPref, roleIds: chosenIds, displayRoleIds: roleIds, setRoleIds, swapRoles, quizAnswers, setQuizAnswer,
+      hydrated, answers, setAnswer, preferences, setPref, roleIds: chosenIds, displayRoleIds: roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder,
       profile, setProfile, progress, addXp, plan, currentDay, learn, toggleTask, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched,
       addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress,
       theme, toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")), sounds, setSounds,
     }),
-    [hydrated, answers, setAnswer, preferences, setPref, chosenIds, roleIds, setRoleIds, swapRoles, quizAnswers, setQuizAnswer, profile, progress, addXp, plan, currentDay, learn,
+    [hydrated, answers, setAnswer, preferences, setPref, chosenIds, roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder, profile, progress, addXp, plan, currentDay, learn,
       toggleTask, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched, addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress, theme, sounds],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

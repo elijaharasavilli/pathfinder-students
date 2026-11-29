@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { daysSaved, matchesComfort, paceFor, planDays, scoreQuiz, skillOverlap } from "@/lib/plan";
+import { daysSaved, matchesComfort, paceFor, planDays, skillOverlap } from "@/lib/plan";
 import { rankOf, swapFirstTwo, toggleRanked } from "@/lib/ranked";
 import { roleById, ROLES } from "@/data/roles";
 import { SKILLS } from "@/data/skills";
-import { QUIZ } from "@/data/quiz";
 
 describe("ranked select", () => {
   it("tap order is preference order", () => {
@@ -29,9 +28,6 @@ describe("data", () => {
     expect(ROLES).toHaveLength(28);
     const ids = new Set(SKILLS.map((s) => s.id));
     for (const r of ROLES) for (const s of r.skillIds) expect(ids.has(s), `${r.id}:${s}`).toBe(true);
-  });
-  it("quiz roles exist", () => {
-    for (const q of QUIZ) for (const o of q.options) for (const r of o.roles) expect(roleById(r), r).toBeDefined();
   });
 });
 
@@ -68,12 +64,6 @@ describe("plan rules", () => {
   });
   it("overlap is shared over all skills", () => {
     expect(skillOverlap(roleById("frontend")!, roleById("fullstack")!)).toBe(60);
-  });
-  it("quiz gives 2 points to 1st answer, 1 to 2nd", () => {
-    const res = scoreQuiz({ q6: ["d", "a"] });
-    expect(res.find((r) => r.id === "pentester")?.score).toBe(2);
-    expect(res.find((r) => r.id === "ui-ux")?.score).toBe(1);
-    expect(res[0]?.match).toBe(97);
   });
 });
 
