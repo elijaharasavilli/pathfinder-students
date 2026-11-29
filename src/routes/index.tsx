@@ -7,6 +7,9 @@ import { StatNumber } from "@/components/pf/StatNumber";
 import { Button } from "@/components/pf/Button";
 import { MonoLabel, ThemeToggle } from "@/components/pf/Bits";
 import { dur, ease } from "@/lib/motion";
+import { ROLES } from "@/data/roles";
+import { VIDEO_LANGUAGES } from "@/data/languages";
+import { SKILLS } from "@/data/skills";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -61,9 +64,9 @@ function Welcome() {
         </motion.p>
 
         <motion.div {...fadeUp(1.15)} className="mt-10 grid grid-cols-3 gap-4 border-t border-border pt-6 md:max-w-[560px]">
-          <StatNumber value={16} caption="Roles" delay={1.2} numberClassName="text-[40px] md:text-[56px]" />
-          <StatNumber value={4} caption="Languages" delay={1.3} numberClassName="text-[40px] md:text-[56px]" />
-          <StatNumber value={1} caption="Plan for you" delay={1.4} numberClassName="text-[40px] md:text-[56px]" />
+          <StatNumber value={ROLES.length} caption="Roles" delay={1.2} numberClassName="text-[40px] md:text-[56px]" />
+          <StatNumber value={VIDEO_LANGUAGES.length} caption="Languages" delay={1.3} numberClassName="text-[40px] md:text-[56px]" />
+          <StatNumber value={SKILLS.length} caption="Skills" delay={1.4} numberClassName="text-[40px] md:text-[56px]" />
         </motion.div>
 
         <motion.div {...fadeUp(1.35)} className="mt-10 flex flex-col gap-2 md:flex-row md:gap-3">

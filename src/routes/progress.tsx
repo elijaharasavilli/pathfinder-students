@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { Check, Snowflake } from "lucide-react";
+import { ArrowLeftRight, Check, Snowflake } from "lucide-react";
+import { toast } from "sonner";
+import { RoleIcon } from "@/components/pf/RoleBits";
+import { roleById } from "@/data/roles";
+import { skillOverlap } from "@/lib/plan";
 import { useEffect, useRef, useState } from "react";
 import { MonoLabel, StreakFlame, ThemeToggle, XPBurst } from "@/components/pf/Bits";
 import { BottomSheet } from "@/components/pf/BottomSheet";
@@ -11,7 +15,7 @@ import { RevealText } from "@/components/pf/RevealText";
 import { StatNumber } from "@/components/pf/StatNumber";
 import { useApp } from "@/context/app-store";
 import { useLenis } from "@/hooks/use-lenis";
-import { dur, ease, listContainer, listItem, vibrate } from "@/lib/motion";
+import { dur, ease, listContainer, listItem, spring, vibrate } from "@/lib/motion";
 import { levelForXp } from "@/lib/progress";
 
 export const Route = createFileRoute("/progress")({
@@ -32,7 +36,17 @@ export const Route = createFileRoute("/progress")({
 function ProgressPage() {
   useLenis();
   const { welcome } = Route.useSearch();
-  const { progress, addXp } = useApp();
+  const { progress, addXp, displayRoleIds, swapRoles, preferences } = useApp();
+  const main = displayRoleIds[0] ? roleById(displayRoleIds[0]) : undefined;
+  const side = displayRoleIds[1] ? roleById(displayRoleIds[1]) : undefined;
+  // Branch sides belong to roles (alphabetical), so switching focus visibly morphs the tree.
+  const mainSide: 1 | -1 = main && side && main.id < side.id ? -1 : 1;
+  const second = main && side ? { side: (-mainSide) as 1 | -1, shared: skillOverlap(main, side) / 100 } : undefined;
+  const switchFocus = () => {
+    swapRoles();
+    vibrate([8, 30, 8]);
+    toast("Switched. Your progress is safe.", { description: "Progress is saved per skill, so nothing is lost." });
+  };
   const lvl = levelForXp(progress.xp);
   const [sheet, setSheet] = useState(false);
   const [done, setDone] = useState(progress.tasksDoneToday);
@@ -59,7 +73,7 @@ function ProgressPage() {
       <div className="absolute inset-0 bg-grid opacity-60" />
       <div className="relative mx-auto grid w-full max-w-[1200px] md:grid-cols-[1.15fr_1fr] md:gap-10 md:px-10">
         <section className="relative h-[62dvh] md:sticky md:top-0 md:h-dvh">
-          <ParticleScene spec={{ kind: "tree", days: progress.daysDone, total: progress.totalDays }} />
+          <ParticleScene spec={second ? { kind: "tree", days: progress.daysDone, total: progress.totalDays, second } : { kind: "tree", days: progress.daysDone, total: progress.totalDays }} />
           <div className="absolute inset-x-0 top-0 flex items-center justify-between px-6 pt-6 md:px-0">
             <MonoLabel>— Growth tree · Day {progress.daysDone}</MonoLabel>
             <ThemeToggle />
@@ -70,7 +84,30 @@ function ProgressPage() {
         <section className="relative z-10 -mt-8 flex flex-col px-6 pb-16 md:mt-0 md:justify-center md:py-16 md:px-0">
           <RevealText lines={["Your tree grows", "every day you learn."]} className="display-hero text-[44px] md:text-[64px]" lineClassName={(i) => (i === 1 ? "text-muted-foreground" : "")} />
 
-          <div className="mt-10 grid grid-cols-3 gap-4 border-t border-border pt-6">
+          {main && (
+            <div className="mt-8 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[20px] border border-border bg-surface p-4 edge-highlight">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex -space-x-2">
+                  {[main, side].filter((x) => !!x).map((r, i) => (
+                    <motion.div key={r.id} layout transition={spring.bouncy} className={i === 0 ? "rounded-[16px] border-2 border-ember" : "rounded-[16px] border-2 border-xp"}>
+                      <RoleIcon role={r} size={38} />
+                    </motion.div>
+                  ))}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-[15px] font-semibold">{main.name}</p>
+                  {side && <p className="truncate text-[12px] text-muted-foreground">{preferences.roleMode === "focus" ? "Saved for later" : "Side branch"} · {side.name}</p>}
+                </div>
+              </div>
+              {side && (
+                <button type="button" onClick={switchFocus} className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border bg-raised px-4 text-[13px] font-semibold edge-highlight">
+                  <ArrowLeftRight className="size-4" /> Switch focus
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="mt-8 grid grid-cols-3 gap-4 border-t border-border pt-6">
             <StatNumber value={progress.daysDone} suffix={` / ${progress.totalDays}`} caption="Days done" numberClassName="text-[34px] md:text-[44px]" />
             <div ref={xpRef}>
               <StatNumber value={progress.xp} caption="Total XP" numberClassName="text-[34px] md:text-[44px] text-xp" />
@@ -128,7 +165,8 @@ function ProgressPage() {
       <BottomSheet open={sheet} onClose={() => setSheet(false)} title="How your tree grows">
         <ul className="flex flex-col gap-3 text-[15px]">
           <li className="flex items-center gap-3"><span className="size-2.5 rounded-full bg-ember" /> Every completed day adds ember leaves.</li>
-          <li className="flex items-center gap-3"><span className="size-2.5 rounded-full bg-xp" /> Revision days glow gold.</li>
+          <li className="flex items-center gap-3"><span className="size-2.5 rounded-full bg-xp" /> Revision days and shared skills glow gold.</li>
+          <li className="flex items-center gap-3"><span className="size-2.5 rounded-full bg-ember-b" /> Your 2nd role grows as a smaller side branch.</li>
           <li className="flex items-center gap-3"><span className="size-2.5 rounded-full bg-foreground" /> Projects bloom as small bursts of light.</li>
           <li className="flex items-center gap-3"><Snowflake className="size-3.5 text-info" /> One streak freeze each week keeps your streak safe on a missed day.</li>
         </ul>

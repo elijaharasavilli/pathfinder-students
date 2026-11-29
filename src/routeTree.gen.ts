@@ -20,6 +20,8 @@ import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as RolesRouteImport } from './routes/roles'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as OnboardingStepRouteImport } from './routes/onboarding.$step'
+import { Route as QuizQRouteImport } from './routes/quiz.$q'
+import { Route as QuizResultsRouteImport } from './routes/quiz.results'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +78,16 @@ const OnboardingStepRoute = OnboardingStepRouteImport.update({
   path: '/onboarding/$step',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QuizQRoute = QuizQRouteImport.update({
+  id: '/quiz/$q',
+  path: '/quiz/$q',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuizResultsRoute = QuizResultsRouteImport.update({
+  id: '/quiz/results',
+  path: '/quiz/results',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -89,6 +101,8 @@ export interface FileRoutesByFullPath {
   '/roles': typeof RolesRoute
   '/signup': typeof SignupRoute
   '/onboarding/$step': typeof OnboardingStepRoute
+  '/quiz/$q': typeof QuizQRoute
+  '/quiz/results': typeof QuizResultsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -102,6 +116,8 @@ export interface FileRoutesByTo {
   '/roles': typeof RolesRoute
   '/signup': typeof SignupRoute
   '/onboarding/$step': typeof OnboardingStepRoute
+  '/quiz/$q': typeof QuizQRoute
+  '/quiz/results': typeof QuizResultsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -116,6 +132,8 @@ export interface FileRoutesById {
   '/roles': typeof RolesRoute
   '/signup': typeof SignupRoute
   '/onboarding/$step': typeof OnboardingStepRoute
+  '/quiz/$q': typeof QuizQRoute
+  '/quiz/results': typeof QuizResultsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -131,6 +149,8 @@ export interface FileRouteTypes {
     | '/roles'
     | '/signup'
     | '/onboarding/$step'
+    | '/quiz/$q'
+    | '/quiz/results'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -144,6 +164,8 @@ export interface FileRouteTypes {
     | '/roles'
     | '/signup'
     | '/onboarding/$step'
+    | '/quiz/$q'
+    | '/quiz/results'
   id:
     | '__root__'
     | '/'
@@ -157,6 +179,8 @@ export interface FileRouteTypes {
     | '/roles'
     | '/signup'
     | '/onboarding/$step'
+    | '/quiz/$q'
+    | '/quiz/results'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -171,6 +195,8 @@ export interface RootRouteChildren {
   RolesRoute: typeof RolesRoute
   SignupRoute: typeof SignupRoute
   OnboardingStepRoute: typeof OnboardingStepRoute
+  QuizQRoute: typeof QuizQRoute
+  QuizResultsRoute: typeof QuizResultsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -252,6 +278,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingStepRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/quiz/$q': {
+      id: '/quiz/$q'
+      path: '/quiz/$q'
+      fullPath: '/quiz/$q'
+      preLoaderRoute: typeof QuizQRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quiz/results': {
+      id: '/quiz/results'
+      path: '/quiz/results'
+      fullPath: '/quiz/results'
+      preLoaderRoute: typeof QuizResultsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -267,6 +307,8 @@ const rootRouteChildren: RootRouteChildren = {
   RolesRoute: RolesRoute,
   SignupRoute: SignupRoute,
   OnboardingStepRoute: OnboardingStepRoute,
+  QuizQRoute: QuizQRoute,
+  QuizResultsRoute: QuizResultsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

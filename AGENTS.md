@@ -35,3 +35,6 @@ use the editor.
 - Particle shapes are plain TS in src/lib/particles/shapes.ts; ParticleCanvas only renders them and is lazy-loaded via ParticleScene (client-only, static SVG fallback). Why: SSR safety and testable shapes.
 - Reusable UI lives in src/components/pf/. Why: shared design system across screens.
 - Level/tree rules in src/lib/progress.ts, tested in src/test/progress.test.ts.
+- Catalog data (languages, programming languages, skills, roles, quiz) lives in src/data/ and is the single source of truth; screens and Welcome stats read from it. Why: an admin page will edit it later.
+- Ranked choices are arrays in preference order (index 0 = 1st); toggle/swap/placeAt in src/lib/ranked.ts, UI via RankedSelect/useRanked. Why: one behaviour everywhere.
+- Plan math (days saved, blend, pace, overlap, quiz scoring, code-comfort match) in src/lib/plan.ts, tested in src/test/plan.test.ts. Progress is keyed per skill id, never per role.

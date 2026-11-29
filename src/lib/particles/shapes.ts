@@ -236,9 +236,10 @@ function dualIcon(count: number, light: boolean, main: string, side?: string) {
     const useB = hasB && i % 8 >= 6; // ~25% of the shape for the side icon
     const pts = useB ? b : a;
     const pt = pts[Math.floor(r() * pts.length)]!;
-    const scale = useB ? 1.6 : 3.8;
-    const cx = hasB ? (useB ? 2.15 : -0.55) : 0;
-    const cy = useB ? 1.3 : 0.35;
+    // fits a narrow phone frustum: main centred, side icon tucked top-right
+    const scale = useB ? 1.15 : 2.7;
+    const cx = hasB ? (useB ? 0.95 : -0.15) : 0;
+    const cy = hasB ? (useB ? 2.25 : 0.1) : 0.35;
     const c = useB ? mix(EMBER_B, GOLD, 0.55) : mix(EMBER_A, EMBER_B, pt[1] + 0.5);
     return { p: [cx + pt[0] * scale + (r() - 0.5) * 0.02, cy - pt[1] * scale, (r() - 0.5) * 0.25], c };
   });
