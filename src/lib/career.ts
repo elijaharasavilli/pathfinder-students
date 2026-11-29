@@ -2,6 +2,8 @@
 import { CHECKLIST, type ChecklistId } from "@/data/career";
 import type { BadgeId } from "@/data/badges";
 import type { Resume } from "./resume";
+import { isoDate } from "./progress";
+import type { ProjectSource } from "./projectAnalysis";
 
 export type Stage = "wishlist" | "applied" | "interview" | "offer" | "rejected";
 export const STAGES: { id: Stage; label: string }[] = [
@@ -19,10 +21,17 @@ export type CareerState = {
   practiced: string[]; mocks: MockResult[]; aptitude: AptAttempt[];
   coding: Coding; apps: Application[];
   badgesSeen: BadgeId[]; promptSeen: boolean;
+  /** Resume and projects the student uploaded for analysis (text only, read on the device). */
+  uploads: Uploads;
 };
+export type ResumeUpload = { fileName: string; text: string; at: string };
+export type ProjectUpload = { id: string; source: ProjectSource; at: string };
+export type Uploads = { resume: ResumeUpload | null; projects: ProjectUpload[] };
+export const EMPTY_UPLOADS: Uploads = { resume: null, projects: [] };
+export const MAX_PROJECTS = 5;
 export const EMPTY_CAREER: CareerState = {
   checklist: [], resume: null, template: "classic", practiced: [], mocks: [], aptitude: [],
-  coding: { target: 10, solved: {}, days: [] }, apps: [], badgesSeen: [], promptSeen: false,
+  coding: { target: 10, solved: {}, days: [] }, apps: [], badgesSeen: [], promptSeen: false, uploads: EMPTY_UPLOADS,
 };
 
 export type CareerFacts = {
@@ -58,11 +67,12 @@ export function checklistStatus(manual: ChecklistId[], f: CareerFacts) {
 /** Days in a row (ending today or yesterday) with at least one solved problem. */
 export function codingStreak(days: string[], today: string) {
   const set = new Set(days);
-  const d = new Date(today + "T00:00:00");
+  // Local calendar dates only (toISOString is UTC and shifts the day in India, UTC+5:30).
+  const d = new Date(today + "T12:00:00");
   if (!set.has(today)) d.setDate(d.getDate() - 1);
   let n = 0;
   for (;;) {
-    const k = d.toISOString().slice(0, 10);
+    const k = isoDate(d);
     if (!set.has(k)) return n;
     n++; d.setDate(d.getDate() - 1);
   }
@@ -70,7 +80,7 @@ export function codingStreak(days: string[], today: string) {
 
 export function weekStart(d: Date) {
   const x = new Date(d); const day = (x.getDay() + 6) % 7; x.setDate(x.getDate() - day);
-  return x.toISOString().slice(0, 10);
+  return isoDate(x); // local date, not UTC
 }
 export function interviewRate(apps: Application[]) {
   const sent = appsSent(apps);

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { catchUp, dayTitle, generatePlan, type CodeComfort, type GenerateInput, type KnownSkill, type PlanDay, type RoleMode } from "@/lib/plan";
 import { applyMissed, dayCompleteXp, dayTasks, isoDate, missedDays, weekKey, XP } from "@/lib/progress";
 import { swapFirstTwo } from "@/lib/ranked";
-import { has, load, save, clear } from "@/lib/storage";
+import { load, save, clear } from "@/lib/storage";
 import { topicById, topicsForSkill } from "@/data/topics";
 import type { TypeId } from "@/data/thinkingTypes";
 import { selectAnswer, type Feedback, type FinderResult } from "@/lib/roleFinder";
@@ -46,8 +46,22 @@ type Theme = "dark" | "light";
 export type Finder = { answers: Record<string, string[]>; tasters: Partial<Record<TypeId, Feedback>>; history: FinderResult[] };
 const EMPTY_FINDER: Finder = { answers: {}, tasters: {}, history: [] };
 
+/** Everything that belongs to one student — what gets saved online. */
+export type Snapshot = {
+  answers: Answers; preferences: Preferences; finder: Finder; profile: Profile;
+  learn: Learn; career: CareerState; theme: Theme; sounds: boolean;
+};
+
 type Store = {
   hydrated: boolean;
+  /** True once the signed-in student's online progress has been loaded (or there is no student). */
+  synced: boolean; setSynced: (v: boolean) => void;
+  /** The student's whole state, for saving online. */
+  snapshot: Snapshot;
+  /** Replace everything with saved state (e.g. progress loaded from the cloud). */
+  replaceAll: (s: Partial<Snapshot>) => void;
+  /** Forget this student on this device (sign out). */
+  clearAll: () => void;
   answers: Answers; setAnswer: <K extends keyof Answers>(k: K, v: Answers[K]) => void;
   preferences: Preferences; setPref: <K extends keyof Preferences>(k: K, v: Preferences[K]) => void;
   roleIds: string[]; displayRoleIds: string[]; setRoleIds: (ids: string[]) => void; swapRoles: () => void;
@@ -81,18 +95,32 @@ const FRESH: Learn = {
   xp: 0, streak: 0, bestStreak: 0, freezesLeft: 1, freezeWeek: "", activity: [], minutes: 0, focusSessions: 0,
   lastActive: null, checkedOn: null, adjust: null, bySkill: {}, lastRecapWeek: 0,
 };
-/** Demo: 11 days done, today is Day 12. Dates are filled in on the device. */
-function demoLearn(today: Date): Learn {
-  const activity = Array.from({ length: 6 }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() - 1 - i); return isoDate(d); });
-  return { ...FRESH, doneCount: 11, xp: 2560, streak: 11, bestStreak: 11, activity, minutes: 1240, lastActive: activity[0] ?? null, lastRecapWeek: 1, bySkill: { html: 1, css: 0.8, js: 0.4, git: 0.6, excel: 0.5, sql: 0.2 } };
+const EMPTY_ANSWERS: Answers = { year: null, hours: null, knowsRole: null };
+const EMPTY_PROFILE: Profile = { name: "", phone: "", email: "" };
+const STUDENT_KEYS = ["answers", "preferences", "finder", "profile", "learn", "career"] as const;
+
+/** Daily housekeeping: weekly streak freeze, missed days, catch-up banner. */
+function dailyCheck(learn: Learn, now: Date): Learn {
+  const today = isoDate(now);
+  let l = learn;
+  const wk = weekKey(now);
+  if (l.freezeWeek !== wk) l = { ...l, freezeWeek: wk, freezesLeft: 1 };
+  if (l.checkedOn !== today) {
+    const missed = missedDays(l.lastActive, today);
+    const s = applyMissed(l.streak, l.freezesLeft, missed);
+    l = { ...l, checkedOn: today, streak: s.streak, freezesLeft: s.freezesLeft };
+    if (missed >= 2) l = { ...l, adjust: { missed: (l.adjust?.missed ?? 0) + missed, mode: "respread", seen: false } };
+  }
+  return l;
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
-  const [answers, setAnswers] = useState<Answers>({ year: null, hours: null, knowsRole: null });
+  const [synced, setSynced] = useState(false);
+  const [answers, setAnswers] = useState<Answers>(EMPTY_ANSWERS);
   const [preferences, setPreferences] = useState<Preferences>(EMPTY_PREFS);
   const [finder, setFinder] = useState<Finder>(EMPTY_FINDER);
-  const [profile, setProfile] = useState<Profile>({ name: "", phone: "", email: "" });
+  const [profile, setProfile] = useState<Profile>(EMPTY_PROFILE);
   const [learn, setLearn] = useState<Learn>(FRESH);
   const [career, setCareer] = useState<CareerState>(EMPTY_CAREER);
   const [theme, setTheme] = useState<Theme>("dark");
@@ -101,7 +129,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Hydrate from storage on the device only (SSR renders defaults).
   useEffect(() => {
     const now = new Date();
-    const today = isoDate(now);
     setAnswers((a) => load("answers", a));
     setPreferences((p) => ({ ...p, ...load<Partial<Preferences>>("preferences", {}) }));
     setFinder((f) => ({ ...f, ...load<Partial<Finder>>("finder", {}) }));
@@ -109,17 +136,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCareer((c) => ({ ...c, ...load<Partial<CareerState>>("career", {}) }));
     setTheme(load<Theme>("theme", "dark"));
     setSounds(load("sounds", false));
-    let l = has("learn") ? { ...FRESH, ...load<Partial<Learn>>("learn", {}) } : demoLearn(now);
-    const wk = weekKey(now);
-    if (l.freezeWeek !== wk) l = { ...l, freezeWeek: wk, freezesLeft: 1 };
-    if (l.checkedOn !== today) {
-      const missed = missedDays(l.lastActive, today);
-      const s = applyMissed(l.streak, l.freezesLeft, missed);
-      l = { ...l, checkedOn: today, streak: s.streak, freezesLeft: s.freezesLeft };
-      if (missed >= 2) l = { ...l, adjust: { missed: (l.adjust?.missed ?? 0) + missed, mode: "respread", seen: false } };
-    }
-    setLearn(l);
+    // New students start fresh (no demo progress).
+    setLearn(dailyCheck({ ...FRESH, ...load<Partial<Learn>>("learn", {}) }, now));
     setHydrated(true);
+  }, []);
+
+  const replaceAll = useCallback((s: Partial<Snapshot>) => {
+    setAnswers({ ...EMPTY_ANSWERS, ...(s.answers ?? {}) });
+    setPreferences({ ...EMPTY_PREFS, ...(s.preferences ?? {}) });
+    setFinder({ ...EMPTY_FINDER, ...(s.finder ?? {}) });
+    setProfile({ ...EMPTY_PROFILE, ...(s.profile ?? {}) });
+    setCareer({ ...EMPTY_CAREER, ...(s.career ?? {}) });
+    if (s.theme) setTheme(s.theme);
+    if (typeof s.sounds === "boolean") setSounds(s.sounds);
+    setLearn(dailyCheck({ ...FRESH, ...(s.learn ?? {}) }, new Date()));
+  }, []);
+
+  const clearAll = useCallback(() => {
+    STUDENT_KEYS.forEach((k) => clear(k));
+    const now = new Date();
+    setAnswers(EMPTY_ANSWERS);
+    setPreferences(EMPTY_PREFS);
+    setFinder(EMPTY_FINDER);
+    setProfile(EMPTY_PROFILE);
+    setCareer(EMPTY_CAREER);
+    setLearn({ ...FRESH, freezeWeek: weekKey(now), checkedOn: isoDate(now) });
   }, []);
 
   useEffect(() => { if (hydrated) save("answers", answers); }, [hydrated, answers]);
@@ -223,14 +264,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, [plan, currentDay, learn]);
 
+  const snapshot = useMemo<Snapshot>(
+    () => ({ answers, preferences, finder, profile, learn, career, theme, sounds }),
+    [answers, preferences, finder, profile, learn, career, theme, sounds],
+  );
+
   const value = useMemo<Store>(
     () => ({
-      hydrated, answers, setAnswer, preferences, setPref, roleIds: chosenIds, displayRoleIds: roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder,
+      hydrated, synced, setSynced, snapshot, replaceAll, clearAll, answers, setAnswer, preferences, setPref, roleIds: chosenIds, displayRoleIds: roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder,
       profile, setProfile, career, updateCareer, progress, addXp, plan, currentDay, learn, toggleTask, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched,
       addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress,
       theme, toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")), sounds, setSounds,
     }),
-    [hydrated, answers, setAnswer, preferences, setPref, chosenIds, roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder, profile, career, updateCareer, progress, addXp, plan, currentDay, learn,
+    [hydrated, synced, snapshot, replaceAll, clearAll, answers, setAnswer, preferences, setPref, chosenIds, roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder, profile, career, updateCareer, progress, addXp, plan, currentDay, learn,
       toggleTask, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched, addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress, theme, sounds],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

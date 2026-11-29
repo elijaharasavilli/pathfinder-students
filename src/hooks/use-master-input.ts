@@ -8,6 +8,9 @@ import { TYPE_IDS, TYPES } from "@/data/thinkingTypes";
 import { topicById } from "@/data/topics";
 import { TRACKS, aptSetById } from "@/data/aptitude";
 import { STAGES } from "@/lib/career";
+import { keywordsFor } from "@/data/career";
+import { analyzeProject } from "@/lib/projectAnalysis";
+import { analyzeResume } from "@/lib/resumeAnalysis";
 import type { MPInput } from "@/lib/masterPrompt";
 import { skillOverlap } from "@/lib/plan";
 import { levelForXp } from "@/lib/progress";
@@ -29,6 +32,8 @@ export function useMasterInput(): MPInput {
     const upcoming = plan.filter((d) => d.n >= currentDay && d.kind === "learn").flatMap((d) => d.topicIds);
     const next = [...new Set(upcoming)].slice(0, 5).map((id) => { const t = topicById(id); return t ? `${t.title} (${skillById(t.skillId)?.name ?? t.skillId})` : id; });
     const scores = Object.values(learn.quizBest);
+    const up = career.uploads;
+    const ra = up.resume ? analyzeResume(up.resume.text, r1 ? keywordsFor(r1) : []) : null;
     const accuracy = (track: string) => {
       const a = career.aptitude.filter((x) => aptSetById(x.setId)?.track === track);
       const tot = a.reduce((s, x) => s + x.total, 0);
@@ -68,6 +73,18 @@ export function useMasterInput(): MPInput {
         aptitude: TRACKS.map((t) => ({ track: t.name, accuracy: accuracy(t.id) })),
         codingSolved: Object.values(career.coding.solved).reduce((s, x) => s + x, 0),
         apps: STAGES.map((s) => ({ stage: s.label, count: career.apps.filter((a) => a.stage === s.id).length })),
+      },
+      uploads: {
+        resume: ra ? {
+          score: ra.score,
+          skills: ra.skills.map((h) => skillById(h.id)?.name ?? h.id).slice(0, 12),
+          missingKeywords: ra.keywords.missing.slice(0, 8),
+          topIssues: ra.issues.filter((x) => x.severity !== "low").slice(0, 3).map((x) => x.message),
+        } : null,
+        projects: up.projects.map((p) => {
+          const a = analyzeProject(p.source);
+          return { name: p.source.name, url: p.source.url, languages: a.languages.map((l) => l.name), score: a.score };
+        }),
       },
     };
   }, [profile, answers, preferences, finder, learn, plan, currentDay, career, displayRoleIds, c]);

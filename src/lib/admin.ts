@@ -1,18 +1,19 @@
 /**
- * Admin data module. Mock students today; Firebase replaces this module later.
- * Persistence (admin session, videos) goes only through storage.ts / videoStore.ts.
+ * Admin helpers shared by real (Firestore) and demo students.
+ * Real rows come from adminCloud.ts; mockStudents() powers the "Demo data" toggle.
  */
 import { ROLES } from "@/data/roles";
 import { TOPICS, topicsForSkill } from "@/data/topics";
 import { VIDEO_LANGUAGES } from "@/data/languages";
 import { TYPE_IDS, type TypeId } from "@/data/thinkingTypes";
 import { BADGES } from "@/data/badges";
-import { load, save, clear } from "./storage";
 import type { VideoOverrides } from "./videoStore";
 
 export type MockStudent = {
   id: string; name: string; city: string; year: "1st" | "2nd" | "3rd" | "4th" | "Graduate";
-  role1: string; role2: string | null; videoLangs: string[]; type: TypeId; secondType: TypeId;
+  role1: string; role2: string | null; videoLangs: string[];
+  /** Thinking types from the role finder (null if the quiz wasn't taken). */
+  type: TypeId | null; secondType: TypeId | null;
   progress: number; daysDone: number; totalDays: number; streak: number; lastActive: string; daysInactive: number;
   readiness: number; weakTopics: string[]; quizAvg: number; badges: string[]; xp: number;
   /** Active days in each of the last 8 weeks (oldest first). */
@@ -36,7 +37,7 @@ function rng(seed: number) {
 }
 const pick = <T,>(r: () => number, xs: readonly T[]): T => xs[Math.floor(r() * xs.length)] as T;
 const DAY = 86_400_000;
-const iso = (d: Date) => d.toISOString().slice(0, 10);
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 const POPULAR = ["frontend", "fullstack", "data-analyst", "backend", "ui-ux", "cyber-analyst", "ml-engineer", "devops", "mobile", "cloud-engineer", "game-dev", "data-scientist", "sdet", "ai-engineer"];
 
@@ -81,7 +82,8 @@ export function overviewStats(xs: MockStudent[]) {
   const n = xs.length || 1;
   return {
     total: xs.length,
-    activeThisWeek: xs.filter((s) => s.daysInactive < 7 && (s.weekly[7] ?? 0) > 0).length,
+    // Anyone who opened the app in the last 7 days (not only those who finished a day).
+    activeThisWeek: xs.filter((s) => s.daysInactive < 7).length,
     avgProgress: Math.round(xs.reduce((a, s) => a + s.progress, 0) / n),
     avgReadiness: Math.round(xs.reduce((a, s) => a + s.readiness, 0) / n),
   };
@@ -98,6 +100,7 @@ export function weeklyActive(xs: MockStudent[], now: Date = new Date()) {
 export function rolePopularity(xs: MockStudent[], top = 8) {
   const m = new Map<string, { first: number; second: number }>();
   for (const s of xs) {
+    if (!s.role1) continue;
     const a = m.get(s.role1) ?? { first: 0, second: 0 }; a.first++; m.set(s.role1, a);
     if (s.role2) { const b = m.get(s.role2) ?? { first: 0, second: 0 }; b.second++; m.set(s.role2, b); }
   }
@@ -151,10 +154,3 @@ export function sanitizeImport(raw: unknown): VideoOverrides {
   return out;
 }
 
-/* Temporary passcode session (Firebase admin login replaces this). */
-export const ADMIN_PASSCODE = "pathfinder-admin";
-const SESSION = "admin-session";
-const TTL = 12 * 3600_000;
-export function adminUnlocked(now = Date.now()) { const t = load<number>(SESSION, 0); return t > 0 && now - t < TTL; }
-export function unlockAdmin(code: string) { if (code.trim() !== ADMIN_PASSCODE) return false; save(SESSION, Date.now()); return true; }
-export function lockAdmin() { clear(SESSION); }

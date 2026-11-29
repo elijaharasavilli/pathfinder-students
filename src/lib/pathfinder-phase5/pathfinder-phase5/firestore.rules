@@ -1,0 +1,47 @@
+rules_version = '2';
+
+// PathFinder security rules
+// - Students can only read/write THEIR OWN data.
+// - Admins (listed in /admins) can read every student, and edit shared content.
+// - Nobody can make themselves admin from the app.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Student profile + small summary (what the admin list shows)
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.size() < 40;   // keep the summary small
+      allow delete: if false;
+
+      // Full saved progress (one document per student)
+      match /private/{docId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow write: if isOwner(uid);
+      }
+    }
+
+    // Shared content (curated videos). Everyone reads, only admins write.
+    match /content/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Admin list. You add yourself manually in the Firebase console.
+    match /admins/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+  }
+}

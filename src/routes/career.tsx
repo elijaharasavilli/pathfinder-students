@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { ArrowRight, Award, Briefcase, Code2, FileText, Kanban, ListChecks, Map as MapIcon, MessagesSquare, Sigma, Sparkles, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowRight, Award, Briefcase, Code2, FileSearch, FileText, Kanban, ListChecks, Map as MapIcon, MessagesSquare, Sigma, Sparkles, UserRound, type LucideIcon } from "lucide-react";
 import { AnimatedNumber } from "@/components/pf/AnimatedNumber";
 import { MonoLabel } from "@/components/pf/Bits";
 import { LockChip, ScoreRing } from "@/components/pf/CareerBits";
@@ -27,8 +27,8 @@ export const Route = createFileRoute("/career")({
   component: CareerPage,
 });
 
-type HubPath = "/career/checklist" | "/career/resume" | "/career/interview" | "/career/aptitude" | "/career/coding" | "/career/builders" | "/career/tracker" | "/career/guide" | "/career/achievements" | "/master-prompt";
-type Tile = { to: HubPath; title: string; meta: string; icon: LucideIcon; wide?: boolean; pro?: boolean };
+type HubPath = "/career/analyze" | "/career/checklist" | "/career/resume" | "/career/interview" | "/career/aptitude" | "/career/coding" | "/career/builders" | "/career/tracker" | "/career/guide" | "/career/achievements" | "/master-prompt";
+type Tile = { to: HubPath; title: string; meta: string; icon: LucideIcon; wide?: boolean; pro?: boolean; /** Open from day one (no 60% lock). */ always?: boolean };
 
 function CareerPage() {
   const { career } = useApp();
@@ -36,6 +36,7 @@ function CareerPage() {
   const codes = [c.role1, c.role2].some((r) => r && r.codeLevel !== "none");
   const done = c.checklist.filter((x) => x.done).length;
   const tiles: Tile[] = [
+    { to: "/career/analyze", title: "Analyze resume & projects", meta: career.uploads.resume || career.uploads.projects.length ? `${career.uploads.resume ? "Resume" : "No resume"} · ${career.uploads.projects.length} project${career.uploads.projects.length === 1 ? "" : "s"}` : "Upload · get a faster roadmap", icon: FileSearch, wide: true, always: true },
     { to: "/career/checklist", title: "Job checklist", meta: `${done} / 9 done`, icon: ListChecks, wide: true },
     { to: "/career/resume", title: "Resume builder", meta: c.ats ? `Score ${c.ats.score}` : "Start here", icon: FileText },
     { to: "/career/interview", title: "Interview prep", meta: `${c.role1 ? c.practicedFor(c.role1.id) : 0} / 20 practiced`, icon: MessagesSquare },
@@ -96,7 +97,7 @@ function CareerPage() {
                 className={cn("flex h-full min-h-[128px] flex-col justify-between rounded-[20px] border bg-surface p-4 edge-highlight transition-colors group-hover:border-foreground/20", t.pro ? "border-xp/40" : "border-border")}>
                 <div className="flex items-start justify-between gap-2">
                   <span className={cn("grid size-11 place-items-center rounded-[14px] transition-transform group-hover:rotate-6", t.pro ? "bg-xp/15 text-xp" : "bg-foreground/5")}><t.icon className="size-5" /></span>
-                  {t.pro ? <span className="rounded-full bg-xp/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-xp">Pro</span> : !c.unlocked && <LockChip compact={!t.wide} />}
+                  {t.pro ? <span className="rounded-full bg-xp/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-xp">Pro</span> : !c.unlocked && !t.always && <LockChip compact={!t.wide} />}
                 </div>
                 <span className="mt-3 block min-w-0">
                   <span className="block text-[15px] font-semibold leading-tight">{t.title}</span>

@@ -30,6 +30,7 @@ import { Route as RolesRouteImport } from './routes/roles'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as VideosRouteImport } from './routes/videos'
 import { Route as CareerAchievementsRouteImport } from './routes/career_.achievements'
+import { Route as CareerAnalyzeRouteImport } from './routes/career_.analyze'
 import { Route as CareerAptitudeRouteImport } from './routes/career_.aptitude'
 import { Route as CareerBuildersRouteImport } from './routes/career_.builders'
 import { Route as CareerChecklistRouteImport } from './routes/career_.checklist'
@@ -148,6 +149,11 @@ const CareerAchievementsRoute = CareerAchievementsRouteImport.update({
   path: '/career/achievements',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CareerAnalyzeRoute = CareerAnalyzeRouteImport.update({
+  id: '/career_/analyze',
+  path: '/career/analyze',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CareerAptitudeRoute = CareerAptitudeRouteImport.update({
   id: '/career_/aptitude',
   path: '/career/aptitude',
@@ -231,6 +237,7 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/videos': typeof VideosRoute
   '/career/achievements': typeof CareerAchievementsRoute
+  '/career/analyze': typeof CareerAnalyzeRoute
   '/career/aptitude': typeof CareerAptitudeRoute
   '/career/builders': typeof CareerBuildersRoute
   '/career/checklist': typeof CareerChecklistRoute
@@ -266,6 +273,7 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/videos': typeof VideosRoute
   '/career/achievements': typeof CareerAchievementsRoute
+  '/career/analyze': typeof CareerAnalyzeRoute
   '/career/aptitude': typeof CareerAptitudeRoute
   '/career/builders': typeof CareerBuildersRoute
   '/career/checklist': typeof CareerChecklistRoute
@@ -302,6 +310,7 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/videos': typeof VideosRoute
   '/career_/achievements': typeof CareerAchievementsRoute
+  '/career_/analyze': typeof CareerAnalyzeRoute
   '/career_/aptitude': typeof CareerAptitudeRoute
   '/career_/builders': typeof CareerBuildersRoute
   '/career_/checklist': typeof CareerChecklistRoute
@@ -339,6 +348,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/videos'
     | '/career/achievements'
+    | '/career/analyze'
     | '/career/aptitude'
     | '/career/builders'
     | '/career/checklist'
@@ -374,6 +384,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/videos'
     | '/career/achievements'
+    | '/career/analyze'
     | '/career/aptitude'
     | '/career/builders'
     | '/career/checklist'
@@ -409,6 +420,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/videos'
     | '/career_/achievements'
+    | '/career_/analyze'
     | '/career_/aptitude'
     | '/career_/builders'
     | '/career_/checklist'
@@ -445,6 +457,7 @@ export interface RootRouteChildren {
   SignupRoute: typeof SignupRoute
   VideosRoute: typeof VideosRoute
   CareerAchievementsRoute: typeof CareerAchievementsRoute
+  CareerAnalyzeRoute: typeof CareerAnalyzeRoute
   CareerAptitudeRoute: typeof CareerAptitudeRoute
   CareerBuildersRoute: typeof CareerBuildersRoute
   CareerChecklistRoute: typeof CareerChecklistRoute
@@ -608,6 +621,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CareerAchievementsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/career_/analyze': {
+      id: '/career_/analyze'
+      path: '/career/analyze'
+      fullPath: '/career/analyze'
+      preLoaderRoute: typeof CareerAnalyzeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/career_/aptitude': {
       id: '/career_/aptitude'
       path: '/career/aptitude'
@@ -717,6 +737,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignupRoute: SignupRoute,
   VideosRoute: VideosRoute,
   CareerAchievementsRoute: CareerAchievementsRoute,
+  CareerAnalyzeRoute: CareerAnalyzeRoute,
   CareerAptitudeRoute: CareerAptitudeRoute,
   CareerBuildersRoute: CareerBuildersRoute,
   CareerChecklistRoute: CareerChecklistRoute,

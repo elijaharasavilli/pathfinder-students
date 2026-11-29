@@ -13,6 +13,10 @@ import { useLenis } from "@/hooks/use-lenis";
 import { useMasterInput } from "@/hooks/use-master-input";
 import { useCareer } from "@/hooks/use-career";
 import { atsPrompt, prefillResume } from "@/lib/resume";
+import { resumeReviewPrompt } from "@/lib/prompts";
+import { analyzeResume, redactContact } from "@/lib/resumeAnalysis";
+import { useLearner } from "@/hooks/use-learner";
+import { PromptGate } from "@/components/pf/PromptGate";
 import { buildMasterPrompt, buildQuickPrompt, QUICK_PROMPTS, type QuickId } from "@/lib/masterPrompt";
 import { dur, ease, listContainer, listItem, spring } from "@/lib/motion";
 import { pageHead } from "@/lib/meta";
@@ -41,7 +45,14 @@ function MasterPromptPage() {
   const [closed, setClosed] = useState<string[]>([]);
   const [intro, setIntro] = useState<boolean | null>(null);
   const mp = useMemo(() => buildMasterPrompt(input, { includeContact: contact }), [input, contact]);
+  const learner = useLearner();
   const tailor = () => {
+    // Prefer the resume the student uploaded (their real one) when they haven't used the builder.
+    const up = career.uploads.resume;
+    if (!career.resume && up) {
+      const analysis = analyzeResume(up.text, cc.keywords);
+      return resumeReviewPrompt({ learner, resumeText: contact ? up.text : redactContact(up.text), analysis, jobDescription: "[Paste the job description here]" });
+    }
     const base = career.resume ?? prefillResume({ name: "", email: "", phone: "", year: null, skills: [], projects: [], roleName: "" });
     const resume = contact ? base : { ...base, email: "", phone: "" };
     return atsPrompt({ resume, roleName: cc.role1?.name ?? "", matched: cc.ats?.matched ?? [], missing: cc.ats?.missing ?? cc.keywords, jobDescription: "[Paste the job description here]" });
@@ -89,6 +100,7 @@ function MasterPromptPage() {
           <p className="mt-3 text-[15px] text-muted-foreground">Everything about your learning in one prompt. It updates live as you learn.</p>
         </div>
 
+        <PromptGate className="mx-5 mt-6">
         <AnimatePresence>
           {intro === false && (
             <motion.div initial={{ opacity: 0, y: 40, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ ...spring.smooth, delay: 0.1 }} className="px-5">
@@ -147,6 +159,7 @@ function MasterPromptPage() {
             </motion.div>
           )}
         </AnimatePresence>
+        </PromptGate>
       </div>
     </main>
   );

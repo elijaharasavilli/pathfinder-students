@@ -13,6 +13,9 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppProvider } from "../context/app-store";
+import { AuthProvider } from "../context/auth";
+import { CloudSync } from "../components/pf/CloudSync";
+import { RouteGuard } from "../components/pf/RouteGuard";
 import { Toaster } from "../components/ui/sonner";
 import { BottomNav } from "../components/pf/BottomNav";
 import { LaunchScreen, PwaLayer } from "../components/pf/PwaBits";
@@ -143,13 +146,17 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AppProvider>
-        <LaunchScreen />
-        <PwaLayer />
-        <Outlet />
-        <BottomNav />
-        <Toaster position="top-center" />
-      </AppProvider>
+      <AuthProvider>
+        <AppProvider>
+          <CloudSync />
+          <LaunchScreen />
+          <PwaLayer />
+          <Outlet />
+          <RouteGuard />
+          <BottomNav />
+          <Toaster position="top-center" />
+        </AppProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

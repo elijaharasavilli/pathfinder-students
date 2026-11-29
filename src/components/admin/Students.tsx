@@ -1,5 +1,7 @@
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { setAccess, UNLOCK_DAYS, watchMyAccess, type AccessMode } from "@/lib/promptAccess";
 import { BottomSheet } from "@/components/pf/BottomSheet";
 import { MonoLabel } from "@/components/pf/Bits";
 import { ProgressBar } from "@/components/pf/Progress";
@@ -17,7 +19,7 @@ const COLS: { k: SortKey; label: string; num?: boolean }[] = [
 ];
 const sel = "min-h-11 rounded-full border border-border bg-surface px-4 text-[13px] text-foreground outline-hidden focus:border-ember/60";
 
-export function Students({ students, open, onOpen, onClose }: { students: MockStudent[]; open: MockStudent | null; onOpen: (s: MockStudent) => void; onClose: () => void }) {
+export function Students({ students, open, onOpen, onClose, live = false }: { students: MockStudent[]; open: MockStudent | null; onOpen: (s: MockStudent) => void; onClose: () => void; live?: boolean }) {
   const [q, setQ] = useState("");
   const [role, setRole] = useState("");
   const [year, setYear] = useState("");
@@ -108,14 +110,14 @@ export function Students({ students, open, onOpen, onClose }: { students: MockSt
       </div>
 
       <BottomSheet open={!!open} onClose={onClose} title={open?.name ?? "Student"}>
-        {open && <StudentDetail s={open} />}
+        {open && <StudentDetail s={open} live={live} />}
       </BottomSheet>
     </div>
   );
 }
 
-function StudentDetail({ s }: { s: MockStudent }) {
-  const T1 = TYPES[s.type], T2 = TYPES[s.secondType];
+function StudentDetail({ s, live }: { s: MockStudent; live: boolean }) {
+  const T1 = s.type ? TYPES[s.type] : null, T2 = s.secondType ? TYPES[s.secondType] : null;
   const Row = ({ k, v }: { k: string; v: React.ReactNode }) => (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-border/60 py-2.5 text-[14px] last:border-0"><span>{k}</span><span className="text-right text-foreground">{v}</span></div>
   );
@@ -123,10 +125,12 @@ function StudentDetail({ s }: { s: MockStudent }) {
     <div className="text-foreground">
       <p className="text-[13px] text-muted-foreground">{s.city} · {s.year === "Graduate" ? "Graduate" : `${s.year} year`} · last active {relDays(s.daysInactive).toLowerCase()}</p>
       {isFallingBehind(s) && <div className="mt-2"><FallingBadge /></div>}
+      <MonoLabel className="mt-4 block">— Expert prompt access</MonoLabel>
+      {live ? <PromptAccessControl uid={s.id} daysDone={s.daysDone} /> : <p className="mt-1 text-[13px] text-muted-foreground">Available for real students (turn off demo data).</p>}
       <MonoLabel className="mt-4 block">— Roles</MonoLabel>
       <Row k="1st role" v={roleById(s.role1)?.name} />
       <Row k="2nd role" v={s.role2 ? roleById(s.role2)?.name : "—"} />
-      <Row k="Thinking type" v={<span><span style={{ color: T1.color }}>{T1.name}</span> + {T2.name}</span>} />
+      <Row k="Thinking type" v={T1 ? <span><span style={{ color: T1.color }}>{T1.name}</span>{T2 ? ` + ${T2.name}` : ""}</span> : <span className="text-muted-foreground">Quiz not taken</span>} />
       <MonoLabel className="mt-4 block">— Progress</MonoLabel>
       <Row k="Plan" v={`Day ${s.daysDone} of ${s.totalDays} · ${s.progress}%`} />
       <Row k="Streak" v={`${s.streak} days`} />
@@ -139,6 +143,41 @@ function StudentDetail({ s }: { s: MockStudent }) {
       <div className="mt-2 flex flex-wrap gap-1.5">
         {s.badges.length ? s.badges.map((id) => <span key={id} className="rounded-full bg-xp/15 px-2.5 py-1 text-[12px] text-xp">{BADGES.find((b) => b.id === id)?.name}</span>) : <span className="text-[14px] text-muted-foreground">No badges yet</span>}
       </div>
+    </div>
+  );
+}
+
+const MODE_LABEL: Record<AccessMode, { title: string; hint: string }> = {
+  auto: { title: "Auto", hint: `Unlocks after ${UNLOCK_DAYS} learning days` },
+  granted: { title: "Unlocked", hint: "Open now" },
+  blocked: { title: "Paused", hint: "Hidden until you allow it" },
+};
+
+/** Admin-only switch for one student's expert-prompt access (changes apply to their app instantly). */
+function PromptAccessControl({ uid, daysDone }: { uid: string; daysDone: number }) {
+  const [mode, setMode] = useState<AccessMode | null>(null);
+  const [saving, setSaving] = useState<AccessMode | null>(null);
+  useEffect(() => watchMyAccess(uid, setMode), [uid]);
+  const choose = async (m: AccessMode) => {
+    if (m === mode || saving) return;
+    setSaving(m);
+    try { await setAccess(uid, m); toast.success(`Prompt access: ${MODE_LABEL[m].title}`); }
+    catch { toast.error("Couldn't change access. Check your internet and admin rights."); }
+    finally { setSaving(null); }
+  };
+  const status = mode === "granted" ? "Open (unlocked by you)" : mode === "blocked" ? "Paused by you" : daysDone >= UNLOCK_DAYS ? `Open (earned: ${daysDone} days done)` : `Locked (${daysDone}/${UNLOCK_DAYS} days done)`;
+  return (
+    <div className="mt-2">
+      <div role="radiogroup" aria-label="Prompt access" className="grid grid-cols-3 gap-2">
+        {(Object.keys(MODE_LABEL) as AccessMode[]).map((m) => (
+          <button key={m} type="button" role="radio" aria-checked={mode === m} disabled={mode === null || !!saving} onClick={() => void choose(m)}
+            className={cn("min-h-[60px] rounded-[14px] border px-2 py-2 text-left transition-colors", mode === m ? "border-ember bg-ember/10" : "border-border bg-surface")}>
+            <span className="block text-[13px] font-semibold">{saving === m ? "Saving…" : MODE_LABEL[m].title}</span>
+            <span className="block text-[11px] leading-tight text-muted-foreground">{MODE_LABEL[m].hint}</span>
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">— Now: {mode === null ? "loading…" : status}</p>
     </div>
   );
 }

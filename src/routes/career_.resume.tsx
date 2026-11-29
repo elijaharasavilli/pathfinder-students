@@ -1,13 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronDown, Download, ExternalLink, Loader2, Plus, Printer, Sparkles, TriangleAlert, Wand2, X } from "lucide-react";
+import { Check, ChevronDown, Download, Loader2, Plus, Printer, Sparkles, TriangleAlert, Wand2, X } from "lucide-react";
 import { toast } from "sonner";
 import { AutoText } from "@/components/pf/AutoText";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MonoLabel } from "@/components/pf/Bits";
 import { Button } from "@/components/pf/Button";
-import { Card, CareerScreen, CopyButton, Pill, ScoreRing, copyText } from "@/components/pf/CareerBits";
+import { Card, CareerScreen, Pill, ScoreRing } from "@/components/pf/CareerBits";
 import { ResumePaper } from "@/components/pf/ResumePaper";
+import { AiHandoff } from "@/components/pf/AiHandoff";
 import { useApp } from "@/context/app-store";
 import { ACTION_VERBS } from "@/data/career";
 import { skillById } from "@/data/skills";
@@ -258,15 +259,9 @@ function PdfButton({ r, template }: { r: Resume; template: "classic" | "modern" 
   return <Button variant="secondary" icon={busy ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} onClick={go} disabled={busy} className="px-4">Download PDF</Button>;
 }
 
-const AI_LINKS = [{ name: "ChatGPT", href: "https://chatgpt.com" }, { name: "Claude", href: "https://claude.ai" }, { name: "Gemini", href: "https://gemini.google.com" }];
-
 function AiPolish({ r, roleName, matched, missing }: { r: Resume; roleName: string; matched: string[]; missing: string[] }) {
   const [jd, setJd] = useState("");
   const prompt = atsPrompt({ resume: r, roleName, matched, missing, jobDescription: jd });
-  const open = (href: string) => {
-    void copyText(prompt).then(() => toast.success("Prompt copied. Paste it in the chat."));
-    window.open(href, "_blank", "noopener");
-  };
   return (
     <Card className="mt-4">
       <MonoLabel>— AI polish</MonoLabel>
@@ -274,14 +269,7 @@ function AiPolish({ r, roleName, matched, missing }: { r: Resume; roleName: stri
       <label className="mt-3 block text-[13px]">Paste a job description (optional)
         <AutoText className={cn(field, "min-h-24")} value={jd} onChange={setJd} placeholder="Paste the job post here to tailor your resume to it." />
       </label>
-      <CopyButton text={prompt} label="Copy ATS prompt" className="mt-3 w-full" />
-      <div className="mt-2 grid grid-cols-3 gap-2">
-        {AI_LINKS.map((l) => (
-          <button key={l.name} type="button" onClick={() => open(l.href)} className="inline-flex min-h-12 items-center justify-center gap-1 rounded-full border border-border text-[13px] font-semibold">
-            {l.name}<ExternalLink className="size-3.5 text-muted-foreground" />
-          </button>
-        ))}
-      </div>
+      <div className="mt-3"><AiHandoff prompt={prompt} label="Copy ATS prompt" /></div>
     </Card>
   );
 }

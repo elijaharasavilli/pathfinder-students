@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { ArrowLeftRight, Briefcase, Check, ChevronRight, Download, Compass, FileText, Sparkles, Trash2, Volume2 } from "lucide-react";
+import { ArrowLeftRight, Briefcase, Check, ChevronRight, Download, Compass, FileText, LogOut, Sparkles, Trash2, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { MonoLabel, ThemeToggle } from "@/components/pf/Bits";
@@ -13,7 +13,9 @@ import { InstallGuide, useInstallAction } from "@/components/pf/PwaBits";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useSignOut } from "@/components/pf/CloudSync";
 import { useApp } from "@/context/app-store";
+import { useAuth } from "@/context/auth";
 import { VIDEO_LANGUAGES } from "@/data/languages";
 import { PROGRAMMING_LANGUAGES } from "@/data/programmingLanguages";
 import { roleById } from "@/data/roles";
@@ -54,6 +56,8 @@ function ProfilePage() {
   const roles = displayRoleIds.slice(0, 2).map((id) => roleById(id)).filter((r) => !!r);
   const [pending, setPending] = useState<null | { days?: number; hours?: string }>(null);
   const [resetOpen, setResetOpen] = useState(false);
+  const { user } = useAuth();
+  const signOutNow = useSignOut();
   const career = useCareer();
 
   const applyPending = () => {
@@ -160,6 +164,10 @@ function ProfilePage() {
         <Link to="/quiz/$q" params={{ q: "intro" }} onClick={retakeFinder} className="grid min-h-[52px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t border-border">
           <Compass className="size-[18px] text-info" /><span className="text-[15px] font-semibold">Retake role quiz{finder.history.length ? ` · ${finder.history.length} past result${finder.history.length > 1 ? "s" : ""}` : ""}</span><ChevronRight className="size-4 text-muted-foreground" />
         </Link>
+        <button type="button" onClick={() => void signOutNow()} className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-t border-border text-left">
+          <LogOut className="size-[18px] text-muted-foreground" />
+          <span className="min-w-0"><span className="block text-[15px] font-semibold">Sign out</span>{user?.email && <span className="block truncate text-[12px] text-muted-foreground">{user.email}</span>}</span>
+        </button>
         <button type="button" onClick={() => setResetOpen(true)} className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-t border-border text-left text-ember">
           <Trash2 className="size-[18px]" /><span className="text-[15px] font-semibold">Reset progress</span>
         </button>

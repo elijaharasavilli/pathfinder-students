@@ -159,23 +159,32 @@ export type AtsPromptInput = { resume: Resume; roleName: string; matched: string
 /** Prompt for an AI chat to polish the resume truthfully. */
 export function atsPrompt(i: AtsPromptInput) {
   const jd = i.jobDescription?.trim();
+  const role = i.roleName || "software";
   return [
-    `You are an expert resume reviewer for fresher ${i.roleName || "software"} roles in India. Improve my resume so it passes ATS screening and reads well to a recruiter.`,
+    `You are a senior tech recruiter in India who screens fresher ${role} resumes through ATS software and by hand. Polish my resume so it passes ATS screening and makes a recruiter want to call me.`,
     "",
+    "<target>",
     `TARGET ROLE: ${i.roleName || "Not chosen yet"}`,
     `KEYWORDS ALREADY ON MY RESUME: ${i.matched.join(", ") || "none"}`,
     `KEYWORDS MISSING FROM MY RESUME: ${i.missing.join(", ") || "none"}`,
-    ...(jd ? ["", "JOB DESCRIPTION:", jd] : []),
+    "</target>",
+    ...(jd ? ["", "<job_description>", "JOB DESCRIPTION:", jd, "</job_description>"] : []),
     "",
-    "MY CURRENT RESUME:",
+    "<my_resume>",
     resumePlainText(i.resume) || "(empty)",
+    "</my_resume>",
     "",
-    "PLEASE:",
-    "1. Rewrite each bullet to start with a strong action verb and include a measurable result where it is honest.",
-    "2. Add missing keywords only where they are truthful for my experience; if one does not fit, tell me instead of adding it.",
-    "3. Keep it to one page and a single column, with no tables, photos or graphics.",
-    jd ? "4. Tailor the summary to the job description above." : "4. Tailor the summary to the target role.",
-    "5. Never invent experience, skills, companies, numbers or certificates.",
-    "6. Return the final resume in clean plain text, section by section, then a short list of what you changed and why.",
+    "WHAT I NEED (in this order):",
+    `1. Scores out of 10 with one reason each: ATS-readiness, bullet impact, relevance to ${jd ? "the job description" : "the target role"}.`,
+    "2. Rewrite every bullet as: strong action verb + what + tech + result. Where a number would help but I haven't given one, write [add number].",
+    "3. Missing keywords: add each only where it is truthful for my experience; for any that don't fit, tell me what I would need to learn or build to earn it.",
+    jd ? "4. Tailor the summary and the order of skills to the job description." : "4. Tailor the summary to the target role in 2 lines.",
+    "5. Return the full resume in clean plain text, one page, single column, section by section (no tables, photos or icons).",
+    "6. Finish with a short list of what you changed and why.",
+    "",
+    "RULES:",
+    "- Never invent experience, skills, companies, numbers or certificates. If something is unclear, ask me.",
+    "- Keep my facts exactly; improve only the wording and structure.",
+    "- Write in simple, professional English suitable for Indian recruiters.",
   ].join("\n");
 }

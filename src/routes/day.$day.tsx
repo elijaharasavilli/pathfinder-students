@@ -4,20 +4,23 @@ import { Check, Copy, ExternalLink, Flag, HelpCircle, Lock, Timer, X } from "luc
 import { useEffect, useRef, useState } from "react";
 import { MonoLabel } from "@/components/pf/Bits";
 import { BottomSheet } from "@/components/pf/BottomSheet";
+import { PromptGate } from "@/components/pf/PromptGate";
 import { Button } from "@/components/pf/Button";
 import { TaskRow, TopicVideos } from "@/components/pf/LearnBits";
 import { RevealText } from "@/components/pf/RevealText";
 import { ScreenTop } from "@/components/pf/ScreenTop";
 import { useApp } from "@/context/app-store";
-import { videoLanguageById } from "@/data/languages";
+import { skillById } from "@/data/skills";
 import { roleById } from "@/data/roles";
 import { topicById, type Topic } from "@/data/topics";
 import { useDayComplete } from "@/hooks/use-day-complete";
+import { useLearner } from "@/hooks/use-learner";
 import { useLenis } from "@/hooks/use-lenis";
 import { dur, ease, spring, vibrate } from "@/lib/motion";
 import { takeOrigin } from "@/lib/origin";
 import { dayTitle } from "@/lib/plan";
 import { dayTasks } from "@/lib/progress";
+import { stuckPrompt } from "@/lib/prompts";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/day/$day")({
@@ -139,7 +142,7 @@ function DayPage() {
         )}
       </div>
 
-      {topic && <StuckSheet open={stuck} onClose={() => setStuck(false)} topic={topic.title} role={role?.name ?? "my career"} />}
+      {topic && <StuckSheet open={stuck} onClose={() => setStuck(false)} topic={topic} day={n} roleName={role?.name} />}
       {overlay}
     </motion.main>
   );
@@ -258,10 +261,12 @@ function WeakAndNotes({ topicId }: { topicId: string }) {
   );
 }
 
-function StuckSheet({ open, onClose, topic, role }: { open: boolean; onClose: () => void; topic: string; role: string }) {
-  const { preferences } = useApp();
-  const lang = videoLanguageById(preferences.videoLanguages[0] ?? "en")?.label ?? "English";
-  const prompt = `I'm learning ${topic} for ${role}. Explain it simply with an example in ${lang}.`;
+function StuckSheet({ open, onClose, topic, day, roleName }: { open: boolean; onClose: () => void; topic: Topic; day: number; roleName?: string }) {
+  const base = useLearner();
+  // In Blend mode a day can belong to the 2nd role: tutor for that role.
+  const learner = roleName ? { ...base, role: roleName } : base;
+  // A personal tutor brief: this topic, what the student already knows, their weak spots and language.
+  const prompt = stuckPrompt({ learner, topic: topic.title, skill: skillById(topic.skillId)?.name ?? topic.skillId, why: topic.why, task: topic.task, day });
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try { await navigator.clipboard.writeText(prompt); } catch { /* clipboard blocked */ }
@@ -271,8 +276,9 @@ function StuckSheet({ open, onClose, topic, role }: { open: boolean; onClose: ()
   };
   return (
     <BottomSheet open={open} onClose={onClose} title="Stuck? Ask an AI tutor">
+      <PromptGate>
       <p className="text-[14px]">Copy this prompt and paste it into any assistant.</p>
-      <div className="mt-4 rounded-[16px] border border-border bg-surface p-4 font-mono text-[13px] leading-relaxed text-foreground">{prompt}</div>
+      <div className="mt-4 max-h-[40vh] overflow-y-auto whitespace-pre-wrap break-words rounded-[16px] border border-border bg-surface p-4 font-mono text-[12.5px] leading-relaxed text-foreground">{prompt}</div>
       <Button variant="secondary" className="mt-3 w-full" onClick={() => void copy()} icon={copied ? <Check className="size-4 text-success" /> : <Copy className="size-4" />}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.span key={copied ? "c" : "n"} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -8, opacity: 0 }} transition={{ duration: dur.small }}>
@@ -287,6 +293,7 @@ function StuckSheet({ open, onClose, topic, role }: { open: boolean; onClose: ()
           </a>
         ))}
       </div>
+      </PromptGate>
     </BottomSheet>
   );
 }
