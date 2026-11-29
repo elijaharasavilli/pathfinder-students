@@ -38,3 +38,11 @@ export function clear(key: string) {
     /* ignore */
   }
 }
+
+/** Per-tab session flags (e.g. the launch screen shown once per session). */
+export function loadSession(key: string): string | null {
+  try { return typeof window === "undefined" ? null : window.sessionStorage.getItem(PREFIX + key); } catch { return null; }
+}
+export function saveSession(key: string, value: string) {
+  try { if (typeof window !== "undefined") window.sessionStorage.setItem(PREFIX + key, value); } catch { /* ignore */ }
+}

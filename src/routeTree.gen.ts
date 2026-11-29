@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CareerRouteImport } from './routes/career'
 import { Route as ChosenRouteImport } from './routes/chosen'
 import { Route as CompareRouteImport } from './routes/compare'
@@ -17,6 +18,7 @@ import { Route as DaysRouteImport } from './routes/days'
 import { Route as FocusRouteImport } from './routes/focus'
 import { Route as GeneratingRouteImport } from './routes/generating'
 import { Route as HomeRouteImport } from './routes/home'
+import { Route as IconPreviewRouteImport } from './routes/icon-preview'
 import { Route as LanguagesRouteImport } from './routes/languages'
 import { Route as MasterPromptRouteImport } from './routes/master-prompt'
 import { Route as ModeRouteImport } from './routes/mode'
@@ -44,6 +46,11 @@ import { Route as QuizResultsRouteImport } from './routes/quiz.results'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CareerRoute = CareerRouteImport.update({
@@ -79,6 +86,11 @@ const GeneratingRoute = GeneratingRouteImport.update({
 const HomeRoute = HomeRouteImport.update({
   id: '/home',
   path: '/home',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IconPreviewRoute = IconPreviewRouteImport.update({
+  id: '/icon-preview',
+  path: '/icon-preview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LanguagesRoute = LanguagesRouteImport.update({
@@ -199,6 +211,7 @@ const QuizResultsRoute = QuizResultsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/career': typeof CareerRoute
   '/chosen': typeof ChosenRoute
   '/compare': typeof CompareRoute
@@ -206,6 +219,7 @@ export interface FileRoutesByFullPath {
   '/focus': typeof FocusRoute
   '/generating': typeof GeneratingRoute
   '/home': typeof HomeRoute
+  '/icon-preview': typeof IconPreviewRoute
   '/languages': typeof LanguagesRoute
   '/master-prompt': typeof MasterPromptRoute
   '/mode': typeof ModeRoute
@@ -232,6 +246,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/career': typeof CareerRoute
   '/chosen': typeof ChosenRoute
   '/compare': typeof CompareRoute
@@ -239,6 +254,7 @@ export interface FileRoutesByTo {
   '/focus': typeof FocusRoute
   '/generating': typeof GeneratingRoute
   '/home': typeof HomeRoute
+  '/icon-preview': typeof IconPreviewRoute
   '/languages': typeof LanguagesRoute
   '/master-prompt': typeof MasterPromptRoute
   '/mode': typeof ModeRoute
@@ -266,6 +282,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/career': typeof CareerRoute
   '/chosen': typeof ChosenRoute
   '/compare': typeof CompareRoute
@@ -273,6 +290,7 @@ export interface FileRoutesById {
   '/focus': typeof FocusRoute
   '/generating': typeof GeneratingRoute
   '/home': typeof HomeRoute
+  '/icon-preview': typeof IconPreviewRoute
   '/languages': typeof LanguagesRoute
   '/master-prompt': typeof MasterPromptRoute
   '/mode': typeof ModeRoute
@@ -301,6 +319,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/career'
     | '/chosen'
     | '/compare'
@@ -308,6 +327,7 @@ export interface FileRouteTypes {
     | '/focus'
     | '/generating'
     | '/home'
+    | '/icon-preview'
     | '/languages'
     | '/master-prompt'
     | '/mode'
@@ -334,6 +354,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin'
     | '/career'
     | '/chosen'
     | '/compare'
@@ -341,6 +362,7 @@ export interface FileRouteTypes {
     | '/focus'
     | '/generating'
     | '/home'
+    | '/icon-preview'
     | '/languages'
     | '/master-prompt'
     | '/mode'
@@ -367,6 +389,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/career'
     | '/chosen'
     | '/compare'
@@ -374,6 +397,7 @@ export interface FileRouteTypes {
     | '/focus'
     | '/generating'
     | '/home'
+    | '/icon-preview'
     | '/languages'
     | '/master-prompt'
     | '/mode'
@@ -401,6 +425,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
   CareerRoute: typeof CareerRoute
   ChosenRoute: typeof ChosenRoute
   CompareRoute: typeof CompareRoute
@@ -408,6 +433,7 @@ export interface RootRouteChildren {
   FocusRoute: typeof FocusRoute
   GeneratingRoute: typeof GeneratingRoute
   HomeRoute: typeof HomeRoute
+  IconPreviewRoute: typeof IconPreviewRoute
   LanguagesRoute: typeof LanguagesRoute
   MasterPromptRoute: typeof MasterPromptRoute
   ModeRoute: typeof ModeRoute
@@ -440,6 +466,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/career': {
@@ -489,6 +522,13 @@ declare module '@tanstack/react-router' {
       path: '/home'
       fullPath: '/home'
       preLoaderRoute: typeof HomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/icon-preview': {
+      id: '/icon-preview'
+      path: '/icon-preview'
+      fullPath: '/icon-preview'
+      preLoaderRoute: typeof IconPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/languages': {
@@ -657,6 +697,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
   CareerRoute: CareerRoute,
   ChosenRoute: ChosenRoute,
   CompareRoute: CompareRoute,
@@ -664,6 +705,7 @@ const rootRouteChildren: RootRouteChildren = {
   FocusRoute: FocusRoute,
   GeneratingRoute: GeneratingRoute,
   HomeRoute: HomeRoute,
+  IconPreviewRoute: IconPreviewRoute,
   LanguagesRoute: LanguagesRoute,
   MasterPromptRoute: MasterPromptRoute,
   ModeRoute: ModeRoute,

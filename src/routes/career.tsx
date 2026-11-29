@@ -96,7 +96,7 @@ function CareerPage() {
                 className={cn("flex h-full min-h-[128px] flex-col justify-between rounded-[20px] border bg-surface p-4 edge-highlight transition-colors group-hover:border-foreground/20", t.pro ? "border-xp/40" : "border-border")}>
                 <div className="flex items-start justify-between gap-2">
                   <span className={cn("grid size-11 place-items-center rounded-[14px] transition-transform group-hover:rotate-6", t.pro ? "bg-xp/15 text-xp" : "bg-foreground/5")}><t.icon className="size-5" /></span>
-                  {t.pro ? <span className="rounded-full bg-xp/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-xp">Pro</span> : !c.unlocked && <LockChip />}
+                  {t.pro ? <span className="rounded-full bg-xp/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-xp">Pro</span> : !c.unlocked && <LockChip compact={!t.wide} />}
                 </div>
                 <span className="mt-3 block min-w-0">
                   <span className="block text-[15px] font-semibold leading-tight">{t.title}</span>

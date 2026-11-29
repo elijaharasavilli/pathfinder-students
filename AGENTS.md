@@ -50,3 +50,9 @@ use the editor.
 - Interview questions: 20 per role (8 fundamentals/8 practical/4 HR) in src/data/interview/<category>.ts keyed by role id; aptitude sets in src/data/aptitude/ as [q, 4 options, correct index, solution]. Validation test enforces counts. Why: admin editing later.
 - External links in career content go to official home pages only (PROVIDERS, PLATFORMS, JOB_SITES in src/data/career.ts). Why: no invented deep links.
 - Master Prompt text is built only by src/lib/masterPrompt.ts from MPInput (assembled in use-master-input); contact details only when the toggle is on. Why: privacy, testable.
+- Resume output (preview, PDF, AI prompt, word count) goes through resumeView/resumePlainText in src/lib/resume.ts; PDF is jsPDF in src/lib/resumePdf.ts (lazy-imported, Latin-1 safe). Why: only real entered text, one source for every output.
+- ATS keywords are curated per role in ROLE_KEYWORDS (src/data/career.ts). Why: derived skill lists included irrelevant terms.
+- Admin (/admin, hidden, temporary passcode) data lives in src/lib/admin.ts; curated videos in src/lib/videoStore.ts (via storage.ts), read in UI with useVideoSlots. Tests in src/test/admin.test.ts. Why: Firebase replaces these two modules later.
+- PWA: manifest in public/manifest.webmanifest, icons rendered from public/icon.svg; vite-plugin-pwa generateSW (dist/client, navigateFallback null); src/lib/pwa.ts is the only SW registrar and refuses dev/preview/iframe/?sw=off. Why: never cache stale previews.
+- Launch screen is CSS-only (PwaBits + styles.css), hidden by a head script when sessionStorage has pf:v1:launch. Why: no flash before hydration.
+- Long pages use the pb-nav utility for bottom nav + safe-area room. Why: nav never covers content.

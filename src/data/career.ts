@@ -129,10 +129,41 @@ export function codingLadder(r: Role): Rung[] | null {
   ];
 }
 
-/** ATS keywords for a role: its skills and tools. */
+/** ATS keywords per role: only skills and tools a recruiter for that role would scan for. */
+export const ROLE_KEYWORDS: Record<string, string[]> = {
+  "it-support": ["Windows", "Linux", "Active Directory", "Networking", "TCP/IP", "DNS", "Troubleshooting", "ServiceNow", "Ticketing", "Hardware", "Customer support"],
+  "manual-qa": ["Manual testing", "Test cases", "Bug reporting", "Jira", "TestRail", "Regression testing", "SDLC", "STLC", "Postman", "SQL", "Agile"],
+  sdet: ["Java", "Selenium", "Playwright", "TestNG", "API testing", "Postman", "OOP", "Git", "CI/CD", "SQL", "Agile"],
+  "ui-ux": ["Figma", "Wireframing", "Prototyping", "User research", "Usability testing", "Design systems", "Information architecture", "Accessibility", "HTML", "CSS"],
+  "tech-writer": ["Technical writing", "Markdown", "API documentation", "Docusaurus", "Git", "Swagger", "Style guides", "Editing", "HTML"],
+  "business-analyst": ["Requirements gathering", "Excel", "SQL", "Power BI", "Stakeholder management", "User stories", "Jira", "Confluence", "Process mapping", "Agile"],
+  "product-manager": ["Product roadmap", "User research", "PRD", "Agile", "Scrum", "Jira", "Figma", "SQL", "A/B testing", "Metrics", "Stakeholder management"],
+  frontend: ["HTML", "CSS", "JavaScript", "TypeScript", "React", "Tailwind CSS", "Responsive design", "REST APIs", "Git", "Accessibility", "Chrome DevTools"],
+  backend: ["Node.js", "Express", "REST APIs", "SQL", "PostgreSQL", "DBMS", "OOP", "DSA", "Git", "Docker", "Linux", "Authentication"],
+  fullstack: ["HTML", "CSS", "JavaScript", "React", "Node.js", "Express", "REST APIs", "SQL", "PostgreSQL", "Git", "Vercel"],
+  mobile: ["Kotlin", "Java", "Flutter", "Dart", "Android Studio", "Firebase", "REST APIs", "OOP", "Git", "Material Design"],
+  "game-dev": ["C++", "C#", "Unity", "Unreal Engine", "Blender", "OOP", "DSA", "Git", "Game physics", "Shaders"],
+  "ar-vr": ["Unity", "C#", "ARCore", "ARKit", "Meta XR SDK", "Blender", "3D math", "OOP", "Git", "Shaders"],
+  "data-analyst": ["Excel", "SQL", "Power BI", "Tableau", "Python", "pandas", "Statistics", "Data cleaning", "Dashboards", "Data visualization"],
+  "data-engineer": ["Python", "SQL", "ETL", "Apache Spark", "Airflow", "BigQuery", "dbt", "Data modeling", "Linux", "Docker", "Git"],
+  "data-scientist": ["Python", "pandas", "NumPy", "scikit-learn", "Statistics", "Machine learning", "SQL", "Jupyter", "Data visualization", "Tableau"],
+  "ml-engineer": ["Python", "PyTorch", "TensorFlow", "scikit-learn", "Machine learning", "Deep learning", "MLflow", "Docker", "REST APIs", "Git", "Linux"],
+  "ai-engineer": ["Python", "LLMs", "Prompt engineering", "LangChain", "RAG", "Vector databases", "FastAPI", "REST APIs", "OpenAI API", "Git"],
+  "cloud-engineer": ["AWS", "Azure", "Linux", "Networking", "Terraform", "Docker", "IAM", "CloudWatch", "Bash", "Git"],
+  devops: ["Linux", "Bash", "Docker", "Kubernetes", "CI/CD", "GitHub Actions", "Jenkins", "Terraform", "AWS", "Git", "Python"],
+  sre: ["Linux", "Kubernetes", "Docker", "Prometheus", "Grafana", "Monitoring", "Incident response", "Networking", "Python", "Bash", "SLOs"],
+  "network-engineer": ["Networking", "TCP/IP", "Routing", "Switching", "CCNA", "Cisco Packet Tracer", "Wireshark", "VLAN", "Firewalls", "Linux"],
+  dba: ["SQL", "PostgreSQL", "MySQL", "Oracle", "DBMS", "Backup and recovery", "Indexing", "Query optimization", "Linux", "Database security"],
+  "cyber-analyst": ["SIEM", "Splunk", "Incident response", "Wireshark", "Nmap", "Networking", "Linux", "Threat analysis", "Vulnerability assessment", "Python"],
+  pentester: ["Penetration testing", "Kali Linux", "Burp Suite", "Metasploit", "Nmap", "OWASP Top 10", "Networking", "Linux", "Python", "Bash"],
+  blockchain: ["Solidity", "Ethereum", "Smart contracts", "Hardhat", "ethers.js", "JavaScript", "React", "Web3", "Git", "Security"],
+  embedded: ["C", "C++", "Embedded C", "Arduino", "ESP32", "STM32", "Microcontrollers", "MQTT", "IoT", "RTOS", "Linux"],
+  architect: ["System design", "Microservices", "REST APIs", "DSA", "OOP", "Design patterns", "AWS", "Kafka", "Kubernetes", "Docker", "DBMS"],
+};
+
+/** ATS keywords for a role (curated list; falls back to its tools). */
 export function keywordsFor(r: Role): string[] {
-  const skills = r.skillIds.map((id) => skillById(id)?.name.replace(/ basics$/i, "").replace(/ concepts$/i, "")).filter((x): x is string => !!x);
-  return [...new Set([...skills, ...r.tools])].slice(0, 12);
+  return ROLE_KEYWORDS[r.id] ?? r.tools;
 }
 
 export function beforeYouApply(r: Role): string[] {

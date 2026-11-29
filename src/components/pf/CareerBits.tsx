@@ -26,7 +26,7 @@ export function CareerScreen({ label, title, intro, children, back = "/career", 
       transition={{ duration: dur.cinematic * 0.7, ease: ease.enter }}
     >
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[320px] bg-ember-halo opacity-60" />
-      <div className={cn("relative mx-auto flex w-full flex-col pb-[calc(env(safe-area-inset-bottom)+64px)] pt-[env(safe-area-inset-top)]", wide ? "max-w-[1100px]" : "max-w-[480px]")}>
+      <div className={cn("relative mx-auto flex w-full flex-col pb-nav pt-[env(safe-area-inset-top)]", wide ? "max-w-[1100px]" : "max-w-[480px]")}>
         <ScreenTop label={label} onBack={() => void navigate({ to: back })} />
         <div className="px-5 pt-7">
           <RevealText lines={title} className="display-hero text-[42px] leading-[0.98]" lineClassName={(i) => (i === title.length - 1 && title.length > 1 ? "text-muted-foreground" : "")} />
@@ -38,10 +38,10 @@ export function CareerScreen({ label, title, intro, children, back = "/career", 
   );
 }
 
-export function LockChip({ className }: { className?: string }) {
+export function LockChip({ className, compact }: { className?: string; compact?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full border border-border bg-background/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground", className)}>
-      <Lock className="size-3" /> Unlocks at 60%
+    <span aria-label="Unlocks at 60%" className={cn("inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-border bg-background/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground", className)}>
+      <Lock className="size-3" /> {compact ? "60%" : "Unlocks at 60%"}
     </span>
   );
 }

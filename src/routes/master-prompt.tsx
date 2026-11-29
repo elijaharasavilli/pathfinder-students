@@ -11,6 +11,8 @@ import { ScreenTop } from "@/components/pf/ScreenTop";
 import { useApp } from "@/context/app-store";
 import { useLenis } from "@/hooks/use-lenis";
 import { useMasterInput } from "@/hooks/use-master-input";
+import { useCareer } from "@/hooks/use-career";
+import { atsPrompt, prefillResume } from "@/lib/resume";
 import { buildMasterPrompt, buildQuickPrompt, QUICK_PROMPTS, type QuickId } from "@/lib/masterPrompt";
 import { dur, ease, listContainer, listItem, spring } from "@/lib/motion";
 import { pageHead } from "@/lib/meta";
@@ -34,11 +36,17 @@ function MasterPromptPage() {
   const { career, updateCareer, hydrated } = useApp();
   const input = useMasterInput();
   const [contact, setContact] = useState(false);
-  const [quick, setQuick] = useState<QuickId | null>(null);
+  const [quick, setQuick] = useState<QuickId | "tailor" | null>(null);
+  const cc = useCareer();
   const [closed, setClosed] = useState<string[]>([]);
   const [intro, setIntro] = useState<boolean | null>(null);
   const mp = useMemo(() => buildMasterPrompt(input, { includeContact: contact }), [input, contact]);
-  const text = quick ? buildQuickPrompt(quick, input, { includeContact: contact }) : mp.text;
+  const tailor = () => {
+    const base = career.resume ?? prefillResume({ name: "", email: "", phone: "", year: null, skills: [], projects: [], roleName: "" });
+    const resume = contact ? base : { ...base, email: "", phone: "" };
+    return atsPrompt({ resume, roleName: cc.role1?.name ?? "", matched: cc.ats?.matched ?? [], missing: cc.ats?.missing ?? cc.keywords, jobDescription: "[Paste the job description here]" });
+  };
+  const text = quick === "tailor" ? tailor() : quick ? buildQuickPrompt(quick, input, { includeContact: contact }) : mp.text;
   const words = quick ? text.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length : mp.words;
 
   // Peak moment only on the first open.
@@ -73,7 +81,7 @@ function MasterPromptPage() {
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px]">
         <ParticleScene spec={{ kind: "document" }} className={cn("transition-opacity duration-1000", intro ? "opacity-100" : "opacity-40")} />
       </div>
-      <div className="relative mx-auto flex w-full max-w-[560px] flex-col pb-[calc(env(safe-area-inset-bottom)+64px)] pt-[env(safe-area-inset-top)]">
+      <div className="relative mx-auto flex w-full max-w-[560px] flex-col pb-nav pt-[env(safe-area-inset-top)]">
         <ScreenTop label="— Pro" onBack={() => navigate({ to: "/career" })} />
         <div className="px-5 pt-[180px]">
           <MonoLabel className="text-xp">— Master Prompt</MonoLabel>
@@ -87,6 +95,7 @@ function MasterPromptPage() {
               <div className="mt-6 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Prompt type">
                 <Chip active={!quick} onClick={() => setQuick(null)}>Full prompt</Chip>
                 {QUICK_PROMPTS.map((q) => <Chip key={q.id} active={quick === q.id} onClick={() => setQuick(q.id)}>{q.label}</Chip>)}
+                <Chip active={quick === "tailor"} onClick={() => setQuick("tailor")}>Tailor my resume to a job</Chip>
               </div>
 
               <label className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[18px] border border-border bg-surface px-4 py-3 edge-highlight">

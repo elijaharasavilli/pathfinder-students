@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { ArrowLeftRight, Briefcase, ChevronRight, Compass, FileText, Sparkles, Trash2, Volume2 } from "lucide-react";
+import { ArrowLeftRight, Briefcase, Check, ChevronRight, Download, Compass, FileText, Sparkles, Trash2, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { MonoLabel, ThemeToggle } from "@/components/pf/Bits";
@@ -9,6 +9,7 @@ import { Button } from "@/components/pf/Button";
 import { RankBadge, RankedSelect } from "@/components/pf/RankedSelect";
 import { RoleIcon } from "@/components/pf/RoleBits";
 import { TabScreen } from "@/components/pf/TabScreen";
+import { IosGuide, useInstallAction } from "@/components/pf/PwaBits";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
@@ -105,6 +106,7 @@ function ProfilePage() {
         <span className="min-w-0"><span className="block text-[15px] font-semibold">Master Prompt <span className="ml-1 rounded-full bg-xp/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-xp">Pro</span></span><span className="block text-[13px] text-muted-foreground">Your whole journey, ready for any AI chat.</span></span>
         <ChevronRight className="size-4 text-muted-foreground" />
       </Link>
+      <InstallRow />
       <Link to="/career" className="mt-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-[20px] border border-border bg-surface p-5 edge-highlight">
         <span className="grid size-11 place-items-center rounded-[14px] bg-foreground/5"><Briefcase className="size-5" /></span>
         <span className="min-w-0"><span className="block text-[15px] font-semibold">Job readiness · {career.readiness.score}%</span><span className="block text-[13px] text-muted-foreground">{career.readiness.next.title}</span></span>
@@ -192,5 +194,20 @@ function ProfilePage() {
         </AlertDialogContent>
       </AlertDialog>
     </TabScreen>
+  );
+}
+
+function InstallRow() {
+  const { s, run, guide, closeGuide } = useInstallAction();
+  const sub = s.installed ? "Installed on this device." : s.canPrompt ? "Add PathFinder to your home screen." : s.ios ? "Add to your iPhone home screen." : "Open the published app in Chrome, Edge or Safari to install.";
+  return (
+    <>
+      <button type="button" onClick={() => void run()} disabled={s.installed} className="mt-3 grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-[20px] border border-border bg-surface p-5 text-left edge-highlight">
+        <span className="grid size-11 place-items-center rounded-[14px] bg-foreground/5">{s.installed ? <Check className="size-5 text-success" /> : <Download className="size-5" />}</span>
+        <span className="min-w-0"><span className="block text-[15px] font-semibold">Install app</span><span className="block text-[13px] text-muted-foreground">{sub}</span></span>
+        <ChevronRight className="size-4 text-muted-foreground" />
+      </button>
+      <IosGuide open={guide} onClose={closeGuide} />
+    </>
   );
 }

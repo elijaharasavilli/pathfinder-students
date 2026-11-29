@@ -4,7 +4,8 @@ import { Bookmark, BookmarkCheck, Check, ExternalLink, PlayCircle, RefreshCcw, S
 import { useEffect, type ReactNode } from "react";
 import { useApp, type DaySummary } from "@/context/app-store";
 import { videoLanguageById } from "@/data/languages";
-import { videoSlots, type Video } from "@/data/videos";
+import type { Video } from "@/data/videos";
+import { useVideoSlots } from "@/lib/videoStore";
 import { dur, ease, spring, vibrate } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { youtubeSearchUrl, youtubeThumb, youtubeWatch } from "@/lib/youtube";
@@ -94,6 +95,7 @@ function VideoCard({ video, tag }: { video: Video; tag: string }) {
 /** Main (1st language) + Backup (2nd language) for a topic; placeholders when not curated yet. */
 export function TopicVideos({ topicId, title, roleName, onOpen }: { topicId: string; title: string; roleName?: string | undefined; onOpen?: () => void }) {
   const { preferences } = useApp();
+  const videoSlots = useVideoSlots();
   const langs = preferences.videoLanguages.length ? preferences.videoLanguages : ["en"];
   const l1 = langs[0]!, l2 = langs[1];
   const main = videoSlots(topicId, l1).main;

@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppProvider } from "../context/app-store";
 import { Toaster } from "../components/ui/sonner";
 import { BottomNav } from "../components/pf/BottomNav";
+import { LaunchScreen, PwaLayer } from "../components/pf/PwaBits";
 
 function NotFoundComponent() {
   return (
@@ -83,7 +84,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "apple-mobile-web-app-title", content: "PathFinder" },
+      { name: "application-name", content: "PathFinder" },
       { title: "PathFinder — Find your path. Grow it daily." },
       { name: "description", content: "Pick a CSE career role and follow a daily learning plan that grows with you." },
       { name: "theme-color", content: "#08090B" },
@@ -99,7 +105,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "apple-touch-icon", href: "/icon.svg" },
+      { rel: "icon", href: "/favicon-32.png", type: "image/png", sizes: "32x32" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
@@ -108,6 +115,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap",
       },
     ],
+    scripts: [{ children: "try{if(sessionStorage.getItem('pf:v1:launch'))document.documentElement.classList.add('pf-launched')}catch(e){}" }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -136,6 +144,8 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AppProvider>
+        <LaunchScreen />
+        <PwaLayer />
         <Outlet />
         <BottomNav />
         <Toaster position="top-center" />

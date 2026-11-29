@@ -9,6 +9,7 @@ import { ParticleScene } from "@/components/pf/ParticleScene";
 import { ProgressBar, ProgressRing } from "@/components/pf/Progress";
 import { AnimatedNumber } from "@/components/pf/AnimatedNumber";
 import { TabScreen } from "@/components/pf/TabScreen";
+import { InstallCard } from "@/components/pf/PwaBits";
 import { useApp } from "@/context/app-store";
 import { roleById } from "@/data/roles";
 import { topicById } from "@/data/topics";
@@ -74,6 +75,7 @@ function HomePage() {
       </header>
 
       <div className="mt-5"><CatchUpBanner /></div>
+      <InstallCard />
 
       <motion.div variants={listContainer} initial="hidden" animate="show" className="mt-5 grid grid-cols-2 gap-3">
         <motion.div variants={listItem} className="rounded-[20px] border border-border bg-surface p-4 edge-highlight">

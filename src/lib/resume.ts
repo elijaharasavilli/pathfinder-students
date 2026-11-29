@@ -7,53 +7,108 @@ export type Resume = {
   degree: string; college: string; year: string; score: string;
   certificates: string[]; achievements: string[];
 };
-export type PrefillInput = { name: string; email: string; phone: string; year: string | null; skills: string[]; projects: string[]; roleName: string };
+export type PrefillInput = { name: string; email: string; phone: string; year: string | null; skills: string[]; projects: string[]; roleName: string; tools?: string[]; now?: Date };
 
 export function prefillResume(i: PrefillInput): Resume {
-  const grad = gradYear(i.year);
+  const tech = joinList((i.tools ?? []).slice(0, 3));
   return {
     name: i.name, email: i.email, phone: i.phone, location: "", links: "",
     summary: "", skills: [...new Set(i.skills)].slice(0, 14),
-    projects: i.projects.slice(0, 3).map((p) => ({ title: p, tech: "", link: "", bullets: [] })),
-    degree: "B.E. / B.Tech in Computer Science", college: "", year: grad, score: "",
+    projects: i.projects.slice(0, 3).map((p) => ({ title: p, tech, link: "", bullets: [] })),
+    degree: "B.E. / B.Tech in Computer Science", college: "", year: gradYear(i.year, i.now ?? new Date()), score: "",
     certificates: [], achievements: [],
   };
 }
-function gradYear(y: string | null) {
-  const now = new Date().getFullYear();
-  const left: Record<string, number> = { "1st": 3, "2nd": 2, "3rd": 1, "4th": 0, Graduate: 0 };
-  return y && y in left ? String(now + (left[y] ?? 0)) : "";
+
+/** 4-year degree: 1st year → Expected now+3 … 4th year → Expected now. */
+export function gradYear(y: string | null, now: Date = new Date()) {
+  const left: Record<string, number> = { "1st": 3, "2nd": 2, "3rd": 1, "4th": 0 };
+  if (!y || !(y in left)) return "";
+  return `Expected ${now.getFullYear() + (left[y] ?? 0)}`;
 }
 
-export type SummaryInput = { roleName: string; secondRole?: string | undefined; skills: string[]; projects: string[]; year: string | null };
+/** "a", "a and b", "a, b and c". */
+export function joinList(xs: string[]) {
+  const v = xs.map((x) => x.trim()).filter(Boolean);
+  if (v.length <= 1) return v[0] ?? "";
+  return `${v.slice(0, -1).join(", ")} and ${v[v.length - 1]}`;
+}
+const withArticle = (t: string) => {
+  const x = t.trim();
+  if (/^(a|an|the|my)\s/i.test(x)) return x;
+  return `${/^[aeiou]/i.test(x) ? "an" : "a"} ${x}`;
+};
+const FIELD: [RegExp, string][] = [[/Developer$/, "Development"], [/Engineer$/, "Engineering"], [/Designer$/, "Design"], [/Analyst$/, "Analysis"], [/Tester$/, "Testing"], [/Scientist$/, "Science"], [/Writer$/, "Writing"], [/Manager$/, "Management"], [/Administrator$/, "Administration"], [/Architect$/, "Architecture"]];
+/** "Game Developer" → "Game Development". */
+export function roleField(role: string) {
+  let r = role.replace(/\s*\(.*?\)\s*/g, " ").trim();
+  if (r.includes(" / ")) r = r.split(" / ").pop() ?? r;
+  for (const [re, to] of FIELD) if (re.test(r)) return r.replace(re, to);
+  return r;
+}
+
+export type SummaryInput = { roleName: string; skills: string[]; projects: string[]; year: string | null };
+/** Natural summary about the 1st role only. */
 export function writeSummary(s: SummaryInput) {
   const who = s.year === "Graduate" ? "Computer Science graduate" : "Computer Science student";
-  const skills = s.skills.slice(0, 4).join(", ");
-  const proj = s.projects.length ? ` Built ${s.projects.length} project${s.projects.length > 1 ? "s" : ""}, including ${s.projects[0]}.` : "";
-  const side = s.secondRole ? ` Also learning ${s.secondRole} skills.` : "";
-  return `${who} aiming for a ${s.roleName} role, skilled in ${skills || "core computer science"}.${proj}${side} Eager to learn fast and deliver clean, tested work.`;
+  const role = s.roleName.trim() || "Software Developer";
+  const projects = s.projects.map((p) => p.trim()).filter(Boolean);
+  const exp = projects.length === 0 ? "" : projects.length <= 2 ? `, with hands-on experience building ${joinList(projects.map(withArticle))}` : `, with hands-on experience building projects such as ${joinList(projects.slice(0, 2).map(withArticle))}`;
+  const skills = s.skills.slice(0, 4);
+  const skillLine = skills.length ? ` Skilled in ${joinList(skills)}.` : "";
+  return `${who} focused on ${roleField(role)}${exp}.${skillLine} Looking for ${/^[aeiou]/i.test(role) ? "an" : "a"} ${role} role to keep learning and deliver clean, reliable work.`;
 }
 
 export type BulletInput = { verb: string; what: string; tech: string; result: string };
-/** Action verb + what + tech + result. */
+/** Action verb + what + tech + result, as one natural sentence. */
 export function writeBullet(b: BulletInput) {
   const what = b.what.trim().replace(/\.$/, "");
-  const tech = b.tech.trim() ? ` using ${b.tech.trim()}` : "";
-  const result = b.result.trim() ? `, ${b.result.trim().replace(/\.$/, "")}` : "";
+  const techList = joinList(b.tech.split(/,|\band\b|\//).map((x) => x.trim()));
+  const tech = techList ? ` using ${techList}` : "";
+  const result = b.result.trim() ? `, ${b.result.trim().replace(/\.$/, "").replace(/^./, (c) => c.toLowerCase())}` : "";
   return `${b.verb} ${what}${tech}${result}.`;
 }
-export const bulletIdeas = (title: string, tech: string): BulletInput[] => [
-  { verb: "Built", what: title, tech, result: "used by 20+ classmates" },
-  { verb: "Implemented", what: "the core features with clean, reusable code", tech: "", result: "cutting load time by 30%" },
-  { verb: "Deployed", what: "the project with a live link", tech: "Vercel / GitHub Pages", result: "with 100% uptime during testing" },
-];
 
 const VERBS = new Set(ACTION_VERBS.map((v) => v.toLowerCase()));
 export const startsWithVerb = (b: string) => VERBS.has((b.trim().split(/\s+/)[0] ?? "").toLowerCase().replace(/[^a-z]/g, ""));
 export const hasNumber = (b: string) => /\d/.test(b);
 
+const filled = (xs: string[]) => xs.map((x) => x.trim()).filter(Boolean);
+export type ResumeView = {
+  name: string; contact: string; summary: string; skills: string[];
+  projects: { title: string; meta: string; bullets: string[] }[];
+  education: string; certificates: string[]; achievements: string[];
+};
+/** Only real, entered text; empty sections come back empty so every output can hide them. */
+export function resumeView(r: Resume): ResumeView {
+  const ed = [r.degree.trim(), r.college.trim()].filter(Boolean).join(", ");
+  return {
+    name: r.name.trim(),
+    contact: filled([r.email, r.phone, r.location, r.links]).join("  |  "),
+    summary: r.summary.trim(),
+    skills: filled(r.skills),
+    projects: r.projects.filter((p) => p.title.trim()).map((p) => ({ title: p.title.trim(), meta: filled([p.tech, p.link]).join(" | "), bullets: filled(p.bullets) })),
+    education: ed ? [ed, filled([r.year, r.score]).join(" | ")].filter(Boolean).join(" — ") : "",
+    certificates: filled(r.certificates), achievements: filled(r.achievements),
+  };
+}
+/** Plain text, section by section (AI prompt, word count). */
+export function resumePlainText(r: Resume) {
+  const v = resumeView(r);
+  const out: string[] = [];
+  if (v.name) out.push(v.name.toUpperCase());
+  if (v.contact) out.push(v.contact);
+  const sec = (t: string, body: string[]) => { if (body.length) out.push("", t.toUpperCase(), ...body); };
+  sec("Summary", v.summary ? [v.summary] : []);
+  sec("Skills", v.skills.length ? [v.skills.join(", ")] : []);
+  sec("Projects", v.projects.flatMap((p) => [p.meta ? `${p.title} — ${p.meta}` : p.title, ...p.bullets.map((b) => `- ${b}`)]));
+  sec("Education", v.education ? [v.education] : []);
+  sec("Certificates", v.certificates.map((c) => `- ${c}`));
+  sec("Achievements", v.achievements.map((c) => `- ${c}`));
+  return out.join("\n");
+}
 export function resumeText(r: Resume) {
-  return [r.name, r.email, r.phone, r.location, r.links, r.summary, r.skills.join(" "), ...r.projects.flatMap((p) => [p.title, p.tech, ...p.bullets]), r.degree, r.college, r.year, r.score, ...r.certificates, ...r.achievements].join(" ");
+  return resumePlainText(r).replace(/^(SUMMARY|SKILLS|PROJECTS|EDUCATION|CERTIFICATES|ACHIEVEMENTS)$/gm, "").replace(/(^|\n)- /g, "$1").replace(/ \| | — /g, " ");
 }
 export const wordCount = (t: string) => t.split(/\s+/).filter(Boolean).length;
 export const ONE_PAGE_WORDS = 475;
@@ -64,11 +119,11 @@ export const CHECK_WEIGHTS: Record<CheckId, number> = { verbs: 15, numbers: 15, 
 
 export function missingSections(r: Resume) {
   const m: string[] = [];
-  if (!r.name.trim() || !r.email.trim()) m.push("Contact");
+  if (!r.name.trim() || (!r.email.trim() && !r.phone.trim())) m.push("Contact");
   if (!r.summary.trim()) m.push("Summary");
-  if (r.skills.length < 3) m.push("Skills");
-  if (!r.projects.some((p) => p.title.trim() && p.bullets.some((b) => b.trim()))) m.push("Projects");
-  if (!r.degree.trim() || !r.college.trim()) m.push("Education");
+  if (!r.skills.some((s) => s.trim())) m.push("Skills");
+  if (!r.projects.some((p) => p.title.trim())) m.push("Projects");
+  if (!r.degree.trim() && !r.college.trim()) m.push("Education");
   return m;
 }
 
@@ -78,8 +133,8 @@ export function atsCheck(r: Resume, keywords: string[]) {
   const numOk = bullets.length ? bullets.filter(hasNumber).length / bullets.length : 0;
   const words = wordCount(resumeText(r));
   const missing = missingSections(r);
-  const text = resumeText(r).toLowerCase();
-  const matched = keywords.filter((k) => text.includes(k.toLowerCase()));
+  const text = ` ${resumeText(r).toLowerCase()} `;
+  const matched = keywords.filter((k) => hasKeyword(text, k));
   const absent = keywords.filter((k) => !matched.includes(k));
   const kw = keywords.length ? matched.length / keywords.length : 1;
   const checks: Check[] = [
@@ -92,4 +147,35 @@ export function atsCheck(r: Resume, keywords: string[]) {
   ];
   const score = Math.round(checks.reduce((s, c) => s + c.weight * Math.max(0, Math.min(1, c.value)), 0));
   return { checks, matched, missing: absent, score, words };
+}
+
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Whole-word, case-insensitive match ("C" must not match "CSS"; "C++" and "C#" work). */
+export function hasKeyword(text: string, k: string) {
+  return new RegExp(`(^|[^a-z0-9+#])${esc(k.toLowerCase())}(?![a-z0-9+#])`, "i").test(text);
+}
+
+export type AtsPromptInput = { resume: Resume; roleName: string; matched: string[]; missing: string[]; jobDescription?: string };
+/** Prompt for an AI chat to polish the resume truthfully. */
+export function atsPrompt(i: AtsPromptInput) {
+  const jd = i.jobDescription?.trim();
+  return [
+    `You are an expert resume reviewer for fresher ${i.roleName || "software"} roles in India. Improve my resume so it passes ATS screening and reads well to a recruiter.`,
+    "",
+    `TARGET ROLE: ${i.roleName || "Not chosen yet"}`,
+    `KEYWORDS ALREADY ON MY RESUME: ${i.matched.join(", ") || "none"}`,
+    `KEYWORDS MISSING FROM MY RESUME: ${i.missing.join(", ") || "none"}`,
+    ...(jd ? ["", "JOB DESCRIPTION:", jd] : []),
+    "",
+    "MY CURRENT RESUME:",
+    resumePlainText(i.resume) || "(empty)",
+    "",
+    "PLEASE:",
+    "1. Rewrite each bullet to start with a strong action verb and include a measurable result where it is honest.",
+    "2. Add missing keywords only where they are truthful for my experience; if one does not fit, tell me instead of adding it.",
+    "3. Keep it to one page and a single column, with no tables, photos or graphics.",
+    jd ? "4. Tailor the summary to the job description above." : "4. Tailor the summary to the target role.",
+    "5. Never invent experience, skills, companies, numbers or certificates.",
+    "6. Return the final resume in clean plain text, section by section, then a short list of what you changed and why.",
+  ].join("\n");
 }

@@ -10,7 +10,7 @@ import { useApp } from "@/context/app-store";
 import { VIDEO_LANGUAGES, videoLanguageById } from "@/data/languages";
 import { roleById } from "@/data/roles";
 import { topicById, type Topic } from "@/data/topics";
-import { videoSlots } from "@/data/videos";
+import { useVideoSlots } from "@/lib/videoStore";
 import { listItem, spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { youtubeSearchUrl, youtubeThumb, youtubeWatch } from "@/lib/youtube";
@@ -73,6 +73,7 @@ function VideosPage() {
     const q = (search.q ?? "").toLowerCase();
     return out.filter((x) => (!search.role || x.roleId === search.role) && (!search.saved || learn.saved.includes(x.topic.id)) && (!q || x.topic.title.toLowerCase().includes(q)));
   }, [plan, search.role, search.saved, search.q, learn.saved]);
+  const videoSlots = useVideoSlots();
   const curated = items.filter((x) => { const s = videoSlots(x.topic.id, lang); return s.main || s.backup; });
 
   return (
