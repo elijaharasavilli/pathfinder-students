@@ -18,9 +18,13 @@ import {
   updateProfile,
   onAuthStateChanged,
   signOut as firebaseSignOut,
+  reauthenticateWithPopup,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
+  deleteUser,
   type User,
 } from "firebase/auth";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { deleteDoc, doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { getFirebase } from "./firebase";
 
 export type { User };
@@ -132,6 +136,37 @@ async function ensureUserDoc(
   }
 }
 
+/** How this account signs in (decides how we confirm identity before deleting). */
+export function signInMethod(user: User): "google" | "password" {
+  return user.providerData.some((p) => p.providerId === "google.com") ? "google" : "password";
+}
+
+/**
+ * Permanently deletes the signed-in student's account and saved progress.
+ * Firebase requires a fresh sign-in for this, so we confirm identity first.
+ * Call stopCloud() BEFORE this so nothing re-saves the data afterwards.
+ */
+/** Step 1: confirm it's really you (Google pop-up or password). Nothing is deleted yet. */
+export async function confirmIdentity(password?: string): Promise<void> {
+  const { auth } = getFirebase();
+  const user = auth.currentUser;
+  if (!user) throw Object.assign(new Error("Not signed in"), { code: "auth/no-current-user" });
+  if (signInMethod(user) === "google") await reauthenticateWithPopup(user, new GoogleAuthProvider());
+  else await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email ?? "", password ?? ""));
+}
+
+/** Step 2: erase public pages, saved progress, the profile, and the login itself. */
+export async function eraseMyAccount(publicDocs: { portfolioSlug?: string | null; certificateId?: string | null } = {}): Promise<void> {
+  const { auth, db } = getFirebase();
+  const user = auth.currentUser;
+  if (!user) throw Object.assign(new Error("Not signed in"), { code: "auth/no-current-user" });
+  if (publicDocs.portfolioSlug) await deleteDoc(doc(db, "portfolios", publicDocs.portfolioSlug)).catch(() => {});
+  if (publicDocs.certificateId) await deleteDoc(doc(db, "certificates", publicDocs.certificateId)).catch(() => {});
+  await deleteDoc(doc(db, "users", user.uid, "private", "state"));
+  await deleteDoc(doc(db, "users", user.uid));
+  await deleteUser(user);
+}
+
 /** Turns Firebase error codes into simple messages for students. */
 export function friendlyAuthError(error: unknown): string {
   const code = (error as { code?: string })?.code ?? "";
@@ -145,6 +180,8 @@ export function friendlyAuthError(error: unknown): string {
     "auth/too-many-requests": "Too many attempts. Please wait a minute and try again.",
     "auth/network-request-failed": "No internet connection. Please check and try again.",
     "auth/popup-closed-by-user": "Google sign-in was closed. Please try again.",
+    "auth/requires-recent-login": "For safety, please sign in again and retry.",
+    "auth/user-mismatch": "That's a different account. Use the account you're deleting.",
     "auth/unauthorized-domain":
       "This website isn't allowed to sign in yet. (Admin: add it in Firebase → Authentication → Settings → Authorized domains.)",
   };

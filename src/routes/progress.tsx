@@ -18,6 +18,7 @@ import { useApp } from "@/context/app-store";
 import { useLenis } from "@/hooks/use-lenis";
 import { dur, ease, listContainer, listItem, spring, vibrate } from "@/lib/motion";
 import { dayTasks, levelForXp } from "@/lib/progress";
+import { calm } from "@/lib/device";
 
 export const Route = createFileRoute("/progress")({
   validateSearch: (s: Record<string, unknown>): { welcome?: boolean } => (s["welcome"] === true || s["welcome"] === "true" ? { welcome: true } : {}),
@@ -58,7 +59,7 @@ function ProgressPage() {
   const xpRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!welcome || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!welcome || calm()) return;
     void import("canvas-confetti").then(({ default: confetti }) => {
       confetti({ particleCount: 90, spread: 70, startVelocity: 38, origin: { y: 0.4 }, colors: ["#FF4D6D", "#FF8A5B", "#FFC23C", "#F4F2EE"], scalar: 0.8, ticks: 160 });
     });

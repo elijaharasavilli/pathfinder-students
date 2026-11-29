@@ -1,0 +1,119 @@
+/**
+ * Bunny 🐇 — PathFinder's AI helper, running free on Cloudflare Workers AI.
+ *   POST /chat   { messages, context }      → { reply, remaining, limit }
+ *   GET  /usage                              → { limit, students, messages }   (admins only)
+ *   POST /limit  { limit }                   → { limit }                       (admins only)
+ *   GET  /health                             → { ok: true }
+ * Every request (except /health) needs "Authorization: Bearer <Firebase ID token>".
+ */
+import { AuthError, clampLimit, cleanHistory, dayKey, DEFAULT_LIMIT, isQuotaError, MODELS, replyText, systemPrompt, userKey, verifyFirebaseToken, type BunnyContext, type Jwk } from "./core";
+
+interface KV {
+  get(key: string): Promise<string | null>;
+  put(key: string, value: string, opts?: { expirationTtl?: number; metadata?: unknown }): Promise<void>;
+  list(opts: { prefix: string; limit?: number; cursor?: string }): Promise<{ keys: { name: string; metadata?: unknown }[]; list_complete: boolean; cursor?: string }>;
+}
+interface Env {
+  AI: { run(model: string, input: unknown): Promise<unknown> };
+  BUNNY: KV;
+  FIREBASE_PROJECT_ID: string;
+  ALLOWED_ORIGINS: string;
+}
+
+const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+let keyCache: { keys: Jwk[]; until: number } | null = null;
+async function googleKeys(): Promise<Jwk[]> {
+  if (keyCache && keyCache.until > Date.now()) return keyCache.keys;
+  const res = await fetch(JWKS_URL);
+  const { keys } = (await res.json()) as { keys: Jwk[] };
+  const maxAge = Number(/max-age=(\d+)/.exec(res.headers.get("cache-control") ?? "")?.[1] ?? 3600);
+  keyCache = { keys, until: Date.now() + maxAge * 1000 };
+  return keys;
+}
+
+function cors(req: Request, env: Env): Record<string, string> {
+  const origin = req.headers.get("Origin") ?? "";
+  const allowed = env.ALLOWED_ORIGINS.split(",").map((s) => s.trim());
+  return {
+    "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0] ?? "",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Max-Age": "86400",
+    Vary: "Origin",
+  };
+}
+const json = (body: unknown, status: number, headers: Record<string, string>) =>
+  new Response(JSON.stringify(body), { status, headers: { ...headers, "Content-Type": "application/json" } });
+
+/** Admin check: asks Firestore (with the student's own token) whether admins/{uid} exists. */
+async function isAdmin(env: Env, uid: string, token: string): Promise<boolean> {
+  const url = `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/admins/${encodeURIComponent(uid)}`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  return res.ok;
+}
+
+async function currentLimit(env: Env) {
+  const v = await env.BUNNY.get("config:limit");
+  return v ? clampLimit(v) : DEFAULT_LIMIT;
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    const h = cors(req, env);
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+    const path = new URL(req.url).pathname;
+    if (path === "/health") return json({ ok: true }, 200, h);
+
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+    let uid: string;
+    try { uid = (await verifyFirebaseToken(token, env.FIREBASE_PROJECT_ID, googleKeys)).sub; }
+    catch (e) { return json({ code: "signin", error: e instanceof AuthError ? e.message : "auth failed" }, 401, h); }
+
+    if (path === "/chat" && req.method === "POST") {
+      const limit = await currentLimit(env);
+      const key = userKey(uid);
+      const used = Number((await env.BUNNY.get(key)) ?? 0);
+      if (used >= limit) return json({ code: "daily-limit", limit, remaining: 0 }, 429, h);
+
+      let body: { messages?: unknown; context?: BunnyContext };
+      try { body = await req.json(); } catch { return json({ code: "bad-request" }, 400, h); }
+      const history = cleanHistory(body.messages);
+      if (!history.length || history.at(-1)!.role !== "user") return json({ code: "bad-request" }, 400, h);
+
+      const input = { messages: [{ role: "system", content: systemPrompt(body.context ?? {}) }, ...history], max_tokens: 450, temperature: 0.4 };
+      let reply = "";
+      let lastErr: unknown = null;
+      for (const model of MODELS) {
+        try { reply = replyText(await env.AI.run(model, input)); if (reply) break; }
+        catch (e) { lastErr = e; if (isQuotaError(e)) return json({ code: "resting" }, 503, h); }
+      }
+      if (!reply) { console.warn("bunny: no reply", lastErr); return json({ code: "busy" }, 502, h); }
+
+      // Count only answered messages. If saving the count fails, still answer.
+      try { await env.BUNNY.put(key, String(used + 1), { expirationTtl: 3 * 86400, metadata: { n: used + 1 } }); } catch (e) { console.warn("bunny: count not saved", e); }
+      return json({ reply, remaining: Math.max(0, limit - used - 1), limit }, 200, h);
+    }
+
+    if (path === "/usage" && req.method === "GET") {
+      if (!(await isAdmin(env, uid, token))) return json({ code: "forbidden" }, 403, h);
+      let students = 0, messages = 0, cursor: string | undefined;
+      do {
+        const page = await env.BUNNY.list({ prefix: `d:${dayKey()}:`, cursor });
+        for (const k of page.keys) { students++; messages += Number((k.metadata as { n?: number } | undefined)?.n ?? 0); }
+        cursor = page.list_complete ? undefined : page.cursor;
+      } while (cursor);
+      return json({ limit: await currentLimit(env), students, messages, day: dayKey() }, 200, h);
+    }
+
+    if (path === "/limit" && req.method === "POST") {
+      if (!(await isAdmin(env, uid, token))) return json({ code: "forbidden" }, 403, h);
+      let body: { limit?: unknown };
+      try { body = await req.json(); } catch { return json({ code: "bad-request" }, 400, h); }
+      const limit = clampLimit(body.limit);
+      await env.BUNNY.put("config:limit", String(limit));
+      return json({ limit }, 200, h);
+    }
+
+    return json({ code: "not-found" }, 404, h);
+  },
+};

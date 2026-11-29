@@ -1,9 +1,10 @@
 import { useEffect } from "react";
+import { calm } from "@/lib/device";
 
 /** Smooth scrolling on scrollable pages; skipped for reduced motion. */
 export function useLenis() {
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (calm()) return;
     let raf = 0;
     let destroy = () => {};
     void import("lenis").then(({ default: Lenis }) => {

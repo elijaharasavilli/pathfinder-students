@@ -1,6 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { ArrowLeftRight, Briefcase, Check, ChevronRight, Download, Compass, FileText, LogOut, Sparkles, Trash2, Volume2 } from "lucide-react";
+import { ArrowLeftRight, Briefcase, Check, ChevronRight, Download, Compass, Feather, FileText, LogOut, ShieldCheck, Sparkles, Trash2, UserX, Volume2 } from "lucide-react";
+import { DeleteAccountSheet } from "@/components/pf/DeleteAccount";
+import { useLite } from "@/components/pf/LiteMotion";
+import { setLite } from "@/lib/device";
 import { useState } from "react";
 import { toast } from "sonner";
 import { MonoLabel, ThemeToggle } from "@/components/pf/Bits";
@@ -56,8 +59,10 @@ function ProfilePage() {
   const roles = displayRoleIds.slice(0, 2).map((id) => roleById(id)).filter((r) => !!r);
   const [pending, setPending] = useState<null | { days?: number; hours?: string }>(null);
   const [resetOpen, setResetOpen] = useState(false);
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const signOutNow = useSignOut();
+  const lite = useLite();
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const career = useCareer();
 
   const applyPending = () => {
@@ -151,6 +156,13 @@ function ProfilePage() {
       </Section>
 
       <Section label="— Settings">
+        <button type="button" role="switch" aria-checked={lite} onClick={() => setLite(!lite)} className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-left">
+          <Feather className="size-[18px] text-muted-foreground" />
+          <span className="min-w-0"><span className="block text-[15px] font-semibold">Lite mode</span><span className="block text-[12px] text-muted-foreground">Calmer animations, no 3D background · saves battery</span></span>
+          <span className={cn("relative h-6 w-11 rounded-full transition-colors", lite ? "bg-success" : "bg-foreground/15")}>
+            <motion.span layout transition={spring.snappy} className={cn("absolute top-0.5 size-5 rounded-full bg-foreground", lite ? "right-0.5" : "left-0.5")} />
+          </span>
+        </button>
         <button type="button" role="switch" aria-checked={sounds} onClick={() => setSounds(!sounds)} className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-left">
           <Volume2 className="size-[18px] text-muted-foreground" />
           <span className="text-[15px] font-semibold">Soft UI sounds</span>
@@ -164,6 +176,13 @@ function ProfilePage() {
         <Link to="/quiz/$q" params={{ q: "intro" }} onClick={retakeFinder} className="grid min-h-[52px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t border-border">
           <Compass className="size-[18px] text-info" /><span className="text-[15px] font-semibold">Retake role quiz{finder.history.length ? ` · ${finder.history.length} past result${finder.history.length > 1 ? "s" : ""}` : ""}</span><ChevronRight className="size-4 text-muted-foreground" />
         </Link>
+        {isAdmin && (
+          <Link to="/admin" className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t border-border text-left">
+            <ShieldCheck className="size-[18px] text-ember" />
+            <span className="text-[15px] font-semibold">Admin dashboard</span>
+            <ChevronRight className="size-4 text-muted-foreground" />
+          </Link>
+        )}
         <button type="button" onClick={() => void signOutNow()} className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-t border-border text-left">
           <LogOut className="size-[18px] text-muted-foreground" />
           <span className="min-w-0"><span className="block text-[15px] font-semibold">Sign out</span>{user?.email && <span className="block truncate text-[12px] text-muted-foreground">{user.email}</span>}</span>
@@ -171,7 +190,13 @@ function ProfilePage() {
         <button type="button" onClick={() => setResetOpen(true)} className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-t border-border text-left text-ember">
           <Trash2 className="size-[18px]" /><span className="text-[15px] font-semibold">Reset progress</span>
         </button>
+        {user && (
+          <button type="button" onClick={() => setDeleteOpen(true)} className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-t border-border text-left text-ember">
+            <UserX className="size-[18px]" /><span className="text-[15px] font-semibold">Delete my account</span>
+          </button>
+        )}
       </Section>
+      <DeleteAccountSheet open={deleteOpen} onClose={() => setDeleteOpen(false)} />
       <p className="mt-4 text-center"><MonoLabel>{learn.xp} XP · {learn.doneCount} days done</MonoLabel></p>
 
       <AlertDialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>

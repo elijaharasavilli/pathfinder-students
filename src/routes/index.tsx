@@ -6,6 +6,7 @@ import { RevealText } from "@/components/pf/RevealText";
 import { StatNumber } from "@/components/pf/StatNumber";
 import { Button } from "@/components/pf/Button";
 import { MonoLabel, ThemeToggle } from "@/components/pf/Bits";
+import { OWNER_NAME } from "@/lib/brand";
 import { dur, ease } from "@/lib/motion";
 import { ROLES } from "@/data/roles";
 import { VIDEO_LANGUAGES } from "@/data/languages";
@@ -51,7 +52,7 @@ function Welcome() {
 
       <section className="relative z-10 mt-auto flex flex-col px-6 pb-8 md:max-w-[960px] md:px-12 md:pb-16">
         <motion.div {...fadeUp(0.4)}>
-          <MonoLabel>— Career &amp; learning paths for CSE students</MonoLabel>
+          <MonoLabel>— Career &amp; learning paths for everyone</MonoLabel>
         </motion.div>
         <RevealText
           lines={["Find your path.", "Grow it daily."]}
@@ -61,6 +62,9 @@ function Welcome() {
         />
         <motion.p {...fadeUp(1.0)} className="mt-6 max-w-[34ch] text-[15px] leading-relaxed text-muted-foreground md:text-[17px]">
           Pick the role you want. Get one focused plan a day, in your language. Your tree grows every day you learn.
+        </motion.p>
+        <motion.p {...fadeUp(1.15)} className="mt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+          PathFinder by <span className="text-ember-gradient">{OWNER_NAME}</span>
         </motion.p>
 
         <motion.div {...fadeUp(1.15)} className="mt-10 grid grid-cols-3 gap-4 border-t border-border pt-6 md:max-w-[560px]">

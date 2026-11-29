@@ -4,6 +4,7 @@ import type { BadgeId } from "@/data/badges";
 import type { Resume } from "./resume";
 import { isoDate } from "./progress";
 import type { ProjectSource } from "./projectAnalysis";
+import { EMPTY_PORTFOLIO, type PortfolioSettings } from "./showcase";
 
 export type Stage = "wishlist" | "applied" | "interview" | "offer" | "rejected";
 export const STAGES: { id: Stage; label: string }[] = [
@@ -23,6 +24,14 @@ export type CareerState = {
   badgesSeen: BadgeId[]; promptSeen: boolean;
   /** Resume and projects the student uploaded for analysis (text only, read on the device). */
   uploads: Uploads;
+  /** Info box: ids of announcements this student has opened. */
+  inboxRead: string[];
+  /** Public portfolio page settings. */
+  portfolio: PortfolioSettings;
+  /** Creator / freelance milestones reached: id → date (YYYY-MM-DD). */
+  milestones: Record<string, string>;
+  /** Issued completion certificate id, if any. */
+  certificateId: string | null;
 };
 export type ResumeUpload = { fileName: string; text: string; at: string };
 export type ProjectUpload = { id: string; source: ProjectSource; at: string };
@@ -31,7 +40,7 @@ export const EMPTY_UPLOADS: Uploads = { resume: null, projects: [] };
 export const MAX_PROJECTS = 5;
 export const EMPTY_CAREER: CareerState = {
   checklist: [], resume: null, template: "classic", practiced: [], mocks: [], aptitude: [],
-  coding: { target: 10, solved: {}, days: [] }, apps: [], badgesSeen: [], promptSeen: false, uploads: EMPTY_UPLOADS,
+  coding: { target: 10, solved: {}, days: [] }, apps: [], badgesSeen: [], promptSeen: false, uploads: EMPTY_UPLOADS, inboxRead: [], portfolio: EMPTY_PORTFOLIO, milestones: {}, certificateId: null,
 };
 
 export type CareerFacts = {

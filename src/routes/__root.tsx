@@ -16,6 +16,10 @@ import { AppProvider } from "../context/app-store";
 import { AuthProvider } from "../context/auth";
 import { CloudSync } from "../components/pf/CloudSync";
 import { RouteGuard } from "../components/pf/RouteGuard";
+import { LiteMotion } from "../components/pf/LiteMotion";
+import { InboxProvider } from "../context/inbox";
+import { AnnouncementPopup } from "../components/pf/InboxBits";
+import { BunnyButton } from "../components/bunny/BunnyButton";
 import { Toaster } from "../components/ui/sonner";
 import { BottomNav } from "../components/pf/BottomNav";
 import { LaunchScreen, PwaLayer } from "../components/pf/PwaBits";
@@ -147,15 +151,21 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AuthProvider>
+        <LiteMotion>
         <AppProvider>
+          <InboxProvider>
           <CloudSync />
           <LaunchScreen />
           <PwaLayer />
           <Outlet />
           <RouteGuard />
           <BottomNav />
+          <AnnouncementPopup />
+          <BunnyButton />
           <Toaster position="top-center" />
+          </InboxProvider>
         </AppProvider>
+        </LiteMotion>
       </AuthProvider>
     </QueryClientProvider>
   );

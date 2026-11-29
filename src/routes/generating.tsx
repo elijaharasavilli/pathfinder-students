@@ -8,6 +8,7 @@ import { RevealText } from "@/components/pf/RevealText";
 import { useApp } from "@/context/app-store";
 import { videoLanguageById } from "@/data/languages";
 import { dur, ease, spring, vibrate } from "@/lib/motion";
+import { calm } from "@/lib/device";
 
 export const Route = createFileRoute("/generating")({
   head: () => ({
@@ -42,7 +43,7 @@ function Generating() {
   useEffect(() => {
     if (done) {
       vibrate([10, 30, 10, 30, 20]);
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      if (!calm())
         void import("canvas-confetti").then(({ default: confetti }) => confetti({ particleCount: 120, spread: 80, startVelocity: 42, origin: { y: 0.5 }, colors: ["#FF4D6D", "#FF8A5B", "#FFC23C", "#F4F2EE"], scalar: 0.8, ticks: 180 }));
       const t = window.setTimeout(() => void navigate({ to: "/home" }), 2200);
       return () => window.clearTimeout(t);

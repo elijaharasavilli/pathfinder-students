@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { ArrowRight, Award, Briefcase, Code2, FileSearch, FileText, Kanban, ListChecks, Map as MapIcon, MessagesSquare, Sigma, Sparkles, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowRight, Award, Briefcase, Code2, FileSearch, FileText, Kanban, ListChecks, Map as MapIcon, MessagesSquare, Sigma, Sparkles, UserRound, type LucideIcon, Globe, Trophy } from "lucide-react";
 import { AnimatedNumber } from "@/components/pf/AnimatedNumber";
 import { MonoLabel } from "@/components/pf/Bits";
 import { LockChip, ScoreRing } from "@/components/pf/CareerBits";
@@ -12,6 +12,7 @@ import { appsSent, uniqueSets } from "@/lib/career";
 import { ease, listContainer, listItem } from "@/lib/motion";
 import { setOrigin } from "@/lib/origin";
 import { cn } from "@/lib/utils";
+import { milestoneSetFor } from "@/data/milestones";
 
 export const Route = createFileRoute("/career")({
   head: () => ({
@@ -27,16 +28,20 @@ export const Route = createFileRoute("/career")({
   component: CareerPage,
 });
 
-type HubPath = "/career/analyze" | "/career/checklist" | "/career/resume" | "/career/interview" | "/career/aptitude" | "/career/coding" | "/career/builders" | "/career/tracker" | "/career/guide" | "/career/achievements" | "/master-prompt";
+type HubPath = "/career/analyze" | "/career/portfolio" | "/career/certificate" | "/career/milestones" | "/career/checklist" | "/career/resume" | "/career/interview" | "/career/aptitude" | "/career/coding" | "/career/builders" | "/career/tracker" | "/career/guide" | "/career/achievements" | "/master-prompt";
 type Tile = { to: HubPath; title: string; meta: string; icon: LucideIcon; wide?: boolean; pro?: boolean; /** Open from day one (no 60% lock). */ always?: boolean };
 
 function CareerPage() {
-  const { career } = useApp();
+  const { career, learn, plan, displayRoleIds } = useApp();
   const c = useCareer();
+  const milestones = milestoneSetFor(displayRoleIds);
   const codes = [c.role1, c.role2].some((r) => r && r.codeLevel !== "none");
   const done = c.checklist.filter((x) => x.done).length;
   const tiles: Tile[] = [
     { to: "/career/analyze", title: "Analyze resume & projects", meta: career.uploads.resume || career.uploads.projects.length ? `${career.uploads.resume ? "Resume" : "No resume"} · ${career.uploads.projects.length} project${career.uploads.projects.length === 1 ? "" : "s"}` : "Upload · get a faster roadmap", icon: FileSearch, wide: true, always: true },
+    { to: "/career/portfolio", title: "My portfolio", meta: career.portfolio.slug ? `Live · /u/${career.portfolio.slug}` : "Your public page", icon: Globe, always: true },
+    { to: "/career/certificate", title: "Certificate", meta: career.certificateId ? "Earned 🎉" : `${learn.doneCount} / ${plan.length} days`, icon: Award, always: true },
+    ...(milestones ? [{ to: "/career/milestones", title: milestones.title, meta: `${milestones.items.filter((m) => career.milestones[m.id]).length} / ${milestones.items.length} reached`, icon: Trophy, wide: true, always: true } as Tile] : []),
     { to: "/career/checklist", title: "Job checklist", meta: `${done} / 9 done`, icon: ListChecks, wide: true },
     { to: "/career/resume", title: "Resume builder", meta: c.ats ? `Score ${c.ats.score}` : "Start here", icon: FileText },
     { to: "/career/interview", title: "Interview prep", meta: `${c.role1 ? c.practicedFor(c.role1.id) : 0} / 20 practiced`, icon: MessagesSquare },

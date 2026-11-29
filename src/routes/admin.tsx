@@ -1,10 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
-import { Copy, FlaskConical, LayoutDashboard, Loader2, Lock, LogOut, Menu, PlayCircle, RefreshCw, Users } from "lucide-react";
+import { Copy, FlaskConical, GraduationCap, LayoutDashboard, Loader2, Lock, LogOut, Megaphone, Menu, PlayCircle, RefreshCw, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
 import { Overview } from "@/components/admin/Overview";
 import { Students } from "@/components/admin/Students";
+import { Announcements } from "@/components/admin/Announcements";
+import { BunnyAdmin } from "@/components/admin/BunnyAdmin";
 import { VideoManager } from "@/components/admin/VideoManager";
 import { MonoLabel } from "@/components/pf/Bits";
 import { BottomSheet } from "@/components/pf/BottomSheet";
@@ -17,17 +19,18 @@ import { friendlyAuthError, signInWithGoogle, signOut } from "@/lib/auth";
 import { dur, ease, spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-type Tab = "overview" | "students" | "videos";
+type Tab = "overview" | "students" | "announcements" | "videos";
 const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "students", label: "Students", icon: Users },
+  { id: "announcements", label: "Announcements", icon: Megaphone },
   { id: "videos", label: "Videos", icon: PlayCircle },
 ];
 
 export const Route = createFileRoute("/admin")({
   validateSearch: (s: Record<string, unknown>): { tab?: Tab } => {
     const t = s["tab"];
-    return t === "students" || t === "videos" || t === "overview" ? { tab: t } : {};
+    return t === "students" || t === "videos" || t === "overview" || t === "announcements" ? { tab: t } : {};
   },
   head: () => ({
     meta: [
@@ -135,7 +138,8 @@ function AdminApp({ onLock }: { onLock: () => void }) {
         </div>
         <MonoLabel className="mt-1 block px-2">— Admin · {demo ? "demo data" : "live data"}</MonoLabel>
         <div className="mt-8"><Nav /></div>
-        <button type="button" onClick={() => setDemo((d) => !d)} aria-pressed={demo} className="mt-auto flex min-h-12 items-center gap-3 px-4 text-[14px] text-muted-foreground"><FlaskConical className="size-4" />{demo ? "Show live data" : "Show demo data"}</button>
+        <Link to="/" className="mt-auto flex min-h-12 items-center gap-3 rounded-[14px] px-4 text-[14px] font-semibold text-ember"><GraduationCap className="size-4" />My student view</Link>
+        <button type="button" onClick={() => setDemo((d) => !d)} aria-pressed={demo} className="flex min-h-12 items-center gap-3 px-4 text-[14px] text-muted-foreground"><FlaskConical className="size-4" />{demo ? "Show live data" : "Show demo data"}</button>
         <button type="button" onClick={onLock} className="flex min-h-12 items-center gap-3 px-4 text-[14px] text-muted-foreground"><LogOut className="size-4" />Sign out</button>
       </aside>
 
@@ -149,19 +153,22 @@ function AdminApp({ onLock }: { onLock: () => void }) {
         </header>
         {!demo && real === null && <p className="mt-6 flex items-center gap-2 text-[14px] text-muted-foreground"><Loader2 className="size-4 animate-spin" />Loading students…</p>}
         {!demo && loadError && <p className="mt-6 text-[14px] text-destructive">Couldn't load students. Check your internet and that this account is in the admins collection. <button type="button" className="underline" onClick={refresh}>Try again</button></p>}
-        {!demo && real !== null && !loadError && real.length === 0 && tab !== "videos" && <p className="mt-6 rounded-[14px] border border-border bg-surface px-4 py-3 text-[14px] text-muted-foreground">No students yet. Share your app link — students appear here after they sign up.</p>}
+        {!demo && real !== null && !loadError && real.length === 0 && (tab === "overview" || tab === "students") && <p className="mt-6 rounded-[14px] border border-border bg-surface px-4 py-3 text-[14px] text-muted-foreground">No students yet. Share your app link — students appear here after they sign up.</p>}
         <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: dur.medium, ease: ease.enter }} className="mt-6">
+            {tab === "overview" && !demo && <BunnyAdmin />}
             {tab === "overview" && <Overview students={students} onOpen={openStudent} />}
             {tab === "students" && <Students students={students} open={open} onOpen={setOpen} onClose={() => setOpen(null)} live={!demo} />}
             {tab === "videos" && <VideoManager />}
+            {tab === "announcements" && <Announcements />}
           </motion.div>
         </AnimatePresence>
       </main>
 
       <BottomSheet open={menu} onClose={() => setMenu(false)} title="Admin">
         <Nav onPick={() => setMenu(false)} />
-        <button type="button" onClick={() => { setDemo((d) => !d); setMenu(false); }} className="mt-3 flex min-h-12 items-center gap-3 px-4 text-[14px]"><FlaskConical className="size-4" />{demo ? "Show live data" : "Show demo data"}</button>
+        <Link to="/" className="mt-3 flex min-h-12 items-center gap-3 px-4 text-[14px] font-semibold text-ember"><GraduationCap className="size-4" />My student view</Link>
+        <button type="button" onClick={() => { setDemo((d) => !d); setMenu(false); }} className="flex min-h-12 items-center gap-3 px-4 text-[14px]"><FlaskConical className="size-4" />{demo ? "Show live data" : "Show demo data"}</button>
         <button type="button" onClick={onLock} className="flex min-h-12 items-center gap-3 px-4 text-[14px]"><LogOut className="size-4" />Sign out</button>
       </BottomSheet>
     </div>

@@ -12,6 +12,7 @@ import { youtubeSearchUrl, youtubeThumb, youtubeWatch } from "@/lib/youtube";
 import { MonoLabel } from "./Bits";
 import { Button } from "./Button";
 import { RevealText } from "./RevealText";
+import { calm } from "@/lib/device";
 
 /** Self-drawing check row with strike-through when done. */
 export function TaskRow({ label, done, onToggle, disabled }: { label: string; done: boolean; onToggle: (e: React.MouseEvent) => void; disabled?: boolean }) {
@@ -152,7 +153,7 @@ export function DayComplete({ summary, tomorrow, onClose }: { summary: DaySummar
   useEffect(() => {
     if (!summary) return;
     vibrate([12, 40, 12, 40, 24]);
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    if (!calm())
       void import("canvas-confetti").then(({ default: confetti }) => confetti({ particleCount: 140, spread: 85, startVelocity: 44, origin: { y: 0.45 }, colors: ["#FF4D6D", "#FF8A5B", "#FFC23C", "#F4F2EE"], scalar: 0.85, ticks: 200 }));
   }, [summary]);
   return (

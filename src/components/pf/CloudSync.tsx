@@ -5,7 +5,7 @@ import { useApp, type Profile, type Snapshot } from "@/context/app-store";
 import { useAuth } from "@/context/auth";
 import { topicById } from "@/data/topics";
 import { useCareer } from "@/hooks/use-career";
-import { signOut } from "@/lib/auth";
+import { confirmIdentity, eraseMyAccount, signOut } from "@/lib/auth";
 import {
   createCloudSaver, decideInitial, getDeviceId, loadCloudState, shouldApplyRemote, stableStringify, watchCloudState, writeCloud,
   type CloudSaver, type StudentSummary,
@@ -99,6 +99,7 @@ export function CloudSync() {
       clearAll();
       clear("lastRoute");
       clear("changedAt");
+    clear("bunny"); // Bunny chat history stays private to each student
     }
     const deviceId = getDeviceId();
     let warned = false;
@@ -196,6 +197,29 @@ export function CloudSync() {
   return null;
 }
 
+/**
+ * Deletes the account: confirm identity, stop all syncing (so nothing re-saves),
+ * delete online data + login, then forget everything on this device.
+ */
+export function useDeleteAccount() {
+  const { clearAll, career } = useApp();
+  const portfolioSlug = career.portfolio.slug;
+  const certificateId = career.certificateId;
+  const navigate = useNavigate();
+  return useCallback(async (password?: string) => {
+    await confirmIdentity(password); // if this fails or is cancelled, nothing changes
+    stopCloud();
+    await eraseMyAccount({ portfolioSlug, certificateId });
+    clearAll();
+    clear("owner");
+    clear("lastRoute");
+    clear("changedAt");
+    clear("bunny"); // Bunny chat history stays private to each student
+    toast("Your account was deleted. Goodbye, and good luck! 👋");
+    void navigate({ to: "/", replace: true });
+  }, [clearAll, navigate, portfolioSlug, certificateId]);
+}
+
 /** Signs out: saves pending changes, then forgets this student on this device. */
 export function useSignOut() {
   const { clearAll } = useApp();
@@ -208,6 +232,7 @@ export function useSignOut() {
     clear("owner");
     clear("lastRoute");
     clear("changedAt");
+    clear("bunny"); // Bunny chat history stays private to each student
     toast("Signed out. See you soon!");
     void navigate({ to: "/", replace: true });
   }, [clearAll, navigate]);

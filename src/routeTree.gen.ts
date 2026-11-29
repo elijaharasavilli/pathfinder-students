@@ -19,6 +19,7 @@ import { Route as FocusRouteImport } from './routes/focus'
 import { Route as GeneratingRouteImport } from './routes/generating'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as IconPreviewRouteImport } from './routes/icon-preview'
+import { Route as InboxRouteImport } from './routes/inbox'
 import { Route as LanguagesRouteImport } from './routes/languages'
 import { Route as MasterPromptRouteImport } from './routes/master-prompt'
 import { Route as ModeRouteImport } from './routes/mode'
@@ -33,16 +34,21 @@ import { Route as CareerAchievementsRouteImport } from './routes/career_.achieve
 import { Route as CareerAnalyzeRouteImport } from './routes/career_.analyze'
 import { Route as CareerAptitudeRouteImport } from './routes/career_.aptitude'
 import { Route as CareerBuildersRouteImport } from './routes/career_.builders'
+import { Route as CareerCertificateRouteImport } from './routes/career_.certificate'
 import { Route as CareerChecklistRouteImport } from './routes/career_.checklist'
 import { Route as CareerCodingRouteImport } from './routes/career_.coding'
 import { Route as CareerGuideRouteImport } from './routes/career_.guide'
 import { Route as CareerInterviewRouteImport } from './routes/career_.interview'
+import { Route as CareerMilestonesRouteImport } from './routes/career_.milestones'
+import { Route as CareerPortfolioRouteImport } from './routes/career_.portfolio'
 import { Route as CareerResumeRouteImport } from './routes/career_.resume'
 import { Route as CareerTrackerRouteImport } from './routes/career_.tracker'
 import { Route as DayDayRouteImport } from './routes/day.$day'
 import { Route as OnboardingStepRouteImport } from './routes/onboarding.$step'
 import { Route as QuizQRouteImport } from './routes/quiz.$q'
 import { Route as QuizResultsRouteImport } from './routes/quiz.results'
+import { Route as USlugRouteImport } from './routes/u.$slug'
+import { Route as VerifyIdRouteImport } from './routes/verify.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -92,6 +98,11 @@ const HomeRoute = HomeRouteImport.update({
 const IconPreviewRoute = IconPreviewRouteImport.update({
   id: '/icon-preview',
   path: '/icon-preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InboxRoute = InboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LanguagesRoute = LanguagesRouteImport.update({
@@ -164,6 +175,11 @@ const CareerBuildersRoute = CareerBuildersRouteImport.update({
   path: '/career/builders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CareerCertificateRoute = CareerCertificateRouteImport.update({
+  id: '/career_/certificate',
+  path: '/career/certificate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CareerChecklistRoute = CareerChecklistRouteImport.update({
   id: '/career_/checklist',
   path: '/career/checklist',
@@ -182,6 +198,16 @@ const CareerGuideRoute = CareerGuideRouteImport.update({
 const CareerInterviewRoute = CareerInterviewRouteImport.update({
   id: '/career_/interview',
   path: '/career/interview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareerMilestonesRoute = CareerMilestonesRouteImport.update({
+  id: '/career_/milestones',
+  path: '/career/milestones',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareerPortfolioRoute = CareerPortfolioRouteImport.update({
+  id: '/career_/portfolio',
+  path: '/career/portfolio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CareerResumeRoute = CareerResumeRouteImport.update({
@@ -214,6 +240,16 @@ const QuizResultsRoute = QuizResultsRouteImport.update({
   path: '/quiz/results',
   getParentRoute: () => rootRouteImport,
 } as any)
+const USlugRoute = USlugRouteImport.update({
+  id: '/u/$slug',
+  path: '/u/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyIdRoute = VerifyIdRouteImport.update({
+  id: '/verify/$id',
+  path: '/verify/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -226,6 +262,7 @@ export interface FileRoutesByFullPath {
   '/generating': typeof GeneratingRoute
   '/home': typeof HomeRoute
   '/icon-preview': typeof IconPreviewRoute
+  '/inbox': typeof InboxRoute
   '/languages': typeof LanguagesRoute
   '/master-prompt': typeof MasterPromptRoute
   '/mode': typeof ModeRoute
@@ -240,16 +277,21 @@ export interface FileRoutesByFullPath {
   '/career/analyze': typeof CareerAnalyzeRoute
   '/career/aptitude': typeof CareerAptitudeRoute
   '/career/builders': typeof CareerBuildersRoute
+  '/career/certificate': typeof CareerCertificateRoute
   '/career/checklist': typeof CareerChecklistRoute
   '/career/coding': typeof CareerCodingRoute
   '/career/guide': typeof CareerGuideRoute
   '/career/interview': typeof CareerInterviewRoute
+  '/career/milestones': typeof CareerMilestonesRoute
+  '/career/portfolio': typeof CareerPortfolioRoute
   '/career/resume': typeof CareerResumeRoute
   '/career/tracker': typeof CareerTrackerRoute
   '/day/$day': typeof DayDayRoute
   '/onboarding/$step': typeof OnboardingStepRoute
   '/quiz/$q': typeof QuizQRoute
   '/quiz/results': typeof QuizResultsRoute
+  '/u/$slug': typeof USlugRoute
+  '/verify/$id': typeof VerifyIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -262,6 +304,7 @@ export interface FileRoutesByTo {
   '/generating': typeof GeneratingRoute
   '/home': typeof HomeRoute
   '/icon-preview': typeof IconPreviewRoute
+  '/inbox': typeof InboxRoute
   '/languages': typeof LanguagesRoute
   '/master-prompt': typeof MasterPromptRoute
   '/mode': typeof ModeRoute
@@ -276,16 +319,21 @@ export interface FileRoutesByTo {
   '/career/analyze': typeof CareerAnalyzeRoute
   '/career/aptitude': typeof CareerAptitudeRoute
   '/career/builders': typeof CareerBuildersRoute
+  '/career/certificate': typeof CareerCertificateRoute
   '/career/checklist': typeof CareerChecklistRoute
   '/career/coding': typeof CareerCodingRoute
   '/career/guide': typeof CareerGuideRoute
   '/career/interview': typeof CareerInterviewRoute
+  '/career/milestones': typeof CareerMilestonesRoute
+  '/career/portfolio': typeof CareerPortfolioRoute
   '/career/resume': typeof CareerResumeRoute
   '/career/tracker': typeof CareerTrackerRoute
   '/day/$day': typeof DayDayRoute
   '/onboarding/$step': typeof OnboardingStepRoute
   '/quiz/$q': typeof QuizQRoute
   '/quiz/results': typeof QuizResultsRoute
+  '/u/$slug': typeof USlugRoute
+  '/verify/$id': typeof VerifyIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -299,6 +347,7 @@ export interface FileRoutesById {
   '/generating': typeof GeneratingRoute
   '/home': typeof HomeRoute
   '/icon-preview': typeof IconPreviewRoute
+  '/inbox': typeof InboxRoute
   '/languages': typeof LanguagesRoute
   '/master-prompt': typeof MasterPromptRoute
   '/mode': typeof ModeRoute
@@ -313,16 +362,21 @@ export interface FileRoutesById {
   '/career_/analyze': typeof CareerAnalyzeRoute
   '/career_/aptitude': typeof CareerAptitudeRoute
   '/career_/builders': typeof CareerBuildersRoute
+  '/career_/certificate': typeof CareerCertificateRoute
   '/career_/checklist': typeof CareerChecklistRoute
   '/career_/coding': typeof CareerCodingRoute
   '/career_/guide': typeof CareerGuideRoute
   '/career_/interview': typeof CareerInterviewRoute
+  '/career_/milestones': typeof CareerMilestonesRoute
+  '/career_/portfolio': typeof CareerPortfolioRoute
   '/career_/resume': typeof CareerResumeRoute
   '/career_/tracker': typeof CareerTrackerRoute
   '/day/$day': typeof DayDayRoute
   '/onboarding/$step': typeof OnboardingStepRoute
   '/quiz/$q': typeof QuizQRoute
   '/quiz/results': typeof QuizResultsRoute
+  '/u/$slug': typeof USlugRoute
+  '/verify/$id': typeof VerifyIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -337,6 +391,7 @@ export interface FileRouteTypes {
     | '/generating'
     | '/home'
     | '/icon-preview'
+    | '/inbox'
     | '/languages'
     | '/master-prompt'
     | '/mode'
@@ -351,16 +406,21 @@ export interface FileRouteTypes {
     | '/career/analyze'
     | '/career/aptitude'
     | '/career/builders'
+    | '/career/certificate'
     | '/career/checklist'
     | '/career/coding'
     | '/career/guide'
     | '/career/interview'
+    | '/career/milestones'
+    | '/career/portfolio'
     | '/career/resume'
     | '/career/tracker'
     | '/day/$day'
     | '/onboarding/$step'
     | '/quiz/$q'
     | '/quiz/results'
+    | '/u/$slug'
+    | '/verify/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -373,6 +433,7 @@ export interface FileRouteTypes {
     | '/generating'
     | '/home'
     | '/icon-preview'
+    | '/inbox'
     | '/languages'
     | '/master-prompt'
     | '/mode'
@@ -387,16 +448,21 @@ export interface FileRouteTypes {
     | '/career/analyze'
     | '/career/aptitude'
     | '/career/builders'
+    | '/career/certificate'
     | '/career/checklist'
     | '/career/coding'
     | '/career/guide'
     | '/career/interview'
+    | '/career/milestones'
+    | '/career/portfolio'
     | '/career/resume'
     | '/career/tracker'
     | '/day/$day'
     | '/onboarding/$step'
     | '/quiz/$q'
     | '/quiz/results'
+    | '/u/$slug'
+    | '/verify/$id'
   id:
     | '__root__'
     | '/'
@@ -409,6 +475,7 @@ export interface FileRouteTypes {
     | '/generating'
     | '/home'
     | '/icon-preview'
+    | '/inbox'
     | '/languages'
     | '/master-prompt'
     | '/mode'
@@ -423,16 +490,21 @@ export interface FileRouteTypes {
     | '/career_/analyze'
     | '/career_/aptitude'
     | '/career_/builders'
+    | '/career_/certificate'
     | '/career_/checklist'
     | '/career_/coding'
     | '/career_/guide'
     | '/career_/interview'
+    | '/career_/milestones'
+    | '/career_/portfolio'
     | '/career_/resume'
     | '/career_/tracker'
     | '/day/$day'
     | '/onboarding/$step'
     | '/quiz/$q'
     | '/quiz/results'
+    | '/u/$slug'
+    | '/verify/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -446,6 +518,7 @@ export interface RootRouteChildren {
   GeneratingRoute: typeof GeneratingRoute
   HomeRoute: typeof HomeRoute
   IconPreviewRoute: typeof IconPreviewRoute
+  InboxRoute: typeof InboxRoute
   LanguagesRoute: typeof LanguagesRoute
   MasterPromptRoute: typeof MasterPromptRoute
   ModeRoute: typeof ModeRoute
@@ -460,16 +533,21 @@ export interface RootRouteChildren {
   CareerAnalyzeRoute: typeof CareerAnalyzeRoute
   CareerAptitudeRoute: typeof CareerAptitudeRoute
   CareerBuildersRoute: typeof CareerBuildersRoute
+  CareerCertificateRoute: typeof CareerCertificateRoute
   CareerChecklistRoute: typeof CareerChecklistRoute
   CareerCodingRoute: typeof CareerCodingRoute
   CareerGuideRoute: typeof CareerGuideRoute
   CareerInterviewRoute: typeof CareerInterviewRoute
+  CareerMilestonesRoute: typeof CareerMilestonesRoute
+  CareerPortfolioRoute: typeof CareerPortfolioRoute
   CareerResumeRoute: typeof CareerResumeRoute
   CareerTrackerRoute: typeof CareerTrackerRoute
   DayDayRoute: typeof DayDayRoute
   OnboardingStepRoute: typeof OnboardingStepRoute
   QuizQRoute: typeof QuizQRoute
   QuizResultsRoute: typeof QuizResultsRoute
+  USlugRoute: typeof USlugRoute
+  VerifyIdRoute: typeof VerifyIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -542,6 +620,13 @@ declare module '@tanstack/react-router' {
       path: '/icon-preview'
       fullPath: '/icon-preview'
       preLoaderRoute: typeof IconPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inbox': {
+      id: '/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof InboxRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/languages': {
@@ -642,6 +727,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CareerBuildersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/career_/certificate': {
+      id: '/career_/certificate'
+      path: '/career/certificate'
+      fullPath: '/career/certificate'
+      preLoaderRoute: typeof CareerCertificateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/career_/checklist': {
       id: '/career_/checklist'
       path: '/career/checklist'
@@ -668,6 +760,20 @@ declare module '@tanstack/react-router' {
       path: '/career/interview'
       fullPath: '/career/interview'
       preLoaderRoute: typeof CareerInterviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/career_/milestones': {
+      id: '/career_/milestones'
+      path: '/career/milestones'
+      fullPath: '/career/milestones'
+      preLoaderRoute: typeof CareerMilestonesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/career_/portfolio': {
+      id: '/career_/portfolio'
+      path: '/career/portfolio'
+      fullPath: '/career/portfolio'
+      preLoaderRoute: typeof CareerPortfolioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/career_/resume': {
@@ -712,6 +818,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuizResultsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/u/$slug': {
+      id: '/u/$slug'
+      path: '/u/$slug'
+      fullPath: '/u/$slug'
+      preLoaderRoute: typeof USlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify/$id': {
+      id: '/verify/$id'
+      path: '/verify/$id'
+      fullPath: '/verify/$id'
+      preLoaderRoute: typeof VerifyIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -726,6 +846,7 @@ const rootRouteChildren: RootRouteChildren = {
   GeneratingRoute: GeneratingRoute,
   HomeRoute: HomeRoute,
   IconPreviewRoute: IconPreviewRoute,
+  InboxRoute: InboxRoute,
   LanguagesRoute: LanguagesRoute,
   MasterPromptRoute: MasterPromptRoute,
   ModeRoute: ModeRoute,
@@ -740,16 +861,21 @@ const rootRouteChildren: RootRouteChildren = {
   CareerAnalyzeRoute: CareerAnalyzeRoute,
   CareerAptitudeRoute: CareerAptitudeRoute,
   CareerBuildersRoute: CareerBuildersRoute,
+  CareerCertificateRoute: CareerCertificateRoute,
   CareerChecklistRoute: CareerChecklistRoute,
   CareerCodingRoute: CareerCodingRoute,
   CareerGuideRoute: CareerGuideRoute,
   CareerInterviewRoute: CareerInterviewRoute,
+  CareerMilestonesRoute: CareerMilestonesRoute,
+  CareerPortfolioRoute: CareerPortfolioRoute,
   CareerResumeRoute: CareerResumeRoute,
   CareerTrackerRoute: CareerTrackerRoute,
   DayDayRoute: DayDayRoute,
   OnboardingStepRoute: OnboardingStepRoute,
   QuizQRoute: QuizQRoute,
   QuizResultsRoute: QuizResultsRoute,
+  USlugRoute: USlugRoute,
+  VerifyIdRoute: VerifyIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

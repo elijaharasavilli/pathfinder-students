@@ -1,0 +1,18 @@
+# Bunny 🐇 — PathFinder's AI helper (Cloudflare Workers, free plan)
+name = "pathfinder-bunny"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+# Free Workers AI (10,000 Neurons per day; on the free plan it just pauses when used up — no bills)
+[ai]
+binding = "AI"
+
+# Stores each student's daily message count and your daily limit setting.
+# STEP: run `bunx wrangler kv namespace create BUNNY` and paste the id it prints below.
+[[kv_namespaces]]
+binding = "BUNNY"
+id = "bb1814dfedb24a6ea755147622faf26b"
+
+[vars]
+FIREBASE_PROJECT_ID = "pathfinder-students"
+ALLOWED_ORIGINS = "https://pathfinder-students.lovable.app,http://localhost:8080"

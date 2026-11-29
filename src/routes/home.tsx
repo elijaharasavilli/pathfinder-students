@@ -17,6 +17,7 @@ import { useDayComplete } from "@/hooks/use-day-complete";
 import { dur, ease, listContainer, listItem, vibrate } from "@/lib/motion";
 import { dayTitle } from "@/lib/plan";
 import { dayTasks, levelForXp, XP } from "@/lib/progress";
+import { InboxBell } from "@/components/pf/InboxBits";
 
 export const Route = createFileRoute("/home")({
   head: () => ({
@@ -71,7 +72,7 @@ function HomePage() {
             {now ? greeting(now.getHours()) : "Hello"},<br /><span className="text-ember-gradient">{first}.</span>
           </h1>
         </div>
-        <ThemeToggle />
+        <div className="flex items-center gap-2"><InboxBell /><ThemeToggle /></div>
       </header>
 
       <div className="mt-5"><CatchUpBanner /></div>

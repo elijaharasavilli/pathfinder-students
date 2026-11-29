@@ -11,6 +11,7 @@ import { MonoLabel, XPBurst } from "./Bits";
 import { RevealText } from "./RevealText";
 import { ScreenTop } from "./ScreenTop";
 import { AnimatedNumber } from "./AnimatedNumber";
+import { calm } from "@/lib/device";
 
 /** A Job Ready section page: grows from the tapped hub card, back returns to the hub. */
 export function CareerScreen({ label, title, intro, children, back = "/career", wide }: { label: string; title: string[]; intro?: ReactNode; children: ReactNode; back?: "/career" | "/profile"; wide?: boolean }) {
@@ -144,6 +145,6 @@ export function Card({ children, className }: { children: ReactNode; className?:
 }
 
 export function fireConfetti() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (calm()) return;
   void import("canvas-confetti").then(({ default: confetti }) => confetti({ particleCount: 160, spread: 90, startVelocity: 46, origin: { y: 0.5 }, colors: ["#FF4D6D", "#FF8A5B", "#FFC23C", "#2BD576", "#F4F2EE"], scalar: 0.9, ticks: 220 }));
 }

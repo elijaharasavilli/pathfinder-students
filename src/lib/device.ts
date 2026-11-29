@@ -3,7 +3,8 @@ export type Capabilities = { webgl: boolean; reduced: boolean; count: number; dp
 let cachedWebgl: boolean | null = null;
 
 export function detectCapabilities(): Capabilities {
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Lite mode counts as "reduced": the 3D particle scene shows its calm, static version.
+  const reduced = calm();
   if (cachedWebgl === null) {
     try {
       const c = document.createElement("canvas");
@@ -24,4 +25,27 @@ export function detectCapabilities(): Capabilities {
   else if (cores <= 2 || mem <= 2) tier = "mid";
   const count = tier === "high" ? 12000 : tier === "mid" ? 4000 : 1500;
   return { webgl, reduced, count, tier, dpr: Math.min(window.devicePixelRatio || 1, 1.5) };
+}
+
+/* ---------- Lite mode (calmer animations, no 3D particles; saves battery) ---------- */
+const LITE_KEY = "pf:v1:lite";
+const liteListeners = new Set<() => void>();
+
+/** True when the student turned on Lite mode in Settings. */
+export function isLite(): boolean {
+  if (typeof window === "undefined") return false;
+  try { return localStorage.getItem(LITE_KEY) === "1"; } catch { return false; }
+}
+export function setLite(on: boolean) {
+  try { if (on) localStorage.setItem(LITE_KEY, "1"); else localStorage.removeItem(LITE_KEY); } catch { /* storage blocked */ }
+  liteListeners.forEach((l) => l());
+}
+export function subscribeLite(l: () => void) {
+  liteListeners.add(l);
+  return () => { liteListeners.delete(l); };
+}
+/** Calm motion: the phone's "reduce motion" setting OR PathFinder's Lite mode. */
+export function calm(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches || isLite();
 }

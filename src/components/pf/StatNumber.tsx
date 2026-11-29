@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { calm } from "@/lib/device";
 
 type Props = { value: number; prefix?: string; suffix?: string; caption: string; className?: string; numberClassName?: string; delay?: number };
 
@@ -10,7 +11,7 @@ export function StatNumber({ value, prefix = "", suffix = "", caption, className
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (calm()) {
       el.textContent = fmt(value);
       return;
     }
