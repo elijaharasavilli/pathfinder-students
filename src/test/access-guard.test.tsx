@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   auth: { ready: true, user: null as null | { uid: string }, isAdmin: false as boolean | null, promptMode: "auto" as "auto" | "granted" | "blocked" },
-  app: { hydrated: true, synced: true, preferences: { roles: [{ id: "frontend" }], days: 60 }, learn: { doneCount: 0 } },
+  app: { hydrated: true, synced: true, syncedFor: "u1" as string | null, preferences: { roles: [{ id: "frontend" }], days: 60 }, learn: { doneCount: 0 } },
   path: "/", replace: vi.fn(), navigate: vi.fn(),
 }));
 vi.mock("@/context/auth", () => ({ useAuth: () => h.auth }));
@@ -22,7 +22,7 @@ import { RouteGuard } from "@/components/pf/RouteGuard";
 
 let root: Root | null = null; let el: HTMLDivElement;
 const mount = (node: React.ReactNode) => { el = document.createElement("div"); document.body.appendChild(el); root = createRoot(el); act(() => root!.render(node)); };
-beforeEach(() => { localStorage.clear(); h.replace.mockReset(); h.navigate.mockReset(); h.auth = { ready: true, user: null, isAdmin: false, promptMode: "auto" }; h.app = { hydrated: true, synced: true, preferences: { roles: [{ id: "frontend" }], days: 60 }, learn: { doneCount: 0 } }; h.path = "/"; });
+beforeEach(() => { localStorage.clear(); h.replace.mockReset(); h.navigate.mockReset(); h.auth = { ready: true, user: null, isAdmin: false, promptMode: "auto" }; h.app = { hydrated: true, synced: true, syncedFor: "u1", preferences: { roles: [{ id: "frontend" }], days: 60 }, learn: { doneCount: 0 } }; h.path = "/"; });
 afterEach(() => { act(() => root?.unmount()); el?.remove(); });
 
 describe("expert prompt access rule", () => {
@@ -68,6 +68,19 @@ describe("opening the app (never restart for signed-in students)", () => {
     h.auth.user = { uid: "u1" }; localStorage.setItem("pf:v1:lastRoute", JSON.stringify("/day/5")); mount(<RouteGuard />);
     expect(el.querySelector('[role="status"]')).not.toBeNull(); // welcome never visible
     expect(h.replace).toHaveBeenCalledWith("/day/5");
+  });
+  it("BUG FIX: signing in again waits for YOUR progress instead of sending you to step one", () => {
+    // Moment right after Google sign-in: the app still holds the signed-out state and empty local data.
+    h.path = "/signup"; h.auth.user = { uid: "u1" };
+    h.app = { ...h.app, syncedFor: "signed-out", preferences: { roles: [], days: null } as never };
+    mount(<RouteGuard />);
+    expect(h.replace).not.toHaveBeenCalled(); // must NOT jump to onboarding
+    expect(el.querySelector('[role="status"]')).not.toBeNull(); // shows "Opening your plan" instead
+    // Progress for this account has loaded → straight to the student's plan.
+    act(() => root?.unmount()); el.remove();
+    h.app = { ...h.app, syncedFor: "u1", preferences: { roles: [{ id: "frontend" }], days: 60 } };
+    mount(<RouteGuard />);
+    expect(h.replace).toHaveBeenCalledWith("/home");
   });
   it("installed app with no saved page opens Home", () => {
     h.auth.user = { uid: "u1" }; mount(<RouteGuard />);

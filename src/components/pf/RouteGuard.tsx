@@ -20,7 +20,7 @@ const SKIP_RESUME = new Set(["/generating", "/chosen"]);
  */
 export function RouteGuard() {
   const { ready, user } = useAuth();
-  const { hydrated, synced, preferences } = useApp();
+  const { hydrated, syncedFor, preferences } = useApp();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const router = useRouter();
@@ -32,7 +32,9 @@ export function RouteGuard() {
 
   const isPublic = isPublicPath(path);
   const entry = path === "/" || path === "/signup";
-  const deciding = !ready || !hydrated || (!!user && !synced);
+  // Wait until progress is loaded for THIS account. (Right after signing in, the old "signed-out"
+  // state is still there for a moment — deciding then sent returning students to step one.)
+  const deciding = !ready || !hydrated || (!!user && syncedFor !== user.uid);
 
   useEffect(() => {
     if (deciding) return;

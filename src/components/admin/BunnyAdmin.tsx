@@ -2,11 +2,11 @@ import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { MonoLabel } from "@/components/pf/Bits";
-import { bunnyUsage, setBunnyLimit } from "@/lib/bunny";
+import { bunnyUsage, setBunnySettings, type BunnyUsage } from "@/lib/bunny";
 
 /** Admin card: today's Bunny use and the per-student daily message limit. */
 export function BunnyAdmin() {
-  const [usage, setUsage] = useState<{ limit: number; students: number; messages: number } | null | "off">(null);
+  const [usage, setUsage] = useState<BunnyUsage | null | "off">(null);
   const [limit, setLimit] = useState("");
   const [saving, setSaving] = useState(false);
   useEffect(() => {
@@ -18,9 +18,16 @@ export function BunnyAdmin() {
     const n = Number(limit);
     if (!Number.isFinite(n) || n < 1) { toast.error("Enter a number from 1 to 200."); return; }
     setSaving(true);
-    const v = await setBunnyLimit(n);
+    const v = await setBunnySettings({ limit: n });
     setSaving(false);
-    if (v === null) toast.error("Couldn't save. Is Bunny deployed?"); else { setLimit(String(v)); toast.success(`Each student can send ${v} messages a day`); }
+    if (v === null) toast.error("Couldn't save. Is Bunny deployed?"); else { setLimit(String(v.limit)); toast.success(`Each student can send ${v.limit} messages a day`); }
+  };
+  const chooseModel = async (model: string) => {
+    if (!usage || usage === "off") return;
+    const v = await setBunnySettings({ model });
+    if (v === null) { toast.error("Couldn't change the model."); return; }
+    setUsage({ ...usage, model: v.model });
+    toast.success("Bunny's brain switched. Try a few questions!");
   };
   return (
     <section className="mt-6 flex items-center gap-4 rounded-[20px] border border-border bg-surface p-4">
@@ -37,6 +44,13 @@ export function BunnyAdmin() {
               <input id="bunny-limit" inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value.replace(/\D/g, "").slice(0, 3))} className="h-10 w-16 rounded-[10px] border border-border bg-background/60 text-center font-mono" />
               <button type="button" onClick={() => void saveLimit()} disabled={saving} className="h-10 rounded-full bg-ember px-4 font-semibold text-background disabled:opacity-50">{saving ? "Saving…" : "Save"}</button>
             </div>
+            {usage.models && (
+              <label className="mt-2 flex flex-wrap items-center gap-2 text-[13px]">AI model
+                <select value={usage.model} onChange={(e) => void chooseModel(e.target.value)} className="h-10 max-w-full rounded-[10px] border border-border bg-background/60 px-2 text-[13px]">
+                  {usage.models.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                </select>
+              </label>
+            )}
           </>
         )}
       </div>

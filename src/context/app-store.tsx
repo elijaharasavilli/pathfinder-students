@@ -55,7 +55,11 @@ export type Snapshot = {
 type Store = {
   hydrated: boolean;
   /** True once the signed-in student's online progress has been loaded (or there is no student). */
-  synced: boolean; setSynced: (v: boolean) => void;
+  /** True once cloud progress is loaded (or we know there is none). */
+  synced: boolean;
+  /** WHICH account the data was synced for ("signed-out" when nobody is signed in). Prevents acting on stale data right after a new sign-in. */
+  syncedFor: string | null;
+  setSynced: (forUid: string | null) => void;
   /** The student's whole state, for saving online. */
   snapshot: Snapshot;
   /** Replace everything with saved state (e.g. progress loaded from the cloud). */
@@ -116,7 +120,8 @@ function dailyCheck(learn: Learn, now: Date): Learn {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
-  const [synced, setSynced] = useState(false);
+  const [syncedFor, setSynced] = useState<string | null>(null);
+  const synced = syncedFor !== null;
   const [answers, setAnswers] = useState<Answers>(EMPTY_ANSWERS);
   const [preferences, setPreferences] = useState<Preferences>(EMPTY_PREFS);
   const [finder, setFinder] = useState<Finder>(EMPTY_FINDER);
@@ -271,12 +276,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Store>(
     () => ({
-      hydrated, synced, setSynced, snapshot, replaceAll, clearAll, answers, setAnswer, preferences, setPref, roleIds: chosenIds, displayRoleIds: roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder,
+      hydrated, synced, syncedFor, setSynced, snapshot, replaceAll, clearAll, answers, setAnswer, preferences, setPref, roleIds: chosenIds, displayRoleIds: roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder,
       profile, setProfile, career, updateCareer, progress, addXp, plan, currentDay, learn, toggleTask, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched,
       addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress,
       theme, toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")), sounds, setSounds,
     }),
-    [hydrated, synced, snapshot, replaceAll, clearAll, answers, setAnswer, preferences, setPref, chosenIds, roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder, profile, career, updateCareer, progress, addXp, plan, currentDay, learn,
+    [hydrated, synced, syncedFor, snapshot, replaceAll, clearAll, answers, setAnswer, preferences, setPref, chosenIds, roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder, profile, career, updateCareer, progress, addXp, plan, currentDay, learn,
       toggleTask, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched, addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress, theme, sounds],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

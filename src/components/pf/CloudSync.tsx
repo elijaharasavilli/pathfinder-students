@@ -90,8 +90,8 @@ export function CloudSync() {
     cloudOn.current = false;
 
     skipNext.current = true;
-    if (!uid) { setSynced(true); return; }
-    setSynced(false);
+    if (!uid) { setSynced("signed-out"); return; }
+    setSynced(null);
 
     const owner = load<string | null>("owner", null);
     if (owner !== null && owner !== uid) {
@@ -146,13 +146,13 @@ export function CloudSync() {
           activeSaver.prime(remote.state, remote.savedAt);
         });
         window.removeEventListener("online", onOnline);
-        setSynced(true);
+        setSynced(uid);
       } catch (err) {
         if (!live()) return;
         console.warn("[cloudSync] could not read progress yet", err);
         // Let the student keep going on this device; nothing is written online until a read succeeds.
         skipNext.current = true;
-        setSynced(true);
+        setSynced(uid);
         if (!warned) {
           warned = true;
           toast("You're offline", { description: "Your progress is saved on this device and will sync when you're back online." });
@@ -172,16 +172,16 @@ export function CloudSync() {
 
   // Fill name/email from the Google account if the student hasn't typed them.
   useEffect(() => {
-    if (!app.synced || !user) return;
+    if (!user || app.syncedFor !== user.uid) return;
     const p = app.profile;
     if ((!p.name && user.displayName) || (!p.email && user.email)) {
       setProfile({ ...p, name: p.name || user.displayName || "", email: p.email || user.email || "" });
     }
-  }, [app.synced, user, app.profile, setProfile]);
+  }, [app.syncedFor, user, app.profile, setProfile]);
 
   // 2. Every change → remember when (for offline work) and save online (batched).
   useEffect(() => {
-    if (!app.synced || !user) return;
+    if (!user || app.syncedFor !== user.uid) return; // only ever save data loaded for THIS account
     const json = stableStringify(app.snapshot);
     if (skipNext.current) {
       // This render shows data we loaded ourselves, not the student's own work.
@@ -192,7 +192,7 @@ export function CloudSync() {
       save("changedAt", Date.now());
     }
     if (cloudOn.current && activeSaver) activeSaver.save(app.snapshot, summary);
-  }, [app.synced, user, app.snapshot, summary]);
+  }, [app.syncedFor, user, app.snapshot, summary]);
 
   return null;
 }

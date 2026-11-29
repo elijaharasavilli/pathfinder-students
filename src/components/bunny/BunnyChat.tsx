@@ -6,7 +6,7 @@ import { CopyButton } from "@/components/pf/CareerBits";
 import { useApp } from "@/context/app-store";
 import { topicById } from "@/data/topics";
 import { useLearner } from "@/hooks/use-learner";
-import { askBunny, fallbackPrompt, type BunnyContext, type BunnyMsg } from "@/lib/bunny";
+import { askBunnyStream, fallbackPrompt, type BunnyContext, type BunnyMsg } from "@/lib/bunny";
 import { dur, ease } from "@/lib/motion";
 import { canListen, canSpeak, listen, micErrorText, speak, stopSpeaking } from "@/lib/speech";
 import { load, save } from "@/lib/storage";
@@ -75,10 +75,16 @@ export default function BunnyChat({ open, onClose }: { open: boolean; onClose: (
     stopRef.current?.();
     const next = [...msgs, { role: "user" as const, content: q.slice(0, 1500), at: Date.now() }];
     setMsgs(next); setText(""); setBusy(true); setProblem(null); setPose("think");
-    const res = await askBunny(next, context);
+    const at = Date.now() + 1;
+    let started = false;
+    const res = await askBunnyStream(next, context, (sofar) => {
+      // First words arrived: show the answer growing, word by word.
+      if (!started) { started = true; setBusy(false); setMsgs((m) => [...m, { role: "assistant", content: sofar, at }]); }
+      else setMsgs((m) => m.map((x) => (x.at === at ? { ...x, content: sofar } : x)));
+    });
     setBusy(false);
     if (res.ok) {
-      setMsgs((m) => [...m, { role: "assistant", content: res.reply, at: Date.now() }]);
+      setMsgs((m) => (m.some((x) => x.at === at) ? m.map((x) => (x.at === at ? { ...x, content: res.reply } : x)) : [...m, { role: "assistant", content: res.reply, at }]));
       if (res.remaining !== null) setRemaining(res.remaining);
       setPose("jump");
       setTimeout(() => setPose("idle"), 1200);

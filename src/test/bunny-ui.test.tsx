@@ -56,7 +56,7 @@ afterEach(() => { act(() => root?.unmount()); el?.remove(); vi.restoreAllMocks()
 
 describe("Bunny chat screen", () => {
   it("answers, shows messages left, and remembers the chat", async () => {
-    vi.spyOn(bunnyLib, "askBunny").mockResolvedValue({ ok: true, reply: "A loop repeats code 🔁", remaining: 29, limit: 30 });
+    vi.spyOn(bunnyLib, "askBunnyStream").mockImplementation(async (_h, _c, onText) => { onText("A loop"); onText("A loop repeats code 🔁"); return { ok: true, reply: "A loop repeats code 🔁", remaining: 29, limit: 30 }; });
     mount(<AppProvider><BunnyChat open onClose={() => {}} /></AppProvider>);
     expect(el.textContent).toContain("I'm Bunny");
     type(el.querySelector("textarea")!, "What is a loop?");
@@ -67,7 +67,7 @@ describe("Bunny chat screen", () => {
     expect(JSON.parse(localStorage.getItem("pf:v1:bunny")!)).toHaveLength(2);
   });
   it("sleeps when the daily limit is reached and offers a ready prompt instead", async () => {
-    vi.spyOn(bunnyLib, "askBunny").mockResolvedValue({ ok: false, code: "daily-limit" });
+    vi.spyOn(bunnyLib, "askBunnyStream").mockResolvedValue({ ok: false, code: "daily-limit" });
     mount(<AppProvider><BunnyChat open onClose={() => {}} /></AppProvider>);
     type(el.querySelector("textarea")!, "Help me");
     await act(async () => { btn("Send").click(); });

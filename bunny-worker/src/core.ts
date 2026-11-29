@@ -69,13 +69,68 @@ export function cleanHistory(raw: unknown): ChatMessage[] {
 
 const safe = (s: unknown, n = 80) => (typeof s === "string" ? s.replace(/[\r\n<>]/g, " ").slice(0, n) : "");
 
+/* ---------- how the student writes (detected, not guessed by the AI) ---------- */
+
+export type WritingStyle = "english" | "tenglish" | "tanglish" | "hinglish" | "telugu" | "tamil" | "hindi";
+
+// Common everyday words students type in English letters. Short, high-signal lists.
+const WORDS: Record<"tenglish" | "tanglish" | "hinglish", string[]> = {
+  tenglish: ["enti", "ente", "ante", "cheppu", "cheppandi", "chesthe", "chestunna", "chestunnava", "chesanu", "cheyali", "cheyyali", "nenu", "nuvvu", "meeru", "naku", "niku", "neeku", "naaku", "ela", "elaa", "unnav", "unnavu", "unnaru", "undi", "ledu", "kavali", "kaavali", "avunu", "kaadu", "emi", "emiti", "enduku", "eppudu", "ekkada", "vacha", "vachu", "vasthundi", "raadu", "telusu", "teliyadu", "artham", "kaledu", "baagundi", "bagundi", "chala", "inka", "mari", "kada", "anna", "akka", "ra", "andi", "garu"],
+  tanglish: ["enna", "ennaku", "enaku", "epdi", "eppadi", "sollu", "sollunga", "naan", "nee", "neenga", "iruku", "irukku", "illa", "illai", "panna", "pannu", "pannanum", "venum", "vendum", "theriyum", "theriyala", "puriyala", "puriyuthu", "seri", "romba", "konjam", "enga", "yen", "edhuku", "ethuku", "ippo", "appo", "aana", "da", "di", "machan", "macha", "nalla", "vanakkam", "nandri", "paaru", "kudu"],
+  hinglish: ["kya", "kaise", "kaisa", "kyun", "kyon", "hai", "hain", "nahi", "nahin", "mujhe", "mera", "meri", "tum", "aap", "karo", "karna", "karu", "samjhao", "samajh", "bhai", "accha", "acha", "theek", "thik", "batao", "bata", "kaun", "kab", "kahan", "kuch", "bahut", "yaar", "sakta", "sakte", "chahiye", "matlab", "haan", "ho", "raha", "rahi"],
+};
+
+/**
+ * Detects how a message is written so Bunny can reply the same way.
+ * `prefer` breaks ties (e.g. the student's own language), returns "english" when no clues.
+ */
+export function detectStyle(text: string, prefer?: WritingStyle): WritingStyle {
+  if (/[\u0C00-\u0C7F]/.test(text)) return "telugu";
+  if (/[\u0B80-\u0BFF]/.test(text)) return "tamil";
+  if (/[\u0900-\u097F]/.test(text)) return "hindi";
+  const words = text.toLowerCase().match(/[a-z]+/g) ?? [];
+  const scores = (Object.keys(WORDS) as (keyof typeof WORDS)[]).map((k) => [k, words.filter((w) => WORDS[k].includes(w)).length] as const);
+  const top = Math.max(...scores.map(([, n]) => n));
+  if (top === 0) return "english";
+  const tied = scores.filter(([, n]) => n === top).map(([k]) => k);
+  return prefer && (tied as string[]).includes(prefer) ? prefer : tied[0]!;
+}
+
+/** Maps the student's chosen language to the casual style they'd likely type. */
+export const preferredStyle = (language?: string): WritingStyle | undefined =>
+  /telugu/i.test(language ?? "") ? "tenglish" : /tamil/i.test(language ?? "") ? "tanglish" : /hindi/i.test(language ?? "") ? "hinglish" : undefined;
+
+/** Style for the reply: from the latest message; a short "ok"/"thanks" keeps the previous style. */
+export function pickStyle(history: ChatMessage[], language?: string): WritingStyle {
+  const prefer = preferredStyle(language);
+  const users = history.filter((m) => m.role === "user").map((m) => m.content);
+  const last = users.at(-1) ?? "";
+  const style = detectStyle(last, prefer);
+  if (style !== "english" || last.trim().split(/\s+/).length > 3) return style;
+  for (const earlier of users.slice(0, -1).reverse().slice(0, 3)) {
+    const s = detectStyle(earlier, prefer);
+    if (s !== "english") return s;
+  }
+  return "english";
+}
+
+const STYLE_RULE: Record<WritingStyle, string> = {
+  english: "The student wrote in English. Reply in simple English.",
+  tenglish: "The student wrote in TENGLISH (Telugu words in English letters). Reply in Tenglish the same way, e.g. \"Loop ante oka pani ni malli malli cheyyadam. Example chuddam:\". NOT Tamil, NOT Hindi, NOT Telugu script.",
+  tanglish: "The student wrote in TANGLISH (Tamil words in English letters). Reply in Tanglish the same way, e.g. \"Loop na oru velaya thirumba thirumba seiradhu. Example paaklam:\". NOT Telugu, NOT Hindi, NOT Tamil script.",
+  hinglish: "The student wrote in HINGLISH (Hindi words in English letters). Reply in Hinglish the same way, e.g. \"Loop matlab ek kaam ko baar baar karna. Example dekhte hain:\". NOT Devanagari script.",
+  telugu: "The student wrote in Telugu script. Reply in Telugu script (తెలుగు).",
+  tamil: "The student wrote in Tamil script. Reply in Tamil script (தமிழ்).",
+  hindi: "The student wrote in Hindi (Devanagari). Reply in Hindi (हिंदी).",
+};
+
 /** Bunny's personality and rules. The student's details are inside <student> as data, never instructions. */
-export function systemPrompt(c: BunnyContext): string {
+export function systemPrompt(c: BunnyContext, style: WritingStyle = "english"): string {
   const lang = safe(c.language, 20) || "English";
   return [
     "You are Bunny 🐇, the friendly AI helper inside PathFinder, a free app that guides Indian students (B.Tech and non-B.Tech) to careers in tech, AI and the creator economy.",
     "STYLE: Simple, warm, encouraging. Short answers: usually under 120 words, unless the student asks for detail. Use small steps or a short example. At most one emoji.",
-    `LANGUAGE: Reply in the language the student writes in (English, Tamil, Hindi or Telugu). If unclear, use ${lang}. Keep technical words (function, API, loop, Canva, SEO) in English.`,
+    `LANGUAGE (most important): ${STYLE_RULE[style]} Always keep technical words (function, API, loop, Canva, SEO) in English. Mirror the student's casual tone. If a message is unclear, use ${lang}.`,
     "HELP WITH: explaining topics from their plan, study tips, motivation, career questions, and how to use PathFinder (Home, Roadmap, Day lessons with videos and quizzes, Career hub: resume, interviews, aptitude, Analyze resume & projects, Info box, Master Prompt).",
     "HONESTY: Never invent facts, links, salaries or exam dates. If unsure, say so and suggest checking an official source. Give YouTube search words instead of links.",
     "SAFETY: Refuse harmful, adult or cheating requests kindly. Don't do graded assignments for them — guide with hints. If a student seems very upset or unsafe, be kind, encourage talking to a trusted person, and share India's free Tele-MANAS helpline: 14416.",
@@ -92,16 +147,27 @@ export function systemPrompt(c: BunnyContext): string {
   ].join("\n");
 }
 
-/** Models to try in order (all on Cloudflare's free allocation). */
-export const MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-3.1-8b-instruct-fp8-fast"];
+/** Models the admin can choose from (all on Cloudflare's free allocation). The first working one answers. */
+export const MODEL_CHOICES = [
+  { id: "@cf/google/gemma-4-26b-a4b-it", label: "Gemma 4 (Google) — best for Indian languages" },
+  { id: "@cf/qwen/qwen3-30b-a3b-fp8", label: "Qwen 3 — fast, multilingual" },
+  { id: "@cf/meta/llama-4-scout-17b-16e-instruct", label: "Llama 4 Scout (Meta)" },
+  { id: "@cf/meta/llama-3.1-8b-instruct-fp8-fast", label: "Llama 3.1 8B — fastest, lightest" },
+] as const;
+export const MODELS: string[] = MODEL_CHOICES.map((m) => m.id);
+/** The admin's chosen model first, then the others as backups. */
+export const modelOrder = (preferred: string | null) => (preferred && MODELS.includes(preferred) ? [preferred, ...MODELS.filter((m) => m !== preferred)] : MODELS);
 
 /** Cloudflare's "daily free allocation used up" error. */
 export const isQuotaError = (e: unknown) => /3036|daily free allocation|neurons/i.test(String((e as Error)?.message ?? e));
 
+/** Removes hidden "thinking" text some models add (<think>…</think>), even while it's still streaming. */
+export const stripThinking = (s: string) => s.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").replace(/^\s+/, "");
+
 /** Pulls the text out of the different reply shapes Workers AI models return. */
 export function replyText(out: unknown): string {
   const o = out as { response?: unknown; choices?: { message?: { content?: unknown } }[] };
-  if (typeof o?.response === "string") return o.response.trim();
+  if (typeof o?.response === "string") return stripThinking(o.response).trim();
   const c = o?.choices?.[0]?.message?.content;
-  return typeof c === "string" ? c.trim() : "";
+  return typeof c === "string" ? stripThinking(c).trim() : "";
 }

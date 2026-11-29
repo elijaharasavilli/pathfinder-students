@@ -1,12 +1,12 @@
 /**
  * Bunny 🐇 — PathFinder's AI helper, running free on Cloudflare Workers AI.
- *   POST /chat   { messages, context }      → { reply, remaining, limit }
- *   GET  /usage                              → { limit, students, messages }   (admins only)
- *   POST /limit  { limit }                   → { limit }                       (admins only)
+ *   POST /chat   { messages, context, stream? } → { reply, remaining, limit }  (or a word-by-word stream)
+ *   GET  /usage                              → { limit, model, models, students, messages }   (admins only)
+ *   POST /limit  { limit?, model? }          → { limit, model }                (admins only)
  *   GET  /health                             → { ok: true }
  * Every request (except /health) needs "Authorization: Bearer <Firebase ID token>".
  */
-import { AuthError, clampLimit, cleanHistory, dayKey, DEFAULT_LIMIT, isQuotaError, MODELS, replyText, systemPrompt, userKey, verifyFirebaseToken, type BunnyContext, type Jwk } from "./core";
+import { AuthError, clampLimit, cleanHistory, dayKey, DEFAULT_LIMIT, isQuotaError, MODELS, MODEL_CHOICES, modelOrder, pickStyle, replyText, systemPrompt, userKey, verifyFirebaseToken, type BunnyContext, type Jwk } from "./core";
 
 interface KV {
   get(key: string): Promise<string | null>;
@@ -39,6 +39,7 @@ function cors(req: Request, env: Env): Record<string, string> {
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
     "Access-Control-Max-Age": "86400",
+    "Access-Control-Expose-Headers": "X-Bunny-Remaining, X-Bunny-Limit",
     Vary: "Origin",
   };
 }
@@ -56,6 +57,10 @@ async function currentLimit(env: Env) {
   const v = await env.BUNNY.get("config:limit");
   return v ? clampLimit(v) : DEFAULT_LIMIT;
 }
+const currentModel = async (env: Env) => (await env.BUNNY.get("config:model")) ?? MODELS[0]!;
+const saveCount = async (env: Env, key: string, n: number) => {
+  try { await env.BUNNY.put(key, String(n), { expirationTtl: 3 * 86400, metadata: { n } }); } catch (e) { console.warn("bunny: count not saved", e); }
+};
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -75,23 +80,39 @@ export default {
       const used = Number((await env.BUNNY.get(key)) ?? 0);
       if (used >= limit) return json({ code: "daily-limit", limit, remaining: 0 }, 429, h);
 
-      let body: { messages?: unknown; context?: BunnyContext };
+      let body: { messages?: unknown; context?: BunnyContext; stream?: boolean };
       try { body = await req.json(); } catch { return json({ code: "bad-request" }, 400, h); }
       const history = cleanHistory(body.messages);
       if (!history.length || history.at(-1)!.role !== "user") return json({ code: "bad-request" }, 400, h);
 
-      const input = { messages: [{ role: "system", content: systemPrompt(body.context ?? {}) }, ...history], max_tokens: 450, temperature: 0.4 };
-      let reply = "";
+      const ctx = body.context ?? {};
+      const style = pickStyle(history, ctx.language);
+      const input = { messages: [{ role: "system", content: systemPrompt(ctx, style) }, ...history], max_tokens: 450, temperature: 0.4 };
+      const remaining = Math.max(0, limit - used - 1);
+      const order = modelOrder(await currentModel(env));
       let lastErr: unknown = null;
-      for (const model of MODELS) {
+
+      // Word-by-word: the reply streams as it's written (first words in ~1 second).
+      if (body.stream) {
+        for (const model of order) {
+          try {
+            const stream = (await env.AI.run(model, { ...input, stream: true })) as ReadableStream;
+            await saveCount(env, key, used + 1);
+            return new Response(stream, { headers: { ...h, "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "X-Bunny-Remaining": String(remaining), "X-Bunny-Limit": String(limit) } });
+          } catch (e) { lastErr = e; if (isQuotaError(e)) return json({ code: "resting" }, 503, h); }
+        }
+        console.warn("bunny: no stream", lastErr);
+        return json({ code: "busy" }, 502, h);
+      }
+
+      let reply = "";
+      for (const model of order) {
         try { reply = replyText(await env.AI.run(model, input)); if (reply) break; }
         catch (e) { lastErr = e; if (isQuotaError(e)) return json({ code: "resting" }, 503, h); }
       }
       if (!reply) { console.warn("bunny: no reply", lastErr); return json({ code: "busy" }, 502, h); }
-
-      // Count only answered messages. If saving the count fails, still answer.
-      try { await env.BUNNY.put(key, String(used + 1), { expirationTtl: 3 * 86400, metadata: { n: used + 1 } }); } catch (e) { console.warn("bunny: count not saved", e); }
-      return json({ reply, remaining: Math.max(0, limit - used - 1), limit }, 200, h);
+      await saveCount(env, key, used + 1); // count only answered messages
+      return json({ reply, remaining, limit }, 200, h);
     }
 
     if (path === "/usage" && req.method === "GET") {
@@ -102,16 +123,16 @@ export default {
         for (const k of page.keys) { students++; messages += Number((k.metadata as { n?: number } | undefined)?.n ?? 0); }
         cursor = page.list_complete ? undefined : page.cursor;
       } while (cursor);
-      return json({ limit: await currentLimit(env), students, messages, day: dayKey() }, 200, h);
+      return json({ limit: await currentLimit(env), model: await currentModel(env), models: MODEL_CHOICES, students, messages, day: dayKey() }, 200, h);
     }
 
     if (path === "/limit" && req.method === "POST") {
       if (!(await isAdmin(env, uid, token))) return json({ code: "forbidden" }, 403, h);
-      let body: { limit?: unknown };
+      let body: { limit?: unknown; model?: unknown };
       try { body = await req.json(); } catch { return json({ code: "bad-request" }, 400, h); }
-      const limit = clampLimit(body.limit);
-      await env.BUNNY.put("config:limit", String(limit));
-      return json({ limit }, 200, h);
+      if (body.limit !== undefined) await env.BUNNY.put("config:limit", String(clampLimit(body.limit)));
+      if (typeof body.model === "string" && MODELS.includes(body.model)) await env.BUNNY.put("config:model", body.model);
+      return json({ limit: await currentLimit(env), model: await currentModel(env) }, 200, h);
     }
 
     return json({ code: "not-found" }, 404, h);
