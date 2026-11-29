@@ -25,6 +25,9 @@ export function isIos() {
   if (typeof navigator === "undefined") return false;
   return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
+export function isAndroid() {
+  return typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
+}
 
 export type InstallState = { canPrompt: boolean; installed: boolean; ios: boolean; ready: boolean };
 const SERVER: InstallState = { canPrompt: false, installed: false, ios: false, ready: false };
@@ -49,7 +52,7 @@ export async function promptInstall(): Promise<boolean> {
   return outcome === "accepted";
 }
 
-/** Home card: at most once a day, never after install. */
-export const shouldShowInstallCard = (s: InstallState, dismissedOn: string | null, today: string) => s.ready && !s.installed && dismissedOn !== today;
+/** Home card: at most once a day, and never in the installed standalone app. */
+export const shouldShowInstallCard = (s: InstallState, dismissedOn: string | null, today: string, standalone = isStandalone()) => s.ready && !standalone && dismissedOn !== today;
 export const installDismissedOn = () => load<string | null>("install-dismissed", null);
 export const dismissInstallCard = () => save("install-dismissed", isoDate(new Date()));

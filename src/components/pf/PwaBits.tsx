@@ -1,11 +1,10 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Download, PlusSquare, Share, Smartphone, WifiOff, X } from "lucide-react";
+import { Download, Monitor, MoreVertical, PlusSquare, Share, Smartphone, WifiOff, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import { BottomSheet } from "./BottomSheet";
 import { Button } from "./Button";
 import { MonoLabel } from "./Bits";
-import { dismissInstallCard, installDismissedOn, promptInstall, shouldShowInstallCard, useInstall } from "@/lib/install";
+import { dismissInstallCard, installDismissedOn, isAndroid, isIos, promptInstall, shouldShowInstallCard, useInstall } from "@/lib/install";
 import { isoDate } from "@/lib/progress";
 import { setupServiceWorker } from "@/lib/pwa";
 import { saveSession } from "@/lib/storage";
@@ -81,15 +80,26 @@ export function PwaLayer() {
   );
 }
 
-/** iPhone guide: Share → Add to Home Screen. */
-export function IosGuide({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const steps = [
-    { icon: Share, t: "Tap the Share button", d: "At the bottom of Safari (or top on iPad)." },
+/** Manual install steps when the browser has no automatic prompt available. */
+export function InstallGuide({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const ios = isIos();
+  const android = isAndroid();
+  const title = ios ? "Install on iPhone" : android ? "Install on Android" : "Install on laptop";
+  const steps = ios ? [
+    { icon: Share, t: "Tap Share in Safari", d: "The Share button is at the bottom of Safari (or top on iPad)." },
     { icon: PlusSquare, t: "Choose “Add to Home Screen”", d: "Scroll down the list if you don't see it." },
     { icon: Smartphone, t: "Tap Add", d: "PathFinder appears on your home screen like an app." },
+  ] : android ? [
+    { icon: MoreVertical, t: "Open Chrome’s ⋮ menu", d: "Find the three dots at the top right of Chrome." },
+    { icon: Download, t: "Tap “Install app” or “Add to Home screen”", d: "The wording depends on your Chrome version." },
+    { icon: Smartphone, t: "Confirm Install or Add", d: "PathFinder appears on your home screen like an app." },
+  ] : [
+    { icon: Monitor, t: "Open PathFinder in Chrome or Edge", d: "Use the published PathFinder website on your laptop." },
+    { icon: Download, t: "Click the install icon in the address bar", d: "It appears at the right end of the address bar when installation is available." },
+    { icon: PlusSquare, t: "Click Install", d: "PathFinder opens in its own app window." },
   ];
   return (
-    <BottomSheet open={open} onClose={onClose} title="Install on iPhone">
+    <BottomSheet open={open} onClose={onClose} title={title}>
       <ol className="mt-2 space-y-3">
         {steps.map((s, i) => (
           <motion.li key={s.t} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.045, duration: dur.medium, ease: ease.enter }}
@@ -99,7 +109,7 @@ export function IosGuide({ open, onClose }: { open: boolean; onClose: () => void
           </motion.li>
         ))}
       </ol>
-      <p className="mt-4 text-[13px]">Open PathFinder in Safari to see the Share button.</p>
+      {ios && <p className="mt-4 text-[13px]">Open PathFinder in Safari to see the Share button.</p>}
     </BottomSheet>
   );
 }
@@ -110,8 +120,7 @@ export function useInstallAction() {
   const [guide, setGuide] = useState(false);
   const run = async () => {
     if (s.canPrompt) { await promptInstall(); return; }
-    if (s.ios) { setGuide(true); return; }
-    toast("Open the published app in Chrome or Edge, then use the browser's Install option.");
+    setGuide(true);
   };
   return { s, run, guide, closeGuide: () => setGuide(false) };
 }
@@ -120,7 +129,7 @@ export function InstallCard() {
   const { s, run, guide, closeGuide } = useInstallAction();
   const [dismissed, setDismissed] = useState<string | null>("pending");
   useEffect(() => setDismissed(installDismissedOn()), []);
-  const show = dismissed !== "pending" && shouldShowInstallCard(s, dismissed, isoDate(new Date())) && (s.canPrompt || s.ios);
+  const show = dismissed !== "pending" && shouldShowInstallCard(s, dismissed, isoDate(new Date()));
   return (
     <>
       <AnimatePresence initial={false}>
@@ -133,12 +142,12 @@ export function InstallCard() {
                 <span className="block text-[13px] text-muted-foreground">Open it from your home screen, even offline.</span>
               </span>
               <button type="button" onClick={() => { dismissInstallCard(); setDismissed(isoDate(new Date())); }} className="grid size-11 place-items-center rounded-full text-muted-foreground" aria-label="Dismiss install card"><X className="size-4" /></button>
-              <Button variant="secondary" onClick={() => void run()} icon={<Download className="size-4" />} className="col-span-3 w-full" magnetic={false}>{s.ios && !s.canPrompt ? "Show me how" : "Install"}</Button>
+              <Button variant="secondary" onClick={() => void run()} icon={<Download className="size-4" />} className="col-span-3 w-full" magnetic={false}>{s.canPrompt ? "Install app" : "Show me how"}</Button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-      <IosGuide open={guide} onClose={closeGuide} />
+      <InstallGuide open={guide} onClose={closeGuide} />
     </>
   );
 }

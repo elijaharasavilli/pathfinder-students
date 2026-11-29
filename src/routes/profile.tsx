@@ -9,7 +9,7 @@ import { Button } from "@/components/pf/Button";
 import { RankBadge, RankedSelect } from "@/components/pf/RankedSelect";
 import { RoleIcon } from "@/components/pf/RoleBits";
 import { TabScreen } from "@/components/pf/TabScreen";
-import { IosGuide, useInstallAction } from "@/components/pf/PwaBits";
+import { InstallGuide, useInstallAction } from "@/components/pf/PwaBits";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
@@ -199,7 +199,7 @@ function ProfilePage() {
 
 function InstallRow() {
   const { s, run, guide, closeGuide } = useInstallAction();
-  const sub = s.installed ? "Installed on this device." : s.canPrompt ? "Add PathFinder to your home screen." : s.ios ? "Add to your iPhone home screen." : "Open the published app in Chrome, Edge or Safari to install.";
+  const sub = s.installed ? "Installed on this device." : s.canPrompt ? "Add PathFinder to your home screen." : s.ios ? "Add to your iPhone home screen." : "See the install steps for this device.";
   return (
     <>
       <button type="button" onClick={() => void run()} disabled={s.installed} className="mt-3 grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-[20px] border border-border bg-surface p-5 text-left edge-highlight">
@@ -207,7 +207,7 @@ function InstallRow() {
         <span className="min-w-0"><span className="block text-[15px] font-semibold">Install app</span><span className="block text-[13px] text-muted-foreground">{sub}</span></span>
         <ChevronRight className="size-4 text-muted-foreground" />
       </button>
-      <IosGuide open={guide} onClose={closeGuide} />
+      <InstallGuide open={guide} onClose={closeGuide} />
     </>
   );
 }
