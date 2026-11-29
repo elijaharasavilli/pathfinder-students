@@ -10,15 +10,23 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CareerRouteImport } from './routes/career'
 import { Route as ChosenRouteImport } from './routes/chosen'
 import { Route as CompareRouteImport } from './routes/compare'
 import { Route as DaysRouteImport } from './routes/days'
+import { Route as FocusRouteImport } from './routes/focus'
 import { Route as GeneratingRouteImport } from './routes/generating'
+import { Route as HomeRouteImport } from './routes/home'
 import { Route as LanguagesRouteImport } from './routes/languages'
 import { Route as ModeRouteImport } from './routes/mode'
+import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ProgressRouteImport } from './routes/progress'
+import { Route as RecapRouteImport } from './routes/recap'
+import { Route as RoadmapRouteImport } from './routes/roadmap'
 import { Route as RolesRouteImport } from './routes/roles'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as VideosRouteImport } from './routes/videos'
+import { Route as DayDayRouteImport } from './routes/day.$day'
 import { Route as OnboardingStepRouteImport } from './routes/onboarding.$step'
 import { Route as QuizQRouteImport } from './routes/quiz.$q'
 import { Route as QuizResultsRouteImport } from './routes/quiz.results'
@@ -26,6 +34,11 @@ import { Route as QuizResultsRouteImport } from './routes/quiz.results'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareerRoute = CareerRouteImport.update({
+  id: '/career',
+  path: '/career',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChosenRoute = ChosenRouteImport.update({
@@ -43,9 +56,19 @@ const DaysRoute = DaysRouteImport.update({
   path: '/days',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FocusRoute = FocusRouteImport.update({
+  id: '/focus',
+  path: '/focus',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GeneratingRoute = GeneratingRouteImport.update({
   id: '/generating',
   path: '/generating',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HomeRoute = HomeRouteImport.update({
+  id: '/home',
+  path: '/home',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LanguagesRoute = LanguagesRouteImport.update({
@@ -58,9 +81,24 @@ const ModeRoute = ModeRouteImport.update({
   path: '/mode',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProgressRoute = ProgressRouteImport.update({
   id: '/progress',
   path: '/progress',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecapRoute = RecapRouteImport.update({
+  id: '/recap',
+  path: '/recap',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoadmapRoute = RoadmapRouteImport.update({
+  id: '/roadmap',
+  path: '/roadmap',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RolesRoute = RolesRouteImport.update({
@@ -71,6 +109,16 @@ const RolesRoute = RolesRouteImport.update({
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VideosRoute = VideosRouteImport.update({
+  id: '/videos',
+  path: '/videos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DayDayRoute = DayDayRouteImport.update({
+  id: '/day/$day',
+  path: '/day/$day',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingStepRoute = OnboardingStepRouteImport.update({
@@ -91,30 +139,46 @@ const QuizResultsRoute = QuizResultsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/career': typeof CareerRoute
   '/chosen': typeof ChosenRoute
   '/compare': typeof CompareRoute
   '/days': typeof DaysRoute
+  '/focus': typeof FocusRoute
   '/generating': typeof GeneratingRoute
+  '/home': typeof HomeRoute
   '/languages': typeof LanguagesRoute
   '/mode': typeof ModeRoute
+  '/profile': typeof ProfileRoute
   '/progress': typeof ProgressRoute
+  '/recap': typeof RecapRoute
+  '/roadmap': typeof RoadmapRoute
   '/roles': typeof RolesRoute
   '/signup': typeof SignupRoute
+  '/videos': typeof VideosRoute
+  '/day/$day': typeof DayDayRoute
   '/onboarding/$step': typeof OnboardingStepRoute
   '/quiz/$q': typeof QuizQRoute
   '/quiz/results': typeof QuizResultsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/career': typeof CareerRoute
   '/chosen': typeof ChosenRoute
   '/compare': typeof CompareRoute
   '/days': typeof DaysRoute
+  '/focus': typeof FocusRoute
   '/generating': typeof GeneratingRoute
+  '/home': typeof HomeRoute
   '/languages': typeof LanguagesRoute
   '/mode': typeof ModeRoute
+  '/profile': typeof ProfileRoute
   '/progress': typeof ProgressRoute
+  '/recap': typeof RecapRoute
+  '/roadmap': typeof RoadmapRoute
   '/roles': typeof RolesRoute
   '/signup': typeof SignupRoute
+  '/videos': typeof VideosRoute
+  '/day/$day': typeof DayDayRoute
   '/onboarding/$step': typeof OnboardingStepRoute
   '/quiz/$q': typeof QuizQRoute
   '/quiz/results': typeof QuizResultsRoute
@@ -122,15 +186,23 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/career': typeof CareerRoute
   '/chosen': typeof ChosenRoute
   '/compare': typeof CompareRoute
   '/days': typeof DaysRoute
+  '/focus': typeof FocusRoute
   '/generating': typeof GeneratingRoute
+  '/home': typeof HomeRoute
   '/languages': typeof LanguagesRoute
   '/mode': typeof ModeRoute
+  '/profile': typeof ProfileRoute
   '/progress': typeof ProgressRoute
+  '/recap': typeof RecapRoute
+  '/roadmap': typeof RoadmapRoute
   '/roles': typeof RolesRoute
   '/signup': typeof SignupRoute
+  '/videos': typeof VideosRoute
+  '/day/$day': typeof DayDayRoute
   '/onboarding/$step': typeof OnboardingStepRoute
   '/quiz/$q': typeof QuizQRoute
   '/quiz/results': typeof QuizResultsRoute
@@ -139,45 +211,69 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/career'
     | '/chosen'
     | '/compare'
     | '/days'
+    | '/focus'
     | '/generating'
+    | '/home'
     | '/languages'
     | '/mode'
+    | '/profile'
     | '/progress'
+    | '/recap'
+    | '/roadmap'
     | '/roles'
     | '/signup'
+    | '/videos'
+    | '/day/$day'
     | '/onboarding/$step'
     | '/quiz/$q'
     | '/quiz/results'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/career'
     | '/chosen'
     | '/compare'
     | '/days'
+    | '/focus'
     | '/generating'
+    | '/home'
     | '/languages'
     | '/mode'
+    | '/profile'
     | '/progress'
+    | '/recap'
+    | '/roadmap'
     | '/roles'
     | '/signup'
+    | '/videos'
+    | '/day/$day'
     | '/onboarding/$step'
     | '/quiz/$q'
     | '/quiz/results'
   id:
     | '__root__'
     | '/'
+    | '/career'
     | '/chosen'
     | '/compare'
     | '/days'
+    | '/focus'
     | '/generating'
+    | '/home'
     | '/languages'
     | '/mode'
+    | '/profile'
     | '/progress'
+    | '/recap'
+    | '/roadmap'
     | '/roles'
     | '/signup'
+    | '/videos'
+    | '/day/$day'
     | '/onboarding/$step'
     | '/quiz/$q'
     | '/quiz/results'
@@ -185,15 +281,23 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CareerRoute: typeof CareerRoute
   ChosenRoute: typeof ChosenRoute
   CompareRoute: typeof CompareRoute
   DaysRoute: typeof DaysRoute
+  FocusRoute: typeof FocusRoute
   GeneratingRoute: typeof GeneratingRoute
+  HomeRoute: typeof HomeRoute
   LanguagesRoute: typeof LanguagesRoute
   ModeRoute: typeof ModeRoute
+  ProfileRoute: typeof ProfileRoute
   ProgressRoute: typeof ProgressRoute
+  RecapRoute: typeof RecapRoute
+  RoadmapRoute: typeof RoadmapRoute
   RolesRoute: typeof RolesRoute
   SignupRoute: typeof SignupRoute
+  VideosRoute: typeof VideosRoute
+  DayDayRoute: typeof DayDayRoute
   OnboardingStepRoute: typeof OnboardingStepRoute
   QuizQRoute: typeof QuizQRoute
   QuizResultsRoute: typeof QuizResultsRoute
@@ -206,6 +310,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/career': {
+      id: '/career'
+      path: '/career'
+      fullPath: '/career'
+      preLoaderRoute: typeof CareerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/chosen': {
@@ -229,11 +340,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DaysRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/focus': {
+      id: '/focus'
+      path: '/focus'
+      fullPath: '/focus'
+      preLoaderRoute: typeof FocusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/generating': {
       id: '/generating'
       path: '/generating'
       fullPath: '/generating'
       preLoaderRoute: typeof GeneratingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/home': {
+      id: '/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof HomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/languages': {
@@ -250,11 +375,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ModeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/progress': {
       id: '/progress'
       path: '/progress'
       fullPath: '/progress'
       preLoaderRoute: typeof ProgressRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recap': {
+      id: '/recap'
+      path: '/recap'
+      fullPath: '/recap'
+      preLoaderRoute: typeof RecapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/roadmap': {
+      id: '/roadmap'
+      path: '/roadmap'
+      fullPath: '/roadmap'
+      preLoaderRoute: typeof RoadmapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/roles': {
@@ -269,6 +415,20 @@ declare module '@tanstack/react-router' {
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/videos': {
+      id: '/videos'
+      path: '/videos'
+      fullPath: '/videos'
+      preLoaderRoute: typeof VideosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/day/$day': {
+      id: '/day/$day'
+      path: '/day/$day'
+      fullPath: '/day/$day'
+      preLoaderRoute: typeof DayDayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding/$step': {
@@ -297,15 +457,23 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CareerRoute: CareerRoute,
   ChosenRoute: ChosenRoute,
   CompareRoute: CompareRoute,
   DaysRoute: DaysRoute,
+  FocusRoute: FocusRoute,
   GeneratingRoute: GeneratingRoute,
+  HomeRoute: HomeRoute,
   LanguagesRoute: LanguagesRoute,
   ModeRoute: ModeRoute,
+  ProfileRoute: ProfileRoute,
   ProgressRoute: ProgressRoute,
+  RecapRoute: RecapRoute,
+  RoadmapRoute: RoadmapRoute,
   RolesRoute: RolesRoute,
   SignupRoute: SignupRoute,
+  VideosRoute: VideosRoute,
+  DayDayRoute: DayDayRoute,
   OnboardingStepRoute: OnboardingStepRoute,
   QuizQRoute: QuizQRoute,
   QuizResultsRoute: QuizResultsRoute,

@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { ArrowRight, Search, SlidersHorizontal } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AppFrame } from "@/components/pf/AppFrame";
 import { MonoLabel } from "@/components/pf/Bits";
 import { Button } from "@/components/pf/Button";
@@ -81,25 +81,13 @@ function RolesPage() {
             className="min-w-0 flex-1 bg-transparent text-[15px] outline-hidden placeholder:text-muted-foreground" />
         </label>
 
-        <div className="-mx-6 mt-4 overflow-x-auto px-6 [scrollbar-width:none]">
-          <LayoutGroup id="cats">
-            <div className="flex w-max gap-1.5" role="tablist" aria-label="Category">
-              {["All", ...ROLE_CATEGORIES].map((c) => (
-                <button key={c} type="button" role="tab" aria-selected={cat === c} onClick={() => setSearch({ cat: c })}
-                  className={cn("relative min-h-[40px] rounded-full px-4 text-[13px] font-semibold transition-colors", cat === c ? "text-cta-foreground" : "text-muted-foreground hover:text-foreground")}>
-                  {cat === c && <motion.span layoutId="cat-indicator" className="absolute inset-0 rounded-full bg-ember-gradient" transition={spring.smooth} />}
-                  <span className="relative">{c}</span>
-                </button>
-              ))}
-            </div>
-          </LayoutGroup>
-        </div>
+        <CategoryChips value={cat} onChange={(c) => setSearch({ cat: c })} />
 
-        <div className="mt-4 flex items-center justify-between gap-3">
+        <div className="mt-4 flex flex-col items-start gap-3">
           <button type="button" role="switch" aria-checked={!!search.match} onClick={() => setSearch({ match: !search.match })}
-            className="inline-flex min-h-[44px] items-center gap-2.5 rounded-full border border-border px-4 text-[13px] font-semibold">
-            <SlidersHorizontal className="size-4" /> Matches for you
-            <span className={cn("relative h-5 w-9 rounded-full transition-colors", search.match ? "bg-success" : "bg-foreground/15")}>
+            className="inline-flex min-h-[44px] items-center gap-2.5 whitespace-nowrap rounded-full border border-border px-4 text-[13px] font-semibold">
+            <SlidersHorizontal className="size-4" /> My matches
+            <span className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", search.match ? "bg-success" : "bg-foreground/15")}>
               <motion.span layout transition={spring.snappy} className={cn("absolute top-0.5 size-4 rounded-full bg-foreground", search.match ? "right-0.5" : "left-0.5")} />
             </span>
           </button>
@@ -171,5 +159,31 @@ function RolesPage() {
         onSetRank={(rank) => { if (detail) setRoleIds(placeAt(roleIds, detail, rank, 2)); setDetail(null); }}
       />
     </AppFrame>
+  );
+}
+
+function CategoryChips({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scroller.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    el?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }, [value]);
+  return (
+    <div className="relative -mx-6 mt-4">
+      <div ref={scroller} className="snap-x snap-mandatory overflow-x-auto scroll-px-6 px-6 pr-14 [scrollbar-width:none]">
+        <LayoutGroup id="cats">
+          <div className="flex w-max gap-1.5" role="tablist" aria-label="Category">
+            {["All", ...ROLE_CATEGORIES].map((c) => (
+              <button key={c} type="button" role="tab" aria-selected={value === c} onClick={() => onChange(c)}
+                className={cn("relative min-h-[40px] snap-start whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition-colors", value === c ? "text-cta-foreground" : "text-muted-foreground hover:text-foreground")}>
+                {value === c && <motion.span layoutId="cat-indicator" className="absolute inset-0 rounded-full bg-ember-gradient" transition={spring.smooth} />}
+                <span className="relative">{c}</span>
+              </button>
+            ))}
+          </div>
+        </LayoutGroup>
+      </div>
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-14 bg-linear-to-l from-background to-transparent" aria-hidden />
+    </div>
   );
 }

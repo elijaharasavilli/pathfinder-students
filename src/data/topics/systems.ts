@@ -1,0 +1,165 @@
+import type { RawSkillTopics } from "./types";
+
+export const SYSTEMS: RawSkillTopics = {
+  linux: [
+    ["linux-files", "Files, folders and navigation", 40, "Most servers run Linux; moving around the terminal is the first skill for cloud, DevOps and backend work.", "In a terminal create a projects folder, make 3 files inside, move one, copy one and list everything with ls -la.", [
+      ["Which command shows the current folder?", ["pwd", "cd", "ls", "where"], 0],
+      ["Which lists files including hidden ones?", ["ls -a", "ls -h", "dir /h", "list"], 0],
+      ["Which creates a folder?", ["mkdir", "touch", "mkfile", "newdir"], 0],
+      ["Which moves or renames a file?", ["mv", "cp", "rm", "rn"], 0],
+      ["What does ~ refer to?", ["Your home folder", "Root folder", "Last command", "Temp folder"], 0],
+    ]],
+    ["linux-perms", "Permissions and users", 45, "Wrong permissions cause security holes and 'permission denied' errors you will fix often.", "Create a script file, make it executable with chmod, and explain what rwxr-x--- means.", [
+      ["chmod 755 gives the owner…", ["Read, write, execute", "Read only", "Nothing", "Write only"], 0],
+      ["Which command runs a command as admin?", ["sudo", "admin", "root", "su -c only"], 0],
+      ["In rwxr-x---, the group can…", ["Read and execute", "Write", "Nothing", "Everything"], 0],
+      ["Which changes a file's owner?", ["chown", "chmod", "chgrp only", "own"], 0],
+      ["The 'x' permission on a file allows…", ["Running it", "Deleting it", "Hiding it", "Copying it"], 0],
+    ]],
+    ["linux-process", "Processes, packages and text tools", 45, "Checking running processes and searching logs are daily tasks on any server.", "Use ps, top, grep and a pipe to find a running process, and install a package with apt.", [
+      ["Which shows running processes live?", ["top", "ls", "cat", "pwd"], 0],
+      ["Which searches text in files?", ["grep", "find -text", "search", "look"], 0],
+      ["What does | (pipe) do?", ["Sends output of one command to another", "Ends a command", "Runs in background", "Comments a line"], 0],
+      ["Which stops a process by id?", ["kill", "stop", "end", "exit"], 0],
+      ["On Ubuntu, packages are installed with…", ["apt install", "yum get", "brew add", "pkg new"], 0],
+    ]],
+  ],
+  shell: [
+    ["sh-basics", "Your first Bash script", 40, "Shell scripts automate boring tasks like backups and deployments.", "Write a script with a shebang that prints the date and the number of files in the current folder.", [
+      ["The first line #!/bin/bash is called…", ["A shebang", "A comment block", "A header file", "A loop"], 0],
+      ["How do you read a variable named NAME?", ["$NAME", "%NAME%", "@NAME", "NAME()"], 0],
+      ["Which prints text in Bash?", ["echo", "print", "say", "out"], 0],
+      ["How do you assign a variable?", ["NAME=\"Asha\"", "NAME = \"Asha\"", "set NAME Asha", "let NAME: Asha"], 0],
+      ["What holds the first script argument?", ["$1", "$0", "$#", "$@"], 0],
+    ]],
+    ["sh-control", "Conditions and loops", 45, "Conditions and loops turn one-off commands into reusable tools.", "Write a script that loops over all .log files and prints the ones larger than 1 MB.", [
+      ["Which ends an if block in Bash?", ["fi", "end", "endif", "done"], 0],
+      ["Which ends a for loop?", ["done", "fi", "end", "esac"], 0],
+      ["Which test checks if a file exists?", ["[ -f file ]", "[ -x file ]", "[ file ]", "exists file"], 0],
+      ["$? holds…", ["The last command's exit status", "Process id", "Argument count", "Script name"], 0],
+      ["Exit status 0 usually means…", ["Success", "Error", "Unknown", "Warning"], 0],
+    ]],
+    ["sh-automate", "Cron jobs and real automation", 45, "Scheduling scripts with cron is how servers run backups and reports automatically.", "Write a backup script that zips a folder with today's date in the name and schedule it daily with cron.", [
+      ["Which edits your cron jobs?", ["crontab -e", "cron --edit", "schedule", "at -e"], 0],
+      ["Cron '0 2 * * *' runs…", ["Every day at 2:00", "Every 2 minutes", "Every 2 days", "At 0:02"], 0],
+      ["Which captures a command's output in a variable?", ["$(command)", "{command}", "[command]", "@command"], 0],
+      ["Which runs a command in the background?", ["command &", "command |", "command ;", "bg command only"], 0],
+      ["Which redirects output to a file (overwrite)?", [">", ">>", "<", "|"], 0],
+    ]],
+  ],
+  os: [
+    ["os-process", "Processes and threads", 45, "Processes and threads explain why apps freeze, crash or run fast; a core CS interview topic.", "Open Task Manager or top, find 3 processes, and note their memory and number of threads.", [
+      ["A process is…", ["A program in execution", "A file on disk", "A CPU core", "A thread pool"], 0],
+      ["Threads of one process share…", ["Memory space", "Nothing", "Process ids", "Separate heaps always"], 0],
+      ["A context switch is…", ["Saving/restoring CPU state between tasks", "Changing a file", "Rebooting", "Changing users"], 0],
+      ["Which state waits for I/O?", ["Blocked/waiting", "Running", "New", "Terminated"], 0],
+      ["The OS part that decides which process runs is…", ["The scheduler", "The compiler", "The shell", "The BIOS"], 0],
+    ]],
+    ["os-scheduling", "CPU scheduling and deadlocks", 50, "Scheduling and deadlocks are asked in almost every placement OS round.", "Solve FCFS and Round Robin (quantum 2) for 4 processes and compute average waiting time.", [
+      ["FCFS means…", ["First come, first served", "Fastest CPU first served", "Fair core first served", "Full cycle scheduling"], 0],
+      ["Round Robin gives each process…", ["A fixed time slice", "Unlimited time", "Priority only", "One run ever"], 0],
+      ["A deadlock needs mutual exclusion, hold and wait, no preemption and…", ["Circular wait", "Paging", "Caching", "Interrupts"], 0],
+      ["Starvation means…", ["A process waits indefinitely", "Memory is full", "CPU is idle", "Disk is slow"], 0],
+      ["SJF scheduling picks…", ["The shortest job next", "The oldest job", "A random job", "The largest job"], 0],
+    ]],
+    ["os-memory", "Memory, paging and virtual memory", 50, "Memory management explains crashes, slowness and why your laptop swaps.", "Explain with a diagram how a virtual address maps to a physical frame through a page table.", [
+      ["Paging splits memory into…", ["Fixed-size pages and frames", "Variable segments only", "Files", "Threads"], 0],
+      ["A page fault happens when…", ["A page isn't in RAM", "The CPU overheats", "A file is deleted", "A thread ends"], 0],
+      ["Virtual memory lets programs…", ["Use more memory than physical RAM", "Run without a CPU", "Skip the OS", "Avoid disks"], 0],
+      ["Thrashing is…", ["Too much paging, little real work", "Fast caching", "Disk formatting", "A virus"], 0],
+      ["LRU replaces the page…", ["Least recently used", "Most recently used", "Largest", "First loaded always"], 0],
+    ]],
+  ],
+  networking: [
+    ["net-models", "OSI and TCP/IP models", 45, "Network models give you a map for debugging anything from Wi-Fi to APIs.", "Write down the 7 OSI layers with one protocol or device for each.", [
+      ["How many layers does the OSI model have?", ["7", "4", "5", "9"], 0],
+      ["HTTP works at which OSI layer?", ["Application", "Network", "Transport", "Physical"], 0],
+      ["IP addressing works at…", ["Network layer", "Data link layer", "Session layer", "Application layer"], 0],
+      ["A switch mainly works at…", ["Data link layer", "Application layer", "Transport layer", "Session layer"], 0],
+      ["TCP/IP's transport protocols are…", ["TCP and UDP", "HTTP and FTP", "IP and ARP", "DNS and DHCP"], 0],
+    ]],
+    ["net-ip", "IP addresses, subnets and DNS", 50, "IP and DNS issues cause most 'the internet is down' tickets.", "Find your device's IP, gateway and DNS server, then use nslookup on google.com.", [
+      ["How many bits is an IPv4 address?", ["32", "64", "128", "16"], 0],
+      ["DNS converts…", ["Domain names to IP addresses", "IPs to MAC", "Files to packets", "HTTP to HTTPS"], 0],
+      ["/24 in 192.168.1.0/24 means…", ["24 bits are the network part", "24 hosts", "Port 24", "24 subnets"], 0],
+      ["Which assigns IPs automatically?", ["DHCP", "DNS", "FTP", "SMTP"], 0],
+      ["192.168.x.x addresses are…", ["Private", "Public only", "Multicast", "Invalid"], 0],
+    ]],
+    ["net-protocols", "TCP, UDP, ports and HTTPS", 45, "Knowing ports and protocols lets you open the right firewall rules and debug connections.", "Use ping and traceroute to a website and explain each hop; list 5 common ports.", [
+      ["Which is connection-oriented and reliable?", ["TCP", "UDP", "ICMP", "ARP"], 0],
+      ["HTTPS uses port…", ["443", "80", "22", "21"], 0],
+      ["SSH uses port…", ["22", "23", "443", "25"], 0],
+      ["ping uses which protocol?", ["ICMP", "TCP", "UDP", "HTTP"], 0],
+      ["Video calls often use UDP because…", ["Low latency matters more than resending", "It is encrypted", "It is reliable", "It needs no IP"], 0],
+    ]],
+  ],
+  cloud: [
+    ["cloud-models", "Cloud basics: IaaS, PaaS, SaaS", 40, "Most companies run on the cloud; knowing service models helps you pick the right tool.", "Classify 6 services you know (Gmail, EC2, Heroku, Drive, Azure VM, Vercel) as IaaS, PaaS or SaaS.", [
+      ["A virtual machine you manage is…", ["IaaS", "SaaS", "PaaS", "On-prem"], 0],
+      ["Gmail is an example of…", ["SaaS", "IaaS", "PaaS", "FaaS"], 0],
+      ["A platform where you just deploy code is…", ["PaaS", "IaaS", "SaaS", "DaaS"], 0],
+      ["Cloud pricing is usually…", ["Pay as you go", "Fixed lifetime", "Free always", "Per employee"], 0],
+      ["A region is…", ["A geographic area with data centres", "A user group", "A database", "A VPN"], 0],
+    ]],
+    ["cloud-core", "Compute, storage and networking on AWS", 50, "EC2, S3 and VPC are the building blocks of nearly every cloud architecture.", "On a free tier account, launch a small VM, upload a file to object storage and note the security group rules.", [
+      ["AWS's virtual server service is…", ["EC2", "S3", "RDS", "IAM"], 0],
+      ["S3 stores…", ["Objects/files", "Virtual machines", "Users", "DNS records"], 0],
+      ["A VPC is…", ["A private network in the cloud", "A database", "A load balancer", "A container"], 0],
+      ["Security groups act as…", ["Virtual firewalls", "User roles", "Backups", "Monitors"], 0],
+      ["Spreading across availability zones improves…", ["Availability", "Cost always", "Code quality", "Latency to Mars"], 0],
+    ]],
+    ["cloud-iam", "IAM, security and cost", 45, "Most cloud breaches and surprise bills come from bad IAM and no budgets.", "Create an IAM user with read-only access to one bucket and set a billing alert.", [
+      ["IAM controls…", ["Who can do what", "Server size", "Network speed", "Disk type"], 0],
+      ["Least privilege means…", ["Grant only needed permissions", "Give admin to all", "No passwords", "Share keys"], 0],
+      ["Root account should be…", ["Locked down with MFA", "Used daily", "Shared with team", "Deleted"], 0],
+      ["To avoid surprise bills, set…", ["Budgets and alerts", "More regions", "Larger VMs", "Public buckets"], 0],
+      ["Access keys should never be…", ["Committed to Git", "Rotated", "Stored in a secret manager", "Scoped"], 0],
+    ]],
+  ],
+  docker: [
+    ["docker-intro", "Containers vs virtual machines", 40, "Containers make apps run the same on every machine, which is why every DevOps team uses them.", "Install Docker, run hello-world and nginx, and open nginx in your browser on a mapped port.", [
+      ["Containers share the host's…", ["Kernel", "Hard disk only", "BIOS", "Nothing"], 0],
+      ["Compared to VMs, containers are…", ["Lighter and faster to start", "Heavier", "Always slower", "Hardware"], 0],
+      ["An image is…", ["A read-only template for containers", "A running app", "A VM disk", "A log"], 0],
+      ["Which runs a container?", ["docker run", "docker go", "docker make", "docker exec only"], 0],
+      ["-p 8080:80 maps…", ["Host 8080 to container 80", "Container 8080 to host 80", "Two containers", "Nothing"], 0],
+    ]],
+    ["docker-file", "Writing a Dockerfile", 50, "A Dockerfile is the recipe for your app's container; you'll write them for every service.", "Write a Dockerfile for a small Node or Python app, build it and run it.", [
+      ["Which instruction sets the base image?", ["FROM", "BASE", "IMAGE", "START"], 0],
+      ["Which copies files into the image?", ["COPY", "MOVE", "PUT", "ADDFILE"], 0],
+      ["Which runs a command while building?", ["RUN", "CMD", "EXEC", "DO"], 0],
+      ["CMD sets…", ["The default command when the container starts", "Build-time steps", "Environment", "Ports"], 0],
+      ["Which builds an image?", ["docker build -t name .", "docker make", "docker compile", "docker new"], 0],
+    ]],
+    ["docker-compose", "Volumes, networks and Compose", 50, "Real apps need a database and persistent data; Compose runs them together with one command.", "Write a docker-compose.yml with your app and a Postgres database using a named volume.", [
+      ["Volumes are used to…", ["Persist data outside the container", "Speed up CPU", "Open ports", "Store images"], 0],
+      ["Which starts all Compose services?", ["docker compose up", "docker start all", "compose run", "docker up"], 0],
+      ["Services in one Compose file can reach each other by…", ["Service name", "Random IP only", "MAC address", "They can't"], 0],
+      ["Docker Hub is…", ["A registry for images", "A CI tool", "A cloud VM", "An IDE"], 0],
+      ["Data inside a container without a volume is…", ["Lost when the container is removed", "Always kept", "Backed up", "Encrypted"], 0],
+    ]],
+  ],
+  security: [
+    ["sec-cia", "CIA triad and common threats", 40, "Security thinking protects users and companies; every tech role is expected to know the basics.", "List 5 threats you've heard of (phishing, malware, etc.) and map each to confidentiality, integrity or availability.", [
+      ["CIA stands for…", ["Confidentiality, Integrity, Availability", "Control, Identity, Access", "Code, Input, Audit", "Cyber, Internet, App"], 0],
+      ["A DDoS attack mainly hurts…", ["Availability", "Confidentiality", "Integrity", "Authentication"], 0],
+      ["Phishing tricks users into…", ["Giving away credentials", "Updating apps", "Buying hardware", "Fixing bugs"], 0],
+      ["Ransomware…", ["Encrypts data and demands payment", "Speeds up PCs", "Is an antivirus", "Is a firewall"], 0],
+      ["Tampering with data breaks…", ["Integrity", "Availability", "Usability", "Speed"], 0],
+    ]],
+    ["sec-auth", "Passwords, hashing and MFA", 45, "Storing and checking passwords safely is a basic duty of any app you build.", "Turn on MFA for your email and GitHub, and explain why bcrypt is better than plain SHA-256 for passwords.", [
+      ["Passwords should be stored…", ["Hashed with a salt", "In plain text", "Encrypted with a shared key", "In cookies"], 0],
+      ["MFA adds…", ["A second factor like an OTP", "A longer password only", "A VPN", "A captcha"], 0],
+      ["A salt prevents…", ["Rainbow table attacks", "Typos", "DDoS", "Phishing"], 0],
+      ["Hashing is…", ["One-way", "Reversible", "Compression", "Encoding"], 0],
+      ["Which is a slow password hash?", ["bcrypt", "MD5", "CRC32", "Base64"], 0],
+    ]],
+    ["sec-web", "Web security: OWASP Top 10", 50, "SQL injection and XSS still cause major breaches; avoiding them is part of writing good code.", "On a practice app like DVWA or PortSwigger labs, try one SQL injection and one XSS lab and note the fix.", [
+      ["SQL injection is prevented with…", ["Parameterised queries", "Longer passwords", "CSS", "Bigger servers"], 0],
+      ["XSS injects…", ["Scripts into web pages", "SQL into databases", "Packets into networks", "Files into disks"], 0],
+      ["HTTPS protects data…", ["In transit", "At rest only", "In RAM only", "In the browser cache only"], 0],
+      ["OWASP Top 10 lists…", ["Common web app risks", "Top programming languages", "Best laptops", "Cloud providers"], 0],
+      ["Escaping user output helps prevent…", ["XSS", "DDoS", "Brute force", "Overheating"], 0],
+    ]],
+  ],
+};

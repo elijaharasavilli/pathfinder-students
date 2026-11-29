@@ -1,0 +1,173 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { motion } from "framer-motion";
+import { ArrowLeftRight, ChevronRight, Sparkles, Trash2, Volume2 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { MonoLabel, ThemeToggle } from "@/components/pf/Bits";
+import { Button } from "@/components/pf/Button";
+import { RankBadge, RankedSelect } from "@/components/pf/RankedSelect";
+import { RoleIcon } from "@/components/pf/RoleBits";
+import { TabScreen } from "@/components/pf/TabScreen";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useApp } from "@/context/app-store";
+import { VIDEO_LANGUAGES } from "@/data/languages";
+import { PROGRAMMING_LANGUAGES } from "@/data/programmingLanguages";
+import { roleById } from "@/data/roles";
+import { spring, vibrate } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/profile")({
+  head: () => ({
+    meta: [
+      { title: "Profile — PathFinder" },
+      { name: "description", content: "Your roles, languages, plan length and settings." },
+      { property: "og:title", content: "Profile — PathFinder" },
+      { property: "og:description", content: "Your roles, languages, plan length and settings." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: ProfilePage,
+});
+
+const DAY_CHIPS = [30, 60, 90, 120];
+const HOUR_CHIPS = ["1", "2", "3", "4+"];
+
+function Section({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={cn("mt-6 rounded-[20px] border border-border bg-surface p-5 edge-highlight", className)}>
+      <MonoLabel>{label}</MonoLabel>
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+function ProfilePage() {
+  const { profile, displayRoleIds, swapRoles, preferences, setPref, answers, setAnswer, plan, sounds, setSounds, resetProgress, learn } = useApp();
+  const initials = (profile.name.trim() || "Path Finder").split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("");
+  const roles = displayRoleIds.slice(0, 2).map((id) => roleById(id)).filter((r) => !!r);
+  const [pending, setPending] = useState<null | { days?: number; hours?: string }>(null);
+  const [resetOpen, setResetOpen] = useState(false);
+
+  const applyPending = () => {
+    if (!pending) return;
+    if (pending.days !== undefined) setPref("days", pending.days);
+    if (pending.hours !== undefined) setAnswer("hours", pending.hours);
+    setPending(null);
+    toast("Plan re-generated", { description: "Your progress is kept per skill." });
+  };
+
+  return (
+    <TabScreen>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4">
+        <motion.span initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={spring.bouncy}
+          className="grid size-16 place-items-center rounded-full bg-ember-gradient font-display text-[22px] font-semibold text-cta-foreground shadow-ember">{initials}</motion.span>
+        <div className="min-w-0">
+          <p className="font-display text-[26px] font-semibold leading-tight tracking-[-0.02em]">{profile.name || "Your profile"}</p>
+          <MonoLabel>{profile.email || "Not signed in yet"}</MonoLabel>
+        </div>
+        <ThemeToggle />
+      </div>
+
+      <Section label="— Your roles">
+        <ul className="flex flex-col gap-3">
+          {roles.map((r, i) => (
+            <motion.li layout transition={spring.bouncy} key={r.id} className="grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-3">
+              <RankBadge rank={i + 1} />
+              <RoleIcon role={r} size={36} />
+              <span className="min-w-0">
+                <span className="block text-[15px] font-semibold leading-tight">{r.name}</span>
+                <MonoLabel className="mt-1 block">{i === 0 ? "Main branch" : preferences.roleMode === "focus" ? "Saved for later" : "Side branch"}</MonoLabel>
+              </span>
+            </motion.li>
+          ))}
+        </ul>
+        {roles.length > 1 && (
+          <Button variant="secondary" className="mt-4 w-full" icon={<ArrowLeftRight className="size-4" />}
+            onClick={() => { swapRoles(); vibrate([8, 30, 8]); toast("Switched. Your progress is safe."); }}>Switch focus</Button>
+        )}
+        <Link to="/roles" className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center text-[14px] font-semibold text-muted-foreground">Change roles</Link>
+      </Section>
+
+      <Section label="— Video languages">
+        <RankedSelect
+          items={VIDEO_LANGUAGES.map((l) => ({ id: l.id, label: l.label, leading: <span className={`grid size-10 place-items-center rounded-[12px] font-display text-lg font-semibold ${l.tone}`}>{l.glyph}</span> }))}
+          value={preferences.videoLanguages} onChange={(v) => setPref("videoLanguages", v)} maxSelections={4} minSelections={1}
+          helper="1st for main videos, 2nd for backup." ariaLabel="Video languages" noun="languages"
+          rankNote={(r) => (r === 1 ? <MonoLabel className="text-ember">Main videos</MonoLabel> : r === 2 ? <MonoLabel className="text-xp">Backup videos</MonoLabel> : null)}
+        />
+      </Section>
+
+      <Section label="— Learning languages">
+        <RankedSelect
+          items={PROGRAMMING_LANGUAGES.map((l) => ({ id: l.id, label: l.label, leading: <span className="grid size-10 place-items-center rounded-[12px] bg-foreground/5 font-mono text-[12px] font-bold">{l.short}</span> }))}
+          value={preferences.learnLanguages} onChange={(v) => setPref("learnLanguages", v)} maxSelections={2} ariaLabel="Learning languages" noun="languages" columns={2}
+        />
+      </Section>
+
+      <Section label={`— Plan · ${plan.length} days`}>
+        <p className="text-[13px] text-muted-foreground">Plan length</p>
+        <div className="mt-2 grid grid-cols-4 gap-2">
+          {DAY_CHIPS.map((d) => (
+            <button key={d} type="button" aria-pressed={preferences.days === d} onClick={() => preferences.days !== d && setPending({ days: d })}
+              className={cn("min-h-[48px] rounded-full border font-mono text-[14px] font-semibold", preferences.days === d ? "border-ember bg-ember/10 text-foreground" : "border-border text-muted-foreground")}>{d}</button>
+          ))}
+        </div>
+        <p className="mt-4 text-[13px] text-muted-foreground">Hours per day</p>
+        <div className="mt-2 grid grid-cols-4 gap-2">
+          {HOUR_CHIPS.map((h) => (
+            <button key={h} type="button" aria-pressed={(answers.hours ?? "2") === h} onClick={() => (answers.hours ?? "2") !== h && setPending({ hours: h })}
+              className={cn("min-h-[48px] rounded-full border font-mono text-[14px] font-semibold", (answers.hours ?? "2") === h ? "border-ember bg-ember/10 text-foreground" : "border-border text-muted-foreground")}>{h}h</button>
+          ))}
+        </div>
+      </Section>
+
+      <Section label="— Settings">
+        <button type="button" role="switch" aria-checked={sounds} onClick={() => setSounds(!sounds)} className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-left">
+          <Volume2 className="size-[18px] text-muted-foreground" />
+          <span className="text-[15px] font-semibold">Soft UI sounds</span>
+          <span className={cn("relative h-6 w-11 rounded-full transition-colors", sounds ? "bg-success" : "bg-foreground/15")}>
+            <motion.span layout transition={spring.snappy} className={cn("absolute top-0.5 size-5 rounded-full bg-foreground", sounds ? "right-0.5" : "left-0.5")} />
+          </span>
+        </button>
+        <Link to="/recap" search={{}} className="grid min-h-[52px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t border-border">
+          <Sparkles className="size-[18px] text-xp" /><span className="text-[15px] font-semibold">Weekly recap</span><ChevronRight className="size-4 text-muted-foreground" />
+        </Link>
+        <button type="button" onClick={() => setResetOpen(true)} className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-t border-border text-left text-ember">
+          <Trash2 className="size-[18px]" /><span className="text-[15px] font-semibold">Reset progress</span>
+        </button>
+      </Section>
+      <p className="mt-4 text-center"><MonoLabel>{learn.xp} XP · {learn.doneCount} days done</MonoLabel></p>
+
+      <AlertDialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>
+        <AlertDialogContent className="rounded-[24px] border-border bg-raised">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display text-2xl">Re-generate your plan?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pending?.days !== undefined ? `Your plan will be spread over ${pending.days} days.` : `Your plan will be packed for ${pending?.hours} hours a day.`} Finished days and XP stay.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+            <AlertDialogAction className="rounded-full bg-cta text-cta-foreground hover:bg-cta/90" onClick={applyPending}>Re-generate</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={resetOpen} onOpenChange={setResetOpen}>
+        <AlertDialogContent className="rounded-[24px] border-border bg-raised">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display text-2xl">Reset all progress?</AlertDialogTitle>
+            <AlertDialogDescription>Days, XP, streak, notes and quiz scores go back to zero. Your roles and languages stay. This can't be undone.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-full">Keep my progress</AlertDialogCancel>
+            <AlertDialogAction className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { resetProgress(); toast("Progress reset. Day 1 starts now."); }}>Reset</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </TabScreen>
+  );
+}

@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { ArrowLeftRight, Check, Snowflake } from "lucide-react";
 import { toast } from "sonner";
 import { RoleIcon } from "@/components/pf/RoleBits";
+import { RankBadge } from "@/components/pf/RankedSelect";
 import { roleById } from "@/data/roles";
 import { skillOverlap } from "@/lib/plan";
 import { useEffect, useRef, useState } from "react";
@@ -16,7 +17,7 @@ import { StatNumber } from "@/components/pf/StatNumber";
 import { useApp } from "@/context/app-store";
 import { useLenis } from "@/hooks/use-lenis";
 import { dur, ease, listContainer, listItem, spring, vibrate } from "@/lib/motion";
-import { levelForXp } from "@/lib/progress";
+import { dayTasks, levelForXp } from "@/lib/progress";
 
 export const Route = createFileRoute("/progress")({
   validateSearch: (s: Record<string, unknown>): { welcome?: boolean } => (s["welcome"] === true || s["welcome"] === "true" ? { welcome: true } : {}),
@@ -36,7 +37,7 @@ export const Route = createFileRoute("/progress")({
 function ProgressPage() {
   useLenis();
   const { welcome } = Route.useSearch();
-  const { progress, addXp, displayRoleIds, swapRoles, preferences } = useApp();
+  const { progress, displayRoleIds, swapRoles, preferences, currentDay, plan, learn, toggleTask } = useApp();
   const main = displayRoleIds[0] ? roleById(displayRoleIds[0]) : undefined;
   const side = displayRoleIds[1] ? roleById(displayRoleIds[1]) : undefined;
   // Branch sides belong to roles (alphabetical), so switching focus visibly morphs the tree.
@@ -49,7 +50,10 @@ function ProgressPage() {
   };
   const lvl = levelForXp(progress.xp);
   const [sheet, setSheet] = useState(false);
-  const [done, setDone] = useState(progress.tasksDoneToday);
+  const today = plan[currentDay - 1];
+  const todayTasks = today ? dayTasks(today.kind) : [];
+  const doneIds = learn.tasks[String(currentDay)] ?? [];
+  const done = todayTasks.filter((t) => doneIds.includes(t.id)).length;
   const [burst, setBurst] = useState<null | { from: { x: number; y: number }; to: { x: number; y: number } }>(null);
   const xpRef = useRef<HTMLDivElement>(null);
 
@@ -61,10 +65,11 @@ function ProgressPage() {
   }, [welcome]);
 
   const completeTask = (e: React.MouseEvent) => {
-    if (done >= progress.tasksToday) return;
+    const nextTask = todayTasks.find((t) => !doneIds.includes(t.id));
+    if (!nextTask) return;
     const t = xpRef.current?.getBoundingClientRect();
     setBurst({ from: { x: e.clientX - 30, y: e.clientY - 14 }, to: { x: (t?.left ?? 0) + 10, y: (t?.top ?? 0) + 10 } });
-    setDone((d) => d + 1);
+    toggleTask(currentDay, nextTask.id);
     vibrate([10, 30, 14]);
   };
 
@@ -75,7 +80,7 @@ function ProgressPage() {
         <section className="relative h-[62dvh] md:sticky md:top-0 md:h-dvh">
           <ParticleScene spec={second ? { kind: "tree", days: progress.daysDone, total: progress.totalDays, second } : { kind: "tree", days: progress.daysDone, total: progress.totalDays }} />
           <div className="absolute inset-x-0 top-0 flex items-center justify-between px-6 pt-6 md:px-0">
-            <MonoLabel>— Growth tree · Day {progress.daysDone}</MonoLabel>
+            <MonoLabel>— Growth tree · Day {currentDay}</MonoLabel>
             <ThemeToggle />
           </div>
           <div className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-background to-transparent md:hidden" />
@@ -85,24 +90,21 @@ function ProgressPage() {
           <RevealText lines={["Your tree grows", "every day you learn."]} className="display-hero text-[44px] md:text-[64px]" lineClassName={(i) => (i === 1 ? "text-muted-foreground" : "")} />
 
           {main && (
-            <div className="mt-8 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[20px] border border-border bg-surface p-4 edge-highlight">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex -space-x-2">
-                  {[main, side].filter((x) => !!x).map((r, i) => (
-                    <motion.div key={r.id} layout transition={spring.bouncy} className={i === 0 ? "rounded-[16px] border-2 border-ember" : "rounded-[16px] border-2 border-xp"}>
-                      <RoleIcon role={r} size={38} />
-                    </motion.div>
-                  ))}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-[15px] font-semibold">{main.name}</p>
-                  {side && <p className="truncate text-[12px] text-muted-foreground">{preferences.roleMode === "focus" ? "Saved for later" : "Side branch"} · {side.name}</p>}
-                </div>
-              </div>
+            <div className="mt-8 rounded-[20px] border border-border bg-surface p-4 edge-highlight">
+              <ul className="flex flex-col gap-3">
+                {[main, side].filter((x) => !!x).map((r, i) => (
+                  <motion.li key={r.id} layout transition={spring.bouncy} className="grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-3">
+                    <RankBadge rank={i + 1} />
+                    <span className={i === 0 ? "rounded-[14px] border-2 border-ember" : "rounded-[14px] border-2 border-xp"}><RoleIcon role={r} size={36} /></span>
+                    <span className="min-w-0">
+                      <span className="block text-[15px] font-semibold leading-tight">{r.name}</span>
+                      <MonoLabel className="mt-1 block">{i === 0 ? "Main branch" : preferences.roleMode === "focus" ? "Saved for later" : "Side branch"}</MonoLabel>
+                    </span>
+                  </motion.li>
+                ))}
+              </ul>
               {side && (
-                <button type="button" onClick={switchFocus} className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border bg-raised px-4 text-[13px] font-semibold edge-highlight">
-                  <ArrowLeftRight className="size-4" /> Switch focus
-                </button>
+                <Button variant="secondary" className="mt-4 w-full" onClick={switchFocus} icon={<ArrowLeftRight className="size-4" />}>Switch focus</Button>
               )}
             </div>
           )}
@@ -135,7 +137,7 @@ function ProgressPage() {
               </ProgressRing>
               <div className="min-w-0">
                 <MonoLabel>Today's goal</MonoLabel>
-                <p className="mt-1 truncate font-body text-[16px] font-semibold">{progress.todayTopic}</p>
+                <p className="mt-1 line-clamp-2 font-body text-[16px] font-semibold">{progress.todayTopic}</p>
                 <button type="button" onClick={completeTask} disabled={done >= progress.tasksToday}
                   className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border bg-raised px-4 text-[14px] font-semibold transition-colors hover:border-foreground/20 disabled:text-success">
                   <Check className="size-4" /> {done >= progress.tasksToday ? "Day complete" : "Mark next task done"}
@@ -172,7 +174,7 @@ function ProgressPage() {
         </ul>
       </BottomSheet>
 
-      {burst && <XPBurst from={burst.from} to={burst.to} amount={40} onDone={() => { setBurst(null); addXp(40); }} />}
+      {burst && <XPBurst from={burst.from} to={burst.to} amount={50} onDone={() => setBurst(null)} />}
     </main>
   );
 }

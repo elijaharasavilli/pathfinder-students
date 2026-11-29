@@ -33,7 +33,7 @@ function Generating() {
   const lines = useMemo(() => [
     "Skipping what you already know…",
     "Picking topics for your roles…",
-    `Matching videos in ${langs.length ? langs.join(" and ") : "English"}…`,
+    `Matching videos in ${langs.length ? langs.join(" & ") : "English"}…`,
     "Adding revision days…",
     "Planting your Growth Tree…",
   ], [langs.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -44,7 +44,7 @@ function Generating() {
       vibrate([10, 30, 10, 30, 20]);
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
         void import("canvas-confetti").then(({ default: confetti }) => confetti({ particleCount: 120, spread: 80, startVelocity: 42, origin: { y: 0.5 }, colors: ["#FF4D6D", "#FF8A5B", "#FFC23C", "#F4F2EE"], scalar: 0.8, ticks: 180 }));
-      const t = window.setTimeout(() => void navigate({ to: "/progress" }), 2200);
+      const t = window.setTimeout(() => void navigate({ to: "/home" }), 2200);
       return () => window.clearTimeout(t);
     }
     const t = window.setTimeout(() => setShown((s) => s + 1), shown === 0 ? 1400 : STEP_MS);

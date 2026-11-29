@@ -33,3 +33,36 @@ export function dayKind(dayNumber: number): DayKind {
   if (dayNumber % 5 === 0) return "revision";
   return "learn";
 }
+
+/* ===================== XP, streaks, tasks ===================== */
+export const XP = { task: 50, day: 100, projectDay: 200, focus: 25 } as const;
+export const dayCompleteXp = (kind: "learn" | "revision" | "project") => (kind === "project" ? XP.projectDay : XP.day);
+
+/** One freeze per week covers exactly one missed day; more misses reset the streak. */
+export function applyMissed(streak: number, freezesLeft: number, missed: number) {
+  if (missed <= 0) return { streak, freezesLeft, usedFreeze: false };
+  if (missed === 1 && freezesLeft > 0) return { streak, freezesLeft: freezesLeft - 1, usedFreeze: true };
+  return { streak: 0, freezesLeft, usedFreeze: false };
+}
+
+export const isoDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export function daysBetween(a: string, b: string) {
+  const [ay, am, ad] = a.split("-").map(Number);
+  const [by, bm, bd] = b.split("-").map(Number);
+  return Math.round((Date.UTC(by!, bm! - 1, bd!) - Date.UTC(ay!, am! - 1, ad!)) / 86400000);
+}
+/** Days skipped between the last active day and today (yesterday active → 0). */
+export const missedDays = (lastActive: string | null, today: string) => (lastActive ? Math.max(0, daysBetween(lastActive, today) - 1) : 0);
+/** Monday of the date's week, as an ISO date. */
+export function weekKey(d: Date) {
+  const m = new Date(d);
+  m.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return isoDate(m);
+}
+
+export type TaskDef = { id: string; label: string };
+export function dayTasks(kind: "learn" | "revision" | "project"): TaskDef[] {
+  if (kind === "project") return [{ id: "plan", label: "Plan the features" }, { id: "build", label: "Build the project" }, { id: "share", label: "Push it to GitHub" }];
+  if (kind === "revision") return [{ id: "video", label: "Re-watch your weak topics" }, { id: "practice", label: "Redo one practice task" }, { id: "quiz", label: "Retake a mini quiz" }];
+  return [{ id: "video", label: "Watch the video" }, { id: "practice", label: "Do the practice task" }, { id: "quiz", label: "Pass the mini quiz" }];
+}

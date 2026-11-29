@@ -54,14 +54,16 @@ void main(){
   else gl_FragColor = vec4(vColor * a * vAlpha, a * vAlpha);
 }`;
 
-type Props = { spec: ShapeSpec; count: number; light: boolean; dpr: number; active: boolean; size?: number; onReady?: () => void };
+type Props = { spec: ShapeSpec; count: number; light: boolean; dpr: number; active: boolean; size?: number; speed?: number; onReady?: () => void };
 
 function sequenceFor(spec: ShapeSpec): ShapeSpec[] {
   if (spec.kind === "path" || spec.kind === "fork") return [{ kind: "river" }, spec];
   return [spec];
 }
 
-function Field({ spec, count, light, dpr, size = 72, onReady }: Omit<Props, "active">) {
+function Field({ spec, count, light, dpr, size = 72, speed = 1, onReady }: Omit<Props, "active">) {
+  const speedRef = useRef(speed);
+  speedRef.current = speed;
   const group = useRef<THREE.Group>(null);
   const tilt = useRef({ x: 0, y: 0 });
   const readyFired = useRef(false);
@@ -149,7 +151,11 @@ function Field({ spec, count, light, dpr, size = 72, onReady }: Omit<Props, "act
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
-    (material.uniforms["uTime"] as { value: number }).value += dt;
+    {
+      const u = state.scene.userData as { pfSpeed?: number };
+      u.pfSpeed = (u.pfSpeed ?? 1) + (speedRef.current - (u.pfSpeed ?? 1)) * (1 - Math.exp(-2 * dt));
+      (material.uniforms["uTime"] as { value: number }).value += dt * u.pfSpeed;
+    }
     const g = group.current;
     if (g) {
       const tx = state.pointer.x * 0.5 + tilt.current.x * 0.3;

@@ -8,9 +8,9 @@ import { SceneBoundary } from "./SceneBoundary";
 
 const ParticleCanvas = lazy(() => import("./ParticleCanvas"));
 
-type Props = { spec: ShapeSpec; className?: string; density?: number; size?: number };
+type Props = { spec: ShapeSpec; className?: string; density?: number; size?: number; speed?: number };
 
-export function ParticleScene({ spec, className, density = 1, size }: Props) {
+export function ParticleScene({ spec, className, density = 1, size, speed }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [cap, setCap] = useState<Capabilities | null>(null);
   const [inView, setInView] = useState(true);
@@ -48,6 +48,7 @@ export function ParticleScene({ spec, className, density = 1, size }: Props) {
             active={inView && tabVisible}
             onReady={() => setReady(true)}
             {...(size !== undefined ? { size } : {})}
+            {...(speed !== undefined ? { speed } : {})}
           />
         </Suspense>
         </SceneBoundary>

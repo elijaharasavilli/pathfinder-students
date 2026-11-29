@@ -38,3 +38,8 @@ use the editor.
 - Catalog data (languages, programming languages, skills, roles, quiz) lives in src/data/ and is the single source of truth; screens and Welcome stats read from it. Why: an admin page will edit it later.
 - Ranked choices are arrays in preference order (index 0 = 1st); toggle/swap/placeAt in src/lib/ranked.ts, UI via RankedSelect/useRanked. Why: one behaviour everywhere.
 - Plan math (days saved, blend, pace, overlap, quiz scoring, code-comfort match) in src/lib/plan.ts, tested in src/test/plan.test.ts. Progress is keyed per skill id, never per role.
+- All persistence goes through src/lib/storage.ts (load/save/clear, try/catch, SSR-safe); the store hydrates in an effect. Why: Firebase replaces one module later.
+- Lesson content lives in src/data/topics/ (per skill category) and is built into TOPICS by src/data/topics.ts; quiz options are shuffled deterministically there. Why: admin editing later, answers not always first.
+- Video slots in src/data/videos.ts stay null until an admin curates them; never invent YouTube ids. YouTube URLs only via src/lib/youtube.ts. Why: no fake links.
+- The day plan is derived, never stored: generatePlan/catchUp in src/lib/plan.ts from preferences + learn state; XP/streak/task rules in src/lib/progress.ts. Tests in src/test/engine.test.ts. Why: editing preferences re-generates the plan without losing progress.
+- Tab pages (/home, /roadmap, /videos, /career, /profile) wrap content in TabScreen; BottomNav in __root shows only on TAB_PATHS. Why: one nav, safe-area padding everywhere.

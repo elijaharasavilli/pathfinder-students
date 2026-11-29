@@ -1,6 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { CodeComfort, KnownSkill, RoleMode } from "@/lib/plan";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { catchUp, dayTitle, generatePlan, type CodeComfort, type GenerateInput, type KnownSkill, type PlanDay, type RoleMode } from "@/lib/plan";
+import { applyMissed, dayCompleteXp, dayTasks, isoDate, missedDays, weekKey, XP } from "@/lib/progress";
 import { swapFirstTwo } from "@/lib/ranked";
+import { has, load, save, clear } from "@/lib/storage";
+import { topicById, topicsForSkill } from "@/data/topics";
 
 export type Answers = { year: string | null; hours: string | null; knowsRole: "yes" | "no" | null };
 export type Profile = { name: string; phone: string; email: string };
@@ -16,53 +19,108 @@ export type Preferences = {
   blendSplit: number;
   days: number | null;
 };
+/** Learning progress. Keyed per day number / topic id / skill id — never per role. */
+export type Learn = {
+  doneCount: number;
+  tasks: Record<string, string[]>;
+  weak: string[]; notes: Record<string, string>; quizBest: Record<string, number>;
+  saved: string[]; watched: string[];
+  xp: number; streak: number; bestStreak: number; freezesLeft: number; freezeWeek: string;
+  activity: string[]; minutes: number; focusSessions: number;
+  lastActive: string | null; checkedOn: string | null;
+  adjust: { missed: number; mode: "respread" | "extend"; seen: boolean } | null;
+  bySkill: Record<string, number>;
+  lastRecapWeek: number;
+};
 export type Progress = {
   daysDone: number; totalDays: number; xp: number; streak: number; freezesLeft: number;
   tasksToday: number; tasksDoneToday: number; todayTopic: string; tomorrowTopic: string;
-  /** Completion 0..1 per skill/topic id, so switching roles never loses progress. */
   bySkill: Record<string, number>;
 };
+export type DaySummary = { n: number; tasks: number; minutes: number; streak: number; xp: number };
 type Theme = "dark" | "light";
 
 type Store = {
+  hydrated: boolean;
   answers: Answers; setAnswer: <K extends keyof Answers>(k: K, v: Answers[K]) => void;
   preferences: Preferences; setPref: <K extends keyof Preferences>(k: K, v: Preferences[K]) => void;
   roleIds: string[]; displayRoleIds: string[]; setRoleIds: (ids: string[]) => void; swapRoles: () => void;
   quizAnswers: Record<string, string[]>; setQuizAnswer: (q: string, v: string[]) => void;
   profile: Profile; setProfile: (p: Profile) => void;
   progress: Progress; addXp: (n: number) => void;
+  plan: PlanDay[]; currentDay: number; learn: Learn;
+  toggleTask: (n: number, task: string) => boolean;
+  completeDay: (n: number) => DaySummary | null;
+  setWeak: (topicId: string, on: boolean) => void;
+  setNote: (topicId: string, text: string) => void;
+  setQuizScore: (topicId: string, score: number) => void;
+  toggleSaved: (topicId: string) => void; markWatched: (topicId: string) => void;
+  addFocusSession: (minutes: number) => void;
+  setAdjustMode: (mode: "respread" | "extend") => void; dismissAdjust: () => void;
+  markRecapSeen: (week: number) => void;
+  resetProgress: () => void;
   theme: Theme; toggleTheme: () => void;
   sounds: boolean; setSounds: (v: boolean) => void;
 };
 
 const Ctx = createContext<Store | null>(null);
-
 const DEMO_ROLES = [{ id: "frontend", rank: 1 }, { id: "data-analyst", rank: 2 }];
 
+const EMPTY_PREFS: Preferences = { videoLanguages: [], roles: [], learnLanguages: [], knownLanguages: [], knownSkills: [], codeComfort: null, roleMode: "blend", blendSplit: 70, days: null };
+const FRESH: Learn = {
+  doneCount: 0, tasks: {}, weak: [], notes: {}, quizBest: {}, saved: [], watched: [],
+  xp: 0, streak: 0, bestStreak: 0, freezesLeft: 1, freezeWeek: "", activity: [], minutes: 0, focusSessions: 0,
+  lastActive: null, checkedOn: null, adjust: null, bySkill: {}, lastRecapWeek: 0,
+};
+/** Demo: 11 days done, today is Day 12. Dates are filled in on the device. */
+function demoLearn(today: Date): Learn {
+  const activity = Array.from({ length: 6 }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() - 1 - i); return isoDate(d); });
+  return { ...FRESH, doneCount: 11, xp: 2560, streak: 11, bestStreak: 11, activity, minutes: 1240, lastActive: activity[0] ?? null, lastRecapWeek: 1, bySkill: { html: 1, css: 0.8, js: 0.4, git: 0.6, excel: 0.5, sql: 0.2 } };
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
+  const [hydrated, setHydrated] = useState(false);
   const [answers, setAnswers] = useState<Answers>({ year: null, hours: null, knowsRole: null });
-  const [preferences, setPreferences] = useState<Preferences>({
-    videoLanguages: [], roles: [], learnLanguages: [], knownLanguages: [], knownSkills: [],
-    codeComfort: null, roleMode: "blend", blendSplit: 70, days: null,
-  });
+  const [preferences, setPreferences] = useState<Preferences>(EMPTY_PREFS);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string[]>>({});
   const [profile, setProfile] = useState<Profile>({ name: "", phone: "", email: "" });
-  const [progress, setProgress] = useState<Progress>({
-    daysDone: 12, totalDays: 60, xp: 2560, streak: 12, freezesLeft: 1,
-    tasksToday: 3, tasksDoneToday: 2, todayTopic: "Arrays & two pointers", tomorrowTopic: "Recursion & the call stack",
-    bySkill: { html: 1, css: 0.8, js: 0.4, git: 0.6, excel: 0.5, sql: 0.2 },
-  });
+  const [learn, setLearn] = useState<Learn>(FRESH);
   const [theme, setTheme] = useState<Theme>("dark");
   const [sounds, setSounds] = useState(false);
 
+  // Hydrate from storage on the device only (SSR renders defaults).
   useEffect(() => {
-    const saved = localStorage.getItem("pf-theme");
-    if (saved === "light" || saved === "dark") setTheme(saved);
+    const now = new Date();
+    const today = isoDate(now);
+    setAnswers((a) => load("answers", a));
+    setPreferences((p) => ({ ...p, ...load<Partial<Preferences>>("preferences", {}) }));
+    setQuizAnswers((q) => load("quiz", q));
+    setProfile((p) => load("profile", p));
+    setTheme(load<Theme>("theme", "dark"));
+    setSounds(load("sounds", false));
+    let l = has("learn") ? { ...FRESH, ...load<Partial<Learn>>("learn", {}) } : demoLearn(now);
+    const wk = weekKey(now);
+    if (l.freezeWeek !== wk) l = { ...l, freezeWeek: wk, freezesLeft: 1 };
+    if (l.checkedOn !== today) {
+      const missed = missedDays(l.lastActive, today);
+      const s = applyMissed(l.streak, l.freezesLeft, missed);
+      l = { ...l, checkedOn: today, streak: s.streak, freezesLeft: s.freezesLeft };
+      if (missed >= 2) l = { ...l, adjust: { missed: (l.adjust?.missed ?? 0) + missed, mode: "respread", seen: false } };
+    }
+    setLearn(l);
+    setHydrated(true);
   }, []);
+
+  useEffect(() => { if (hydrated) save("answers", answers); }, [hydrated, answers]);
+  useEffect(() => { if (hydrated) save("preferences", preferences); }, [hydrated, preferences]);
+  useEffect(() => { if (hydrated) save("quiz", quizAnswers); }, [hydrated, quizAnswers]);
+  useEffect(() => { if (hydrated) save("profile", profile); }, [hydrated, profile]);
+  useEffect(() => { if (hydrated) save("learn", learn); }, [hydrated, learn]);
+  useEffect(() => { if (hydrated) save("sounds", sounds); }, [hydrated, sounds]);
   useEffect(() => {
     document.documentElement.classList.toggle("light", theme === "light");
-    localStorage.setItem("pf-theme", theme);
-  }, [theme]);
+    if (hydrated) save("theme", theme);
+  }, [theme, hydrated]);
 
   const setAnswer = useCallback(<K extends keyof Answers>(k: K, v: Answers[K]) => setAnswers((a) => ({ ...a, [k]: v })), []);
   const setPref = useCallback(<K extends keyof Preferences>(k: K, v: Preferences[K]) => setPreferences((p) => ({ ...p, [k]: v })), []);
@@ -72,18 +130,92 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [],
   );
   const setQuizAnswer = useCallback((q: string, v: string[]) => setQuizAnswers((a) => ({ ...a, [q]: v })), []);
-  const addXp = useCallback((n: number) => setProgress((p) => ({ ...p, xp: p.xp + n })), []);
+  const addXp = useCallback((n: number) => setLearn((l) => ({ ...l, xp: l.xp + n })), []);
 
-  // Until onboarding sets real roles, /progress previews a two-role demo.
+  // Until onboarding sets real roles, the app previews a two-role demo.
   const roleIds = useMemo(() => [...(preferences.roles.length ? preferences.roles : DEMO_ROLES)].sort((a, b) => a.rank - b.rank).map((r) => r.id), [preferences.roles]);
   const chosenIds = useMemo(() => [...preferences.roles].sort((a, b) => a.rank - b.rank).map((r) => r.id), [preferences.roles]);
 
+  const input = useMemo<GenerateInput>(() => ({
+    roleIds, mode: preferences.roleMode, split: preferences.blendSplit, known: preferences.knownSkills, hours: answers.hours, days: preferences.days, weak: learn.weak,
+  }), [roleIds, preferences.roleMode, preferences.blendSplit, preferences.knownSkills, answers.hours, preferences.days, learn.weak]);
+  const plan = useMemo(() => {
+    const p = generatePlan(input);
+    return learn.adjust?.mode === "respread" ? catchUp(p, learn.doneCount, learn.adjust.missed, input) : p;
+  }, [input, learn.adjust, learn.doneCount]);
+  const currentDay = Math.min(learn.doneCount + 1, Math.max(plan.length, 1));
+
+  const planRef = useRef(plan);
+  planRef.current = plan;
+  const learnRef = useRef(learn);
+  learnRef.current = learn;
+
+  const toggleTask = useCallback((n: number, task: string) => {
+    const l = learnRef.current;
+    if (n !== l.doneCount + 1) return false;
+    const cur = l.tasks[String(n)] ?? [];
+    const on = !cur.includes(task);
+    const next = on ? [...cur, task] : cur.filter((t) => t !== task);
+    const today = isoDate(new Date());
+    setLearn({ ...l, tasks: { ...l.tasks, [String(n)]: next }, xp: Math.max(0, l.xp + (on ? XP.task : -XP.task)), lastActive: on ? today : l.lastActive });
+    return on;
+  }, []);
+
+  const completeDay = useCallback((n: number): DaySummary | null => {
+    const l = learnRef.current;
+    const day = planRef.current[n - 1];
+    if (!day || n !== l.doneCount + 1) return null;
+    const tasks = dayTasks(day.kind);
+    const had = l.tasks[String(n)] ?? [];
+    const missingXp = tasks.filter((t) => !had.includes(t.id)).length * XP.task;
+    const gained = dayCompleteXp(day.kind) + missingXp;
+    const today = isoDate(new Date());
+    const bySkill = { ...l.bySkill };
+    if (day.kind === "learn") for (const id of day.topicIds) {
+      const t = topicById(id);
+      if (t) bySkill[t.skillId] = Math.min(1, (bySkill[t.skillId] ?? 0) + 1 / Math.max(1, topicsForSkill(t.skillId).length));
+    }
+    const streak = l.activity.includes(today) ? l.streak : l.streak + 1;
+    setLearn({
+      ...l, doneCount: n, tasks: { ...l.tasks, [String(n)]: tasks.map((t) => t.id) }, xp: l.xp + gained, streak, bestStreak: Math.max(l.bestStreak, streak),
+      activity: l.activity.includes(today) ? l.activity : [today, ...l.activity].slice(0, 400), minutes: l.minutes + day.minutes, lastActive: today, bySkill,
+    });
+    return { n, tasks: tasks.length, minutes: day.minutes, streak, xp: gained + had.length * XP.task };
+  }, []);
+
+  const setWeak = useCallback((id: string, on: boolean) => setLearn((l) => ({ ...l, weak: on ? [...new Set([...l.weak, id])] : l.weak.filter((w) => w !== id) })), []);
+  const setNote = useCallback((id: string, text: string) => setLearn((l) => ({ ...l, notes: { ...l.notes, [id]: text } })), []);
+  const setQuizScore = useCallback((id: string, score: number) => setLearn((l) => ({ ...l, quizBest: { ...l.quizBest, [id]: Math.max(score, l.quizBest[id] ?? 0) } })), []);
+  const toggleSaved = useCallback((id: string) => setLearn((l) => ({ ...l, saved: l.saved.includes(id) ? l.saved.filter((x) => x !== id) : [...l.saved, id] })), []);
+  const markWatched = useCallback((id: string) => setLearn((l) => (l.watched.includes(id) ? l : { ...l, watched: [...l.watched, id] })), []);
+  const addFocusSession = useCallback((minutes: number) => setLearn((l) => ({ ...l, focusSessions: l.focusSessions + 1, minutes: l.minutes + minutes, xp: l.xp + XP.focus })), []);
+  const setAdjustMode = useCallback((mode: "respread" | "extend") => setLearn((l) => (l.adjust ? { ...l, adjust: { ...l.adjust, mode, seen: true } } : l)), []);
+  const dismissAdjust = useCallback(() => setLearn((l) => (l.adjust ? { ...l, adjust: { ...l.adjust, seen: true } } : l)), []);
+  const markRecapSeen = useCallback((week: number) => setLearn((l) => ({ ...l, lastRecapWeek: Math.max(l.lastRecapWeek, week) })), []);
+  const resetProgress = useCallback(() => {
+    clear("learn");
+    const now = new Date();
+    setLearn({ ...FRESH, freezeWeek: weekKey(now), checkedOn: isoDate(now) });
+  }, []);
+
+  const progress = useMemo<Progress>(() => {
+    const today = plan[currentDay - 1];
+    return {
+      daysDone: learn.doneCount, totalDays: plan.length, xp: learn.xp, streak: learn.streak, freezesLeft: learn.freezesLeft,
+      tasksToday: 3, tasksDoneToday: (learn.tasks[String(currentDay)] ?? []).length,
+      todayTopic: dayTitle(today), tomorrowTopic: dayTitle(plan[currentDay]), bySkill: learn.bySkill,
+    };
+  }, [plan, currentDay, learn]);
+
   const value = useMemo<Store>(
     () => ({
-      answers, setAnswer, preferences, setPref, roleIds: chosenIds, displayRoleIds: roleIds, setRoleIds, swapRoles, quizAnswers, setQuizAnswer,
-      profile, setProfile, progress, addXp, theme, toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")), sounds, setSounds,
+      hydrated, answers, setAnswer, preferences, setPref, roleIds: chosenIds, displayRoleIds: roleIds, setRoleIds, swapRoles, quizAnswers, setQuizAnswer,
+      profile, setProfile, progress, addXp, plan, currentDay, learn, toggleTask, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched,
+      addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress,
+      theme, toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")), sounds, setSounds,
     }),
-    [answers, setAnswer, preferences, setPref, chosenIds, roleIds, setRoleIds, swapRoles, quizAnswers, setQuizAnswer, profile, progress, addXp, theme, sounds],
+    [hydrated, answers, setAnswer, preferences, setPref, chosenIds, roleIds, setRoleIds, swapRoles, quizAnswers, setQuizAnswer, profile, progress, addXp, plan, currentDay, learn,
+      toggleTask, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched, addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress, theme, sounds],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
