@@ -140,10 +140,13 @@ export function sanitizeImport(raw: unknown): VideoOverrides {
     const x = v as Record<string, unknown>;
     const id = typeof x["youtubeId"] === "string" ? x["youtubeId"] : "";
     if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
-    return { youtubeId: id, title: typeof x["title"] === "string" ? x["title"] : "", channel: typeof x["channel"] === "string" ? x["channel"] : "" };
+    const start = typeof x["start"] === "number" && x["start"] >= 0 && x["start"] < 36000 ? Math.floor(x["start"]) : undefined;
+    const end = typeof x["end"] === "number" && x["end"] > (start ?? 0) && x["end"] <= 36000 ? Math.floor(x["end"]) : undefined;
+    return { youtubeId: id, title: typeof x["title"] === "string" ? x["title"] : "", channel: typeof x["channel"] === "string" ? x["channel"] : "", ...(start !== undefined ? { start } : {}), ...(end !== undefined ? { end } : {}) };
   };
   for (const [topicId, langs] of Object.entries(src as Record<string, unknown>)) {
-    if (!TOPICS.some((t) => t.id === topicId) || !langs || typeof langs !== "object") continue;
+    // "<topicId>::2" holds the second video set for topics with two ideas.
+    if (!TOPICS.some((t) => t.id === topicId.split("::")[0]) || !/^[^:]+(::2)?$/.test(topicId) || !langs || typeof langs !== "object") continue;
     for (const [lang, slots] of Object.entries(langs as Record<string, unknown>)) {
       if (!VIDEO_LANGUAGES.some((l) => l.id === lang) || !slots || typeof slots !== "object") continue;
       const sl = slots as Record<string, unknown>;

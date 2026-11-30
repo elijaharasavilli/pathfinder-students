@@ -4,7 +4,6 @@ import { Check, Copy, ExternalLink, Flag, HelpCircle, Lock, Timer, X } from "luc
 import { useEffect, useRef, useState } from "react";
 import { MonoLabel } from "@/components/pf/Bits";
 import { BottomSheet } from "@/components/pf/BottomSheet";
-import { PromptGate } from "@/components/pf/PromptGate";
 import { Button } from "@/components/pf/Button";
 import { TaskRow, TopicVideos } from "@/components/pf/LearnBits";
 import { RevealText } from "@/components/pf/RevealText";
@@ -121,7 +120,7 @@ function DayPage() {
             <WeakAndNotes topicId={topic.id} />
           </>
         ) : (
-          <p className="mx-6 mt-8 text-muted-foreground">Nothing to revise yet. Mark topics as weak and they will show up here.</p>
+          <p className="mx-6 mt-8 text-muted-foreground">Nothing to revise yet. Add topics to your review list and they will show up here.</p>
         )}
 
         <div className="mx-6 mt-6 grid grid-cols-2 gap-2">
@@ -245,7 +244,7 @@ function WeakAndNotes({ topicId }: { topicId: string }) {
     <section className="mx-6 mt-6 rounded-[20px] border border-border bg-surface p-5 edge-highlight">
       <button type="button" role="switch" aria-checked={weak} onClick={() => setWeak(topicId, !weak)} className="grid min-h-[48px] w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-left">
         <span className="min-w-0">
-          <span className="block text-[15px] font-semibold">Mark as weak topic</span>
+          <span className="block text-[15px] font-semibold">Add to review list</span>
           <span className="block text-[13px] text-muted-foreground">It comes back on your next revision day.</span>
         </span>
         <span className={cn("relative h-6 w-11 rounded-full transition-colors", weak ? "bg-xp" : "bg-foreground/15")}>
@@ -276,7 +275,6 @@ function StuckSheet({ open, onClose, topic, day, roleName }: { open: boolean; on
   };
   return (
     <BottomSheet open={open} onClose={onClose} title="Stuck? Ask an AI tutor">
-      <PromptGate>
       <p className="text-[14px]">Copy this prompt and paste it into any assistant.</p>
       <div className="mt-4 max-h-[40vh] overflow-y-auto whitespace-pre-wrap break-words rounded-[16px] border border-border bg-surface p-4 font-mono text-[12.5px] leading-relaxed text-foreground">{prompt}</div>
       <Button variant="secondary" className="mt-3 w-full" onClick={() => void copy()} icon={copied ? <Check className="size-4 text-success" /> : <Copy className="size-4" />}>
@@ -293,7 +291,6 @@ function StuckSheet({ open, onClose, topic, day, roleName }: { open: boolean; on
           </a>
         ))}
       </div>
-      </PromptGate>
     </BottomSheet>
   );
 }

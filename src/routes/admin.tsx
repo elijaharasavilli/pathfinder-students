@@ -7,6 +7,7 @@ import { Overview } from "@/components/admin/Overview";
 import { Students } from "@/components/admin/Students";
 import { Announcements } from "@/components/admin/Announcements";
 import { BunnyAdmin } from "@/components/admin/BunnyAdmin";
+import { ResearchImport } from "@/components/admin/ResearchImport";
 import { VideoManager } from "@/components/admin/VideoManager";
 import { MonoLabel } from "@/components/pf/Bits";
 import { BottomSheet } from "@/components/pf/BottomSheet";
@@ -159,7 +160,7 @@ function AdminApp({ onLock }: { onLock: () => void }) {
             {tab === "overview" && !demo && <BunnyAdmin />}
             {tab === "overview" && <Overview students={students} onOpen={openStudent} />}
             {tab === "students" && <Students students={students} open={open} onOpen={setOpen} onClose={() => setOpen(null)} live={!demo} />}
-            {tab === "videos" && <VideoManager />}
+            {tab === "videos" && <><ResearchImport /><VideoManager /></>}
             {tab === "announcements" && <Announcements />}
           </motion.div>
         </AnimatePresence>

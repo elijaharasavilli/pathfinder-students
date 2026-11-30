@@ -131,7 +131,8 @@ export function RankedSelect({ items, value, onChange, maxSelections, minSelecti
       <motion.div animate={r.controls}>
         <LayoutGroup>
           <motion.div variants={listContainer} initial="hidden" animate="show" role="group" aria-label={ariaLabel}
-            className={cn("grid gap-3", columns === 2 ? "grid-cols-2" : "grid-cols-1")}>
+            // 2 columns only when there is room; very narrow phones get 1 column so names never overlap.
+            className={cn("grid gap-3", columns === 2 ? "grid-cols-1 min-[400px]:grid-cols-2" : "grid-cols-1")}>
             {ordered.map((it) => {
               const rank = r.rank(it.id);
               const dim = r.atMax && !rank;
@@ -144,7 +145,8 @@ export function RankedSelect({ items, value, onChange, maxSelections, minSelecti
                   whileTap={reduced ? {} : press}
                   transition={{ layout: spring.smooth, ...spring.bouncy }}
                   className={cn(
-                    "relative flex min-h-[68px] w-full items-center gap-4 rounded-[20px] border bg-surface px-4 py-3 text-left edge-highlight transition-[border-color,box-shadow,background-color,opacity] duration-200",
+                    "relative flex min-h-[68px] w-full min-w-0 items-center rounded-[20px] border bg-surface py-3 text-left edge-highlight transition-[border-color,box-shadow,background-color,opacity] duration-200",
+                    columns === 2 ? "gap-3 px-3" : "gap-4 px-4",
                     rankRing(rank), dim && "opacity-55",
                   )}
                 >
@@ -154,7 +156,7 @@ export function RankedSelect({ items, value, onChange, maxSelections, minSelecti
                     </motion.span>
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block font-body text-[16px] font-semibold text-foreground">{it.label}</span>
+                    <span className="block truncate font-body text-[16px] font-semibold text-foreground" title={it.label}>{it.label}</span>
                     {it.hint && <span className="mt-0.5 block text-[13px] text-muted-foreground">{it.hint}</span>}
                     {it.tags}
                     <AnimatePresence initial={false}>

@@ -1,14 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Bookmark, BookmarkCheck, Check, ExternalLink, PlayCircle, RefreshCcw, Search } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useApp, type DaySummary } from "@/context/app-store";
 import { videoLanguageById } from "@/data/languages";
 import type { Video } from "@/data/videos";
 import { useVideoSlots } from "@/lib/videoStore";
 import { dur, ease, spring, vibrate } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { youtubeSearchUrl, youtubeThumb, youtubeWatch } from "@/lib/youtube";
+import { fmtTime, partKey, youtubeEmbed, youtubeSearchUrl, youtubeThumb, youtubeWatch } from "@/lib/youtube";
 import { MonoLabel } from "./Bits";
 import { Button } from "./Button";
 import { RevealText } from "./RevealText";
@@ -77,19 +77,43 @@ export function ActivityStrip() {
   );
 }
 
+/** "Watch 5:01–9:42 · 4 min" for a chosen part, or null for a whole video. */
+export function partLabel(v: Video): string | null {
+  if (v.start === undefined && v.end === undefined) return null;
+  const s = v.start ?? 0;
+  const mins = v.end ? Math.max(1, Math.round((v.end - s) / 60)) : null;
+  return `Watch ${fmtTime(s)}–${v.end ? fmtTime(v.end) : "end"}${mins ? ` · ${mins} min` : ""}`;
+}
+
+/** Tap to play only the useful part right here; "Open in YouTube" starts at the same second. */
 function VideoCard({ video, tag }: { video: Video; tag: string }) {
+  const [playing, setPlaying] = useState(false);
+  const part = partLabel(video);
   return (
-    <a href={youtubeWatch(video.youtubeId)} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-[20px] border border-border bg-surface edge-highlight">
+    <div className="overflow-hidden rounded-[20px] border border-border bg-surface edge-highlight">
       <div className="relative aspect-video bg-raised">
-        <img src={youtubeThumb(video.youtubeId)} alt="" loading="lazy" className="size-full object-cover" />
-        <span className="absolute left-3 top-3 rounded-full bg-background/80 px-2.5 py-1"><MonoLabel className="text-foreground">{tag}</MonoLabel></span>
-        <PlayCircle className="absolute inset-0 m-auto size-12 text-foreground/90" />
+        {playing ? (
+          <iframe src={youtubeEmbed(video.youtubeId, video.start, video.end)} title={video.title} className="absolute inset-0 size-full"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+        ) : (
+          <button type="button" onClick={() => setPlaying(true)} aria-label={`Play ${video.title}${part ? `, ${part}` : ""}`} className="absolute inset-0">
+            <img src={youtubeThumb(video.youtubeId)} alt="" loading="lazy" className="size-full object-cover" />
+            <span className="absolute left-3 top-3 rounded-full bg-background/80 px-2.5 py-1"><MonoLabel className="text-foreground">{tag}</MonoLabel></span>
+            <PlayCircle className="absolute inset-0 m-auto size-12 text-foreground/90" />
+            {part && <span className="absolute bottom-3 left-3 rounded-full bg-ember px-2.5 py-1 font-mono text-[11px] font-semibold text-background">{part}</span>}
+          </button>
+        )}
       </div>
-      <div className="p-4">
-        <p className="line-clamp-2 text-[15px] font-semibold">{video.title}</p>
-        <p className="mt-1 text-[13px] text-muted-foreground">{video.channel}</p>
+      <div className="flex items-start justify-between gap-3 p-4">
+        <div className="min-w-0">
+          <p className="line-clamp-2 text-[15px] font-semibold">{video.title}</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">{video.channel}</p>
+        </div>
+        <a href={youtubeWatch(video.youtubeId, video.start)} target="_blank" rel="noreferrer" aria-label="Open in YouTube" className="grid size-10 shrink-0 place-items-center rounded-full border border-border text-muted-foreground">
+          <ExternalLink className="size-4" />
+        </a>
       </div>
-    </a>
+    </div>
   );
 }
 
@@ -123,7 +147,24 @@ export function TopicVideos({ topicId, title, roleName, onOpen }: { topicId: str
           {L2 && <SearchButton href={youtubeSearchUrl(title, roleName, L2)} secondary>Search · {L2}</SearchButton>}
         </div>
       )}
+      <PartTwo topicId={topicId} l1={l1} l2={l2} />
     </div>
+  );
+}
+
+/** Second video set for topics with two ideas (e.g. "DOM and fetch"). Shown only when curated. */
+function PartTwo({ topicId, l1, l2 }: { topicId: string; l1: string; l2: string | undefined }) {
+  const videoSlots = useVideoSlots();
+  const key = partKey(topicId, 2);
+  const main = videoSlots(key, l1).main;
+  const backup = l2 ? videoSlots(key, l2).main ?? videoSlots(key, l1).backup : videoSlots(key, l1).backup;
+  if (!main && !backup) return null;
+  return (
+    <>
+      <MonoLabel className="mt-2 block">— Part 2</MonoLabel>
+      {main && <VideoCard video={main} tag="Part 2 · Main" />}
+      {backup && <VideoCard video={backup} tag="Part 2 · Backup" />}
+    </>
   );
 }
 

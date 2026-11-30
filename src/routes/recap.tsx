@@ -66,7 +66,7 @@ function RecapPage() {
     <Card key="weak" label="— To revise">
       {weak.length ? (
         <ul className="flex flex-col gap-3">{weak.slice(0, 5).map((w) => <li key={w} className="rounded-[16px] border border-xp/50 bg-surface px-4 py-3 text-[17px] font-semibold">{w}</li>)}</ul>
-      ) : <p className="display-hero text-[48px]">No weak topics. Clean week.</p>}
+      ) : <p className="display-hero text-[48px]">Nothing to review. Clean week.</p>}
       <p className="mt-6 text-[15px] text-muted-foreground">These come back on your next revision day.</p>
     </Card>,
     <Card key="tree" label="— Your Growth Tree">

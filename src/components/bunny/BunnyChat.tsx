@@ -6,6 +6,7 @@ import { CopyButton } from "@/components/pf/CareerBits";
 import { useApp } from "@/context/app-store";
 import { topicById } from "@/data/topics";
 import { useLearner } from "@/hooks/use-learner";
+import { navTarget } from "@/lib/bunnyNav";
 import { askBunny, askBunnyStream, fallbackPrompt, splitReply, type BunnyContext, type BunnyMsg, type BunnyResult } from "@/lib/bunny";
 import { dur, ease } from "@/lib/motion";
 import { canListen, canSpeak, listen, micErrorText, speak, stopSpeaking } from "@/lib/speech";
@@ -91,6 +92,14 @@ export default function BunnyChat({ open, onClose }: { open: boolean; onClose: (
     if (!q || busy) return;
     stopRef.current?.();
     const next = [...base, { role: "user" as const, content: q.slice(0, 1500), at: Date.now() }];
+    // "Go to roadmap" / "roadmap open cheyyi": open the page right away (no AI message used).
+    const nav = navTarget(q);
+    if (nav) {
+      setMsgs([...next, { role: "assistant", content: `Opening ${nav.name}… 🐇`, at: Date.now() + 1 }]);
+      setText(""); setProblem(null); setPose("jump");
+      setTimeout(() => { setPose("idle"); openPage(nav.to); }, 650);
+      return;
+    }
     setMsgs(next); setText(""); setBusy(true); setProblem(null); setPose("think");
     const at = Date.now() + 1;
     let started = false;

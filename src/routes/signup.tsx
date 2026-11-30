@@ -32,7 +32,8 @@ export const Route = createFileRoute("/signup")({
 
 const rules = {
   name: z.string().trim().min(2, "Tell us your name"),
-  phone: z.string().trim().regex(/^\+?[0-9\s-]{10,15}$/, "Enter a 10-digit phone number"),
+  /** Optional: many students prefer not to share a phone number. */
+  phone: z.string().trim().refine((v) => v === "" || /^\+?[0-9\s-]{10,15}$/.test(v), "Enter a 10-digit phone number, or leave it empty"),
   email: z.string().trim().email("That email doesn't look right"),
   /** New accounts: 8+ characters with a letter and a number (see lib/password.ts). */
   password: z.string().superRefine((pw, ctx) => { const p = passwordProblem(pw); if (p) ctx.addIssue({ code: "custom", message: p }); }),
@@ -207,7 +208,7 @@ function SignUp() {
         <p className="mt-4 text-[15px] text-muted-foreground">{signin ? "Sign in to continue your plan on any device." : "Create your account. Your progress is saved safely online."}</p>
         <motion.div key={signin ? "in-f" : "up-f"} variants={listContainer} initial="hidden" animate="show" className="mt-8 flex flex-col gap-3">
           {!signin && <FloatingInput id="name" label="Full name" type="text" autoComplete="name" value={values.name} onChange={set("name")} error={errorFor("name")} valid={validFor("name")} shakeKey={shake} />}
-          {!signin && <FloatingInput id="phone" label="Phone number" type="tel" inputMode="tel" autoComplete="tel" value={values.phone} onChange={set("phone")} error={errorFor("phone")} valid={validFor("phone")} shakeKey={shake} />}
+          {!signin && <FloatingInput id="phone" label="Phone number (optional)" type="tel" inputMode="tel" autoComplete="tel" value={values.phone} onChange={set("phone")} error={errorFor("phone")} valid={validFor("phone")} shakeKey={shake} />}
           <FloatingInput id="email" label="Email" type="email" inputMode="email" autoComplete="email" value={values.email} onChange={set("email")} error={errorFor("email")} valid={validFor("email")} shakeKey={shake} />
           <FloatingInput id="password" label="Password" type="password" reveal autoComplete={signin ? "current-password" : "new-password"} value={values.password} onChange={set("password")} error={errorFor("password")} valid={validFor("password")} shakeKey={shake}>
             {!signin && <StrengthMeter password={values.password} />}

@@ -137,7 +137,7 @@ function StudentDetail({ s, live }: { s: MockStudent; live: boolean }) {
       <Row k="XP" v={s.xp.toLocaleString("en-IN")} />
       <Row k="Quiz average" v={`${s.quizAvg}%`} />
       <Row k="Job readiness" v={`${s.readiness}%`} />
-      <MonoLabel className="mt-4 block">— Weak topics</MonoLabel>
+      <MonoLabel className="mt-4 block">— Review list</MonoLabel>
       <p className="mt-1 text-[14px]">{s.weakTopics.length ? s.weakTopics.join(", ") : <span className="text-muted-foreground">None flagged</span>}</p>
       <MonoLabel className="mt-4 block">— Badges · {s.badges.length}</MonoLabel>
       <div className="mt-2 flex flex-wrap gap-1.5">

@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { ArrowRight, Search, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -13,8 +13,9 @@ import { ScreenTop } from "@/components/pf/ScreenTop";
 import { useApp } from "@/context/app-store";
 import { OPEN_CATEGORIES, ROLE_CATEGORIES, ROLE_LEVELS, ROLES, roleById } from "@/data/roles";
 import { afterRoles, trackOf } from "@/lib/flow";
+import { myMatches } from "@/lib/matches";
 import { listContainer, spring } from "@/lib/motion";
-import { matchesComfort, skillOverlap } from "@/lib/plan";
+import { skillOverlap } from "@/lib/plan";
 import { placeAt } from "@/lib/ranked";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +44,7 @@ function RolesPage() {
   const search = Route.useSearch();
   const nav = Route.useNavigate();
   const navigate = useNavigate();
-  const { roleIds, setRoleIds, preferences, answers } = useApp();
+  const { roleIds, setRoleIds, preferences, answers, finder } = useApp();
   // Students outside B.Tech see the new, open-to-everyone paths first.
   const openTrack = trackOf(answers.year) === "open";
   const cats = openTrack ? [...OPEN_CATEGORIES, ...ROLE_CATEGORIES.filter((c) => !OPEN_CATEGORIES.includes(c))] : ROLE_CATEGORIES;
@@ -60,13 +61,14 @@ function RolesPage() {
       return next;
     } });
 
+  const matches = useMemo(() => myMatches({ finder: finder.history.at(-1) ?? null, comfort: preferences.codeComfort, openTrack }), [finder.history, preferences.codeComfort, openTrack]);
   const filtered = useMemo(
     () => ROLES.filter((x) =>
       (cat === "All" || x.category === cat) &&
-      (!search.match || matchesComfort(preferences.codeComfort, x.codeLevel)) &&
+      (!search.match || !matches || matches.ids.has(x.id)) &&
       (!q || `${x.name} ${x.description} ${x.category}`.toLowerCase().includes(q)))
       .sort((a, b) => (openTrack ? Number(OPEN_CATEGORIES.includes(b.category)) - Number(OPEN_CATEGORIES.includes(a.category)) : 0)),
-    [cat, q, search.match, preferences.codeComfort, openTrack],
+    [cat, q, search.match, matches, openTrack],
   );
   const chosen = roleIds.map((id) => roleById(id)).filter((x) => !!x);
   const overlap = chosen[0] && chosen[1] ? skillOverlap(chosen[0], chosen[1]) : 0;
@@ -97,6 +99,13 @@ function RolesPage() {
           </button>
           <RankHeader count={roleIds.length} max={2} />
         </div>
+        {search.match && (matches ? (
+          <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.1em] text-success">— {matches.ids.size} roles match you · {matches.reason}</p>
+        ) : (
+          <p className="mt-2 text-[13px] text-muted-foreground">
+            We don't know enough about you yet to pick matches. <Link to="/quiz/$q" params={{ q: "1" }} className="font-semibold text-ember">Take the 2-minute role finder →</Link>
+          </p>
+        ))}
 
         <motion.div animate={r.controls}>
           {ROLE_LEVELS.map((lv) => {

@@ -2,7 +2,8 @@ import { VIDEO_LANGUAGES } from "./languages";
 import { TOPICS } from "./topics";
 
 /** A curated YouTube video. Filled by the admin page later — never invented. */
-export type Video = { youtubeId: string; title: string; channel: string };
+/** start/end: the part of the video to watch, in seconds (optional; whole video when missing). */
+export type Video = { youtubeId: string; title: string; channel: string; start?: number; end?: number };
 export type VideoSlots = { main: Video | null; backup: Video | null };
 
 /** Curated picks: CURATED[topicId][languageId]. Empty until an admin fills it. */
