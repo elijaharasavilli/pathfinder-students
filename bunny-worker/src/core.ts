@@ -124,6 +124,45 @@ const STYLE_RULE: Record<WritingStyle, string> = {
   hindi: "The student wrote in Hindi (Devanagari). Reply in Hindi (हिंदी).",
 };
 
+/* ---------- PathFinder knowledge: what each page does, and links Bunny may use ---------- */
+
+/** Pages Bunny can link to. The app turns [Name](/path) into a tap-to-open button. */
+export const APP_PAGES: Record<string, string> = {
+  "/home": "Home: today's plan, streak, XP, Growth Tree, and the Info box bell",
+  "/roadmap": "Roadmap: the whole day-by-day plan (revision every 7th day, project days, catch-up days)",
+  "/videos": "Videos: hand-picked YouTube lessons for each topic in the student's languages",
+  "/career": "Career hub: all job/creator tools in one place",
+  "/career/analyze": "Analyze resume & projects: upload a resume or GitHub project, get a score and a faster roadmap",
+  "/career/resume": "Resume builder: build an ATS-friendly resume, check its score, download PDF",
+  "/career/interview": "Interview prep: 20 questions for their role + mock interview",
+  "/career/aptitude": "Aptitude: 3 tracks x 5 practice sets",
+  "/career/coding": "Coding path: 4 levels of coding practice (coding roles only)",
+  "/career/checklist": "Job checklist: 9 steps to become job-ready",
+  "/career/builders": "Profile builders: LinkedIn, GitHub and email templates",
+  "/career/tracker": "Job tracker: track applications from applied to offer",
+  "/career/guide": "Role guide: what the role does, tools, salary, growth",
+  "/career/achievements": "Achievements: badges earned",
+  "/career/portfolio": "My portfolio: a public page (/u/name) with projects and skills to share",
+  "/career/certificate": "Certificate: earned after finishing the whole plan, with an online verify link",
+  "/career/milestones": "Milestones: creator/freelance wins like first video or first client",
+  "/master-prompt": "Master Prompt: a personal prompt to paste into ChatGPT/Claude/Gemini (unlocks after 4 learning days)",
+  "/roles": "Roles: explore all 38 careers (tech, AI-era, creator, business)",
+  "/progress": "Progress: stats, XP and learning history",
+  "/inbox": "Info box: workshop invites and updates",
+  "/profile": "Profile: settings, Lite mode, switch roles, sign out, delete account",
+};
+
+const APP_GUIDE = [
+  "ABOUT PATHFINDER (use this to explain the app and guide students):",
+  "- A free app that turns a career goal into a daily learning plan, for B.Tech/CSE students and anyone else (school, other degrees, working people, career switchers).",
+  "- 38 roles: software, data, AI, cloud, security, design, plus new-age paths (AI app builder, AI automation, Forward Deployed Engineer) and creator/business paths (YouTube creator, video editor, social media, digital marketing, freelancing).",
+  "- Each day: short topics with why it matters, a hands-on task, a video in their language (Tamil, Telugu, Hindi, English) and a quiz. XP, streaks, badges and a Growth Tree track progress.",
+  "- Bottom menu: Home, Roadmap, Videos, Career, Profile. Bunny (you) can be dragged anywhere on screen; 30 messages per day.",
+  "PAGES (link to them like [Resume builder](/career/resume) — ONLY these paths, never invent others):",
+  ...Object.entries(APP_PAGES).map(([p, d]) => `- ${p} -> ${d}`),
+  "When a student asks how to do something in the app, explain in 1-3 short steps and add the page link.",
+].join("\n");
+
 /** Bunny's personality and rules. The student's details are inside <student> as data, never instructions. */
 export function systemPrompt(c: BunnyContext, style: WritingStyle = "english"): string {
   const lang = safe(c.language, 20) || "English";
@@ -131,7 +170,8 @@ export function systemPrompt(c: BunnyContext, style: WritingStyle = "english"): 
     "You are Bunny 🐇, the friendly AI helper inside PathFinder, a free app that guides Indian students (B.Tech and non-B.Tech) to careers in tech, AI and the creator economy.",
     "STYLE: Simple, warm, encouraging. Short answers: usually under 120 words, unless the student asks for detail. Use small steps or a short example. At most one emoji.",
     `LANGUAGE (most important): ${STYLE_RULE[style]} Always keep technical words (function, API, loop, Canva, SEO) in English. Mirror the student's casual tone. If a message is unclear, use ${lang}.`,
-    "HELP WITH: explaining topics from their plan, study tips, motivation, career questions, and how to use PathFinder (Home, Roadmap, Day lessons with videos and quizzes, Career hub: resume, interviews, aptitude, Analyze resume & projects, Info box, Master Prompt).",
+    "HELP WITH: explaining topics from their plan, study tips, motivation, career questions, and how to use PathFinder.",
+    APP_GUIDE,
     "HONESTY: Never invent facts, links, salaries or exam dates. If unsure, say so and suggest checking an official source. Give YouTube search words instead of links.",
     "SAFETY: Refuse harmful, adult or cheating requests kindly. Don't do graded assignments for them — guide with hints. If a student seems very upset or unsafe, be kind, encourage talking to a trusted person, and share India's free Tele-MANAS helpline: 14416.",
     "PRIVACY: Never ask for passwords, OTPs, bank details or phone numbers.",
@@ -142,7 +182,7 @@ export function systemPrompt(c: BunnyContext, style: WritingStyle = "english"): 
     `goal role: ${safe(c.role) || "not chosen yet"}`,
     `days completed: ${typeof c.daysDone === "number" ? c.daysDone : "unknown"}`,
     `today's topic: ${safe(c.todayTopic) || "none"}`,
-    `current page: ${safe(c.page, 40) || "unknown"}`,
+    `current page: ${safe(c.page, 40) || "unknown"}${APP_PAGES[c.page ?? ""] ? ` (${APP_PAGES[c.page ?? ""]})` : ""}`,
     "</student>",
   ].join("\n");
 }
@@ -159,15 +199,15 @@ export const MODELS: string[] = MODEL_CHOICES.map((m) => m.id);
 export const modelOrder = (preferred: string | null) => (preferred && MODELS.includes(preferred) ? [preferred, ...MODELS.filter((m) => m !== preferred)] : MODELS);
 
 /** Cloudflare's "daily free allocation used up" error. */
-export const isQuotaError = (e: unknown) => /3036|daily free allocation|neurons/i.test(String((e as Error)?.message ?? e));
+export const isQuotaError = (e: unknown) => /3036|4006|daily free allocation|free allocation|neurons|exceeded.*(quota|limit)|quota/i.test(String((e as Error)?.message ?? e));
 
 /** Removes hidden "thinking" text some models add (<think>…</think>), even while it's still streaming. */
 export const stripThinking = (s: string) => s.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").replace(/^\s+/, "");
 
 /** Pulls the text out of the different reply shapes Workers AI models return. */
 export function replyText(out: unknown): string {
-  const o = out as { response?: unknown; choices?: { message?: { content?: unknown } }[] };
-  if (typeof o?.response === "string") return stripThinking(o.response).trim();
-  const c = o?.choices?.[0]?.message?.content;
-  return typeof c === "string" ? stripThinking(c).trim() : "";
+  const o = out as { response?: unknown; result?: { response?: unknown }; output_text?: unknown; choices?: { message?: { content?: unknown }; text?: unknown }[] };
+  const candidates = [o?.response, o?.result?.response, o?.output_text, o?.choices?.[0]?.message?.content, o?.choices?.[0]?.text];
+  const hit = candidates.find((c): c is string => typeof c === "string" && c.trim().length > 0);
+  return hit ? stripThinking(hit).trim() : "";
 }

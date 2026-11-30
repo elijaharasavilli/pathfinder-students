@@ -99,7 +99,7 @@ export default {
             const stream = (await env.AI.run(model, { ...input, stream: true })) as ReadableStream;
             await saveCount(env, key, used + 1);
             return new Response(stream, { headers: { ...h, "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "X-Bunny-Remaining": String(remaining), "X-Bunny-Limit": String(limit) } });
-          } catch (e) { lastErr = e; if (isQuotaError(e)) return json({ code: "resting" }, 503, h); }
+          } catch (e) { lastErr = e; console.warn(`bunny: ${model} stream failed:`, String((e as Error)?.message ?? e)); if (isQuotaError(e)) return json({ code: "resting" }, 503, h); }
         }
         console.warn("bunny: no stream", lastErr);
         return json({ code: "busy" }, 502, h);
@@ -107,8 +107,12 @@ export default {
 
       let reply = "";
       for (const model of order) {
-        try { reply = replyText(await env.AI.run(model, input)); if (reply) break; }
-        catch (e) { lastErr = e; if (isQuotaError(e)) return json({ code: "resting" }, 503, h); }
+        try {
+          const out = await env.AI.run(model, input);
+          reply = replyText(out);
+          if (reply) break;
+          console.warn(`bunny: ${model} gave no text:`, JSON.stringify(out).slice(0, 300));
+        } catch (e) { lastErr = e; console.warn(`bunny: ${model} failed:`, String((e as Error)?.message ?? e)); if (isQuotaError(e)) return json({ code: "resting" }, 503, h); }
       }
       if (!reply) { console.warn("bunny: no reply", lastErr); return json({ code: "busy" }, 502, h); }
       await saveCount(env, key, used + 1); // count only answered messages

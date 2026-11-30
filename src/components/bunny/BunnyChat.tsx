@@ -1,12 +1,12 @@
-import { useRouterState } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, Mic, MicOff, RotateCcw, Square, Trash2, Volume2, X } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Mic, MicOff, RotateCcw, Square, Trash2, Volume2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CopyButton } from "@/components/pf/CareerBits";
 import { useApp } from "@/context/app-store";
 import { topicById } from "@/data/topics";
 import { useLearner } from "@/hooks/use-learner";
-import { askBunnyStream, fallbackPrompt, type BunnyContext, type BunnyMsg } from "@/lib/bunny";
+import { askBunny, askBunnyStream, fallbackPrompt, splitReply, type BunnyContext, type BunnyMsg, type BunnyResult } from "@/lib/bunny";
 import { dur, ease } from "@/lib/motion";
 import { canListen, canSpeak, listen, micErrorText, speak, stopSpeaking } from "@/lib/speech";
 import { load, save } from "@/lib/storage";
@@ -33,10 +33,27 @@ function BunnyPose({ pose, size = 56 }: { pose: Pose; size?: number }) {
   );
 }
 
+/** Bunny's answer with **bold** text and tap-to-open buttons for app pages. */
+function ReplyText({ text, onOpenPage }: { text: string; onOpenPage: (to: string) => void }) {
+  return (
+    <>
+      {splitReply(text).map((s, i) =>
+        s.kind === "link" ? (
+          <button key={i} type="button" onClick={() => onOpenPage(s.to)} className="mx-0.5 inline-flex min-h-8 items-center gap-1 rounded-full bg-ember/15 px-2.5 align-baseline text-[13px] font-semibold text-ember">
+            {s.label}<ArrowUpRight className="size-3.5" />
+          </button>
+        ) : s.kind === "bold" ? <strong key={i}>{s.text}</strong> : <span key={i}>{s.text}</span>,
+      )}
+    </>
+  );
+}
+
 export default function BunnyChat({ open, onClose }: { open: boolean; onClose: () => void }) {
   const learner = useLearner();
   const { preferences, plan, learn } = useApp();
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
+  const openPage = (to: string) => { onClose(); void navigate({ to: to as "/home" }); };
   const [msgs, setMsgs] = useState<BunnyMsg[]>(() => load<BunnyMsg[]>(KEY, []));
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -69,19 +86,21 @@ export default function BunnyChat({ open, onClose }: { open: boolean; onClose: (
   useEffect(() => () => { stopRef.current?.(); stopSpeaking(); }, []);
   useEffect(() => { if (!open) { stopRef.current?.(); stopSpeaking(); setSpeakingAt(null); } }, [open]);
 
-  const send = async (raw?: string) => {
+  const send = async (raw?: string, base: BunnyMsg[] = msgs) => {
     const q = (raw ?? text).trim();
     if (!q || busy) return;
     stopRef.current?.();
-    const next = [...msgs, { role: "user" as const, content: q.slice(0, 1500), at: Date.now() }];
+    const next = [...base, { role: "user" as const, content: q.slice(0, 1500), at: Date.now() }];
     setMsgs(next); setText(""); setBusy(true); setProblem(null); setPose("think");
     const at = Date.now() + 1;
     let started = false;
-    const res = await askBunnyStream(next, context, (sofar) => {
+    let res: BunnyResult = await askBunnyStream(next, context, (sofar) => {
       // First words arrived: show the answer growing, word by word.
       if (!started) { started = true; setBusy(false); setMsgs((m) => [...m, { role: "assistant", content: sofar, at }]); }
       else setMsgs((m) => m.map((x) => (x.at === at ? { ...x, content: sofar } : x)));
     });
+    // Word-by-word failed before any words arrived → quietly ask again the normal way.
+    if (!res.ok && !started && (res.code === "busy" || res.code === "network")) res = await askBunny(next, context);
     setBusy(false);
     if (res.ok) {
       setMsgs((m) => (m.some((x) => x.at === at) ? m.map((x) => (x.at === at ? { ...x, content: res.reply } : x)) : [...m, { role: "assistant", content: res.reply, at }]));
@@ -151,7 +170,7 @@ export default function BunnyChat({ open, onClose }: { open: boolean; onClose: (
                 {msgs.map((m) => (
                   <motion.li key={m.at} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
                     <div className={cn("max-w-[85%] whitespace-pre-wrap break-words rounded-[18px] px-4 py-2.5 text-[14.5px] leading-relaxed", m.role === "user" ? "rounded-br-[6px] bg-ember text-background" : "rounded-bl-[6px] border border-border bg-surface")}>
-                      {m.content}
+                      {m.role === "assistant" ? <ReplyText text={m.content} onOpenPage={openPage} /> : m.content}
                       {m.role === "assistant" && canSpeak() && (
                         <button type="button" onClick={() => readAloud(m)} aria-label={speakingAt === m.at ? "Stop reading" : "Read aloud"} className="mt-1.5 flex min-h-8 items-center gap-1 text-[12px] text-muted-foreground">
                           {speakingAt === m.at ? <Square className="size-3.5" /> : <Volume2 className="size-3.5" />}{speakingAt === m.at ? "Stop" : "Listen"}
@@ -178,7 +197,7 @@ export default function BunnyChat({ open, onClose }: { open: boolean; onClose: (
                   </p>
                   {resting && <div className="mt-3"><CopyButton text={fallbackPrompt(lastQuestion, context, learner.videoLanguages)} label="Copy question for ChatGPT / Gemini / Claude" className="w-full" /></div>}
                   {(problem === "busy" || problem === "network") && lastQuestion && (
-                    <button type="button" onClick={() => { setMsgs((m) => m.slice(0, -1)); void send(lastQuestion); }} className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border px-4 text-[14px]"><RotateCcw className="size-4" />Try again</button>
+                    <button type="button" onClick={() => { const i = msgs.map((m) => m.role).lastIndexOf("user"); void send(lastQuestion, i >= 0 ? msgs.slice(0, i) : msgs); }} className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border px-4 text-[14px]"><RotateCcw className="size-4" />Try again</button>
                   )}
                 </div>
               )}

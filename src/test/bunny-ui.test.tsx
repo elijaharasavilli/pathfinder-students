@@ -92,6 +92,21 @@ describe("Bunny chat screen", () => {
   });
 });
 
+describe("Try again", () => {
+  it("re-asks without showing the question twice", async () => {
+    const spy = vi.spyOn(bunnyLib, "askBunnyStream").mockResolvedValueOnce({ ok: false, code: "busy" }).mockImplementationOnce(async (_h, _c, onText) => { onText("Done!"); return { ok: true, reply: "Done!", remaining: 28, limit: 30 }; });
+    vi.spyOn(bunnyLib, "askBunny").mockResolvedValue({ ok: false, code: "busy" }); // the quiet normal-way retry also fails the first time
+    mount(<AppProvider><BunnyChat open onClose={() => {}} /></AppProvider>);
+    type(el.querySelector("textarea")!, "Explain this app");
+    await act(async () => { btn("Send").click(); }); await wait(30);
+    expect(el.textContent).toContain("Bunny is a bit busy");
+    await act(async () => { [...el.querySelectorAll("button")].find((b) => b.textContent?.includes("Try again"))!.click(); }); await wait(30);
+    expect(el.textContent!.split("Explain this app").length - 1).toBe(1);
+    expect(el.textContent).toContain("Done!");
+    expect((spy.mock.calls[1]![0] as { content: string }[]).filter((m) => m.content === "Explain this app")).toHaveLength(1);
+  });
+});
+
 describe("Bunny button", () => {
   it("shows on app pages for signed-in students, hidden on welcome, admin and when signed out", () => {
     mount(<AppProvider><BunnyButton /></AppProvider>);

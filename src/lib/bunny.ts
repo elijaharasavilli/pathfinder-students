@@ -40,6 +40,29 @@ export async function askBunny(history: BunnyMsg[], context: BunnyContext, fetch
   } finally { clearTimeout(timer); }
 }
 
+/* ---------- links to app pages inside Bunny's answers ---------- */
+
+/** Pages Bunny may link to (must match APP_PAGES in bunny-worker/src/core.ts — a test checks this). */
+export const APP_LINKS = ["/home", "/roadmap", "/videos", "/career", "/career/analyze", "/career/resume", "/career/interview", "/career/aptitude", "/career/coding", "/career/checklist", "/career/builders", "/career/tracker", "/career/guide", "/career/achievements", "/career/portfolio", "/career/certificate", "/career/milestones", "/master-prompt", "/roles", "/progress", "/inbox", "/profile"] as const;
+
+export type Segment = { kind: "text"; text: string } | { kind: "bold"; text: string } | { kind: "link"; label: string; to: string };
+
+/** Splits Bunny's reply into text, **bold** and [page](/path) buttons. Unknown or outside links show as plain text. */
+export function splitReply(text: string): Segment[] {
+  const out: Segment[] = [];
+  const re = /\[([^\]\n]{1,60})\]\(([^)\s]{1,200})\)|\*\*([^*\n]{1,200})\*\*/g;
+  let last = 0;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    if (m.index > last) out.push({ kind: "text", text: text.slice(last, m.index) });
+    if (m[3] !== undefined) out.push({ kind: "bold", text: m[3] });
+    else if ((APP_LINKS as readonly string[]).includes(m[2]!)) out.push({ kind: "link", label: m[1]!, to: m[2]! });
+    else out.push({ kind: "text", text: m[1]! });
+    last = re.lastIndex;
+  }
+  if (last < text.length) out.push({ kind: "text", text: text.slice(last) });
+  return out;
+}
+
 /* ---------- word-by-word (streamed) answers ---------- */
 
 /** Removes hidden "thinking" text some models add, even mid-stream. */
@@ -64,8 +87,19 @@ export function pieceOf(payload: string): string | null {
   } catch { return ""; }
 }
 
-/** Ask Bunny and receive the answer word by word through onText(fullTextSoFar). Never throws. */
+/**
+ * Ask Bunny word by word; if streaming gives nothing (network/format hiccup), automatically
+ * ask again the normal way so the student still gets an answer. Never throws.
+ */
 export async function askBunnyStream(history: BunnyMsg[], context: BunnyContext, onText: (text: string) => void, fetchImpl: typeof fetch = fetch): Promise<BunnyResult> {
+  const streamed = await streamOnce(history, context, onText, fetchImpl);
+  if (streamed.ok || streamed.code !== "busy") return streamed;
+  const plain = await askBunny(history, context, fetchImpl);
+  if (plain.ok) onText(plain.reply);
+  return plain;
+}
+
+async function streamOnce(history: BunnyMsg[], context: BunnyContext, onText: (text: string) => void, fetchImpl: typeof fetch = fetch): Promise<BunnyResult> {
   const t = await token();
   if (!t) return { ok: false, code: "signin" };
   const ctrl = new AbortController();

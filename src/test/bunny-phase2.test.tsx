@@ -90,3 +90,26 @@ describe("drag Bunny anywhere", () => {
     expect(snapSpot(200, 2000, 400, 800).top).toBeCloseTo((800 - 56 - 100) / 800); // dragged off the bottom
   });
 });
+
+describe("Bunny never gets stuck on 'busy'", () => {
+  it("if word-by-word fails, it asks again the normal way and still answers", async () => {
+    const seen: string[] = [];
+    let call = 0;
+    const f = vi.fn(async () => {
+      call++;
+      if (call === 1) return new Response("", { headers: { "Content-Type": "text/event-stream" } }); // empty stream
+      return new Response(JSON.stringify({ reply: "Hello!", remaining: 28, limit: 30 }), { headers: { "Content-Type": "application/json" } });
+    });
+    const r = await askBunnyStream([{ role: "user", content: "hi", at: 1 }], {}, (t) => seen.push(t), f as unknown as typeof fetch);
+    expect(r).toEqual({ ok: true, reply: "Hello!", remaining: 28, limit: 30 });
+    expect(seen.at(-1)).toBe("Hello!");
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+  it("understands more reply shapes and quota messages from Cloudflare", async () => {
+    const { replyText, isQuotaError } = await import("../../bunny-worker/src/core");
+    expect(replyText({ result: { response: "A" } })).toBe("A");
+    expect(replyText({ choices: [{ text: "B" }] })).toBe("B");
+    expect(replyText({ response: "   " , choices: [{ message: { content: "C" } }] })).toBe("C");
+    expect(isQuotaError(new Error("4006: you have used up your daily free allocation of 10,000 neurons"))).toBe(true);
+  });
+});
