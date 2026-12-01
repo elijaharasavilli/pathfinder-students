@@ -21,6 +21,7 @@ import { friendlyAuthError, signInWithGoogle, signOut } from "@/lib/auth";
 import { dur, ease, spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { ErrorsAdmin } from "@/components/admin/ErrorsAdmin";
+import { AdminExport } from "@/components/admin/AdminExport";
 
 type Tab = "overview" | "students" | "announcements" | "videos" | "errors";
 const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
@@ -160,7 +161,7 @@ function AdminApp({ onLock }: { onLock: () => void }) {
         {!demo && real !== null && !loadError && real.length === 0 && (tab === "overview" || tab === "students") && <p className="mt-6 rounded-[14px] border border-border bg-surface px-4 py-3 text-[14px] text-muted-foreground">No students yet. Share your app link — students appear here after they sign up.</p>}
         <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: dur.medium, ease: ease.enter }} className="mt-6">
-            {tab === "overview" && !demo && <><BunnyAdmin /><TestingSwitches /></>}
+            {tab === "overview" && !demo && <><BunnyAdmin /><TestingSwitches /><AdminExport /></>}
             {tab === "overview" && <Overview students={students} onOpen={openStudent} />}
             {tab === "students" && <Students students={students} open={open} onOpen={setOpen} onClose={() => setOpen(null)} live={!demo} />}
             {tab === "videos" && <><ResearchImport /><VideoManager /></>}

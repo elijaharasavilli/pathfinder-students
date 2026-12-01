@@ -8,7 +8,7 @@ import { load, save } from "@/lib/storage";
 /** Pages anyone can open without an account. */
 const PUBLIC = new Set(["/", "/signup", "/admin", "/icon-preview"]);
 /** Anyone can open portfolio pages and certificate checks (recruiters don't need an account). */
-export const isPublicPath = (p: string) => PUBLIC.has(p) || p.startsWith("/u/") || p.startsWith("/verify/");
+export const isPublicPath = (p: string) => PUBLIC.has(p) || p === "/privacy" || p.startsWith("/u/") || p.startsWith("/verify/");
 /** Pages we never "resume" to (one-off animations). */
 const SKIP_RESUME = new Set(["/generating", "/chosen"]);
 

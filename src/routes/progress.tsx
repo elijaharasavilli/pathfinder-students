@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { ArrowLeftRight, Check, Snowflake } from "lucide-react";
 import { toast } from "sonner";
@@ -19,6 +19,7 @@ import { useLenis } from "@/hooks/use-lenis";
 import { dur, ease, listContainer, listItem, spring, vibrate } from "@/lib/motion";
 import { dayTasks, levelForXp } from "@/lib/progress";
 import { calm } from "@/lib/device";
+import { canTick } from "@/lib/dayRules";
 
 export const Route = createFileRoute("/progress")({
   validateSearch: (s: Record<string, unknown>): { welcome?: boolean } => (s["welcome"] === true || s["welcome"] === "true" ? { welcome: true } : {}),
@@ -65,9 +66,12 @@ function ProgressPage() {
     });
   }, [welcome]);
 
+  const navigate = useNavigate();
   const completeTask = (e: React.MouseEvent) => {
     const nextTask = todayTasks.find((t) => !doneIds.includes(t.id));
     if (!nextTask) return;
+    // Only project steps can be ticked here; the rest are done on the day page.
+    if (!canTick(nextTask.id)) { void navigate({ to: "/day/$day", params: { day: String(currentDay) } }); return; }
     const t = xpRef.current?.getBoundingClientRect();
     setBurst({ from: { x: e.clientX - 30, y: e.clientY - 14 }, to: { x: (t?.left ?? 0) + 10, y: (t?.top ?? 0) + 10 } });
     toggleTask(currentDay, nextTask.id);
@@ -141,7 +145,7 @@ function ProgressPage() {
                 <p className="mt-1 line-clamp-2 font-body text-[16px] font-semibold">{progress.todayTopic}</p>
                 <button type="button" onClick={completeTask} disabled={done >= progress.tasksToday}
                   className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border bg-raised px-4 text-[14px] font-semibold transition-colors hover:border-foreground/20 disabled:text-success">
-                  <Check className="size-4" /> {done >= progress.tasksToday ? "Day complete" : "Mark next task done"}
+                  <Check className="size-4" /> {done >= progress.tasksToday ? "Day complete" : "Go to the next step"}
                 </button>
               </div>
             </motion.div>

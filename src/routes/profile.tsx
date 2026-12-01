@@ -27,6 +27,7 @@ import { setOrigin } from "@/lib/origin";
 import { spring, vibrate } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { MyUploads } from "@/components/pf/MyUploads";
+import { dateStamp, downloadJson, myExport } from "@/lib/exportData";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -55,7 +56,7 @@ function Section({ label, children, className }: { label: string; children: Reac
 }
 
 function ProfilePage() {
-  const { profile, displayRoleIds, swapRoles, preferences, setPref, answers, setAnswer, plan, sounds, setSounds, resetProgress, learn, finder, retakeFinder } = useApp();
+  const { profile, displayRoleIds, swapRoles, preferences, setPref, answers, setAnswer, plan, sounds, setSounds, resetProgress, learn, finder, retakeFinder, snapshot } = useApp();
   const initials = (profile.name.trim() || "Path Finder").split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("");
   const roles = displayRoleIds.slice(0, 2).map((id) => roleById(id)).filter((r) => !!r);
   const [pending, setPending] = useState<null | { days?: number; hours?: string }>(null);
@@ -157,6 +158,13 @@ function ProfilePage() {
       </Section>
 
       <MyUploads />
+      <section className="mt-6 rounded-[20px] border border-border bg-surface p-5">
+        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">— Your data</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" onClick={() => { downloadJson(`pathfinder-my-data-${dateStamp()}.json`, myExport(snapshot)); toast.success("Your data was downloaded"); }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-[14px] font-semibold"><Download className="size-4" />Export my data</button>
+          <Link to="/privacy" className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-[14px] font-semibold">Privacy</Link>
+        </div>
+      </section>
       <Section label="— Settings">
         <button type="button" role="switch" aria-checked={lite} onClick={() => setLite(!lite)} className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-left">
           <Feather className="size-[18px] text-muted-foreground" />

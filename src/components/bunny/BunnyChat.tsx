@@ -12,9 +12,11 @@ import { dur, ease } from "@/lib/motion";
 import { canListen, canSpeak, listen, micErrorText, speak, stopSpeaking } from "@/lib/speech";
 import { load, save } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { needsEmailVerification, refreshVerified, resendVerification } from "@/lib/auth";
+import { getFirebase } from "@/lib/firebase";
 
 type Pose = "idle" | "think" | "jump" | "sleep";
-type Problem = "daily-limit" | "resting" | "signin" | "busy" | "network" | null;
+type Problem = "daily-limit" | "resting" | "signin" | "busy" | "network" | "verify-email" | null;
 const KEY = "bunny";
 const SUGGESTIONS = ["Explain today's topic simply", "How do I use PathFinder?", "Give me a 2-minute study tip", "I feel stuck. Motivate me!"];
 
@@ -46,6 +48,35 @@ function ReplyText({ text, onOpenPage }: { text: string; onOpenPage: (to: string
         ) : s.kind === "bold" ? <strong key={i}>{s.text}</strong> : <span key={i}>{s.text}</span>,
       )}
     </>
+  );
+}
+
+/** Shown when the email isn't verified yet: resend the email, or confirm after clicking the link. */
+function VerifyEmailCard({ onVerified }: { onVerified: () => void }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const resend = async () => {
+    setBusy(true);
+    try { await resendVerification(); setMsg("Sent! Check your inbox (and spam), tap the link, then come back."); }
+    catch { setMsg("Couldn't send right now. Wait a minute and try again."); }
+    finally { setBusy(false); }
+  };
+  const confirm = async () => {
+    setBusy(true);
+    try { if (await refreshVerified()) onVerified(); else setMsg("Not verified yet. Tap the link in the email first."); }
+    catch { setMsg("Couldn't check right now. Try again."); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="mt-4 rounded-[18px] border border-ember/40 bg-surface p-4 text-center">
+      <p className="text-[15px] font-semibold">Verify your email to chat with Bunny</p>
+      <p className="mt-1 text-[13px] text-muted-foreground">We sent a link to your email when you signed up. This keeps Bunny free for real students.</p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => void resend()} disabled={busy} className="min-h-11 rounded-full border border-border text-[14px] font-semibold disabled:opacity-50">Resend email</button>
+        <button type="button" onClick={() => void confirm()} disabled={busy} className="min-h-11 rounded-full bg-ember text-[14px] font-semibold text-background disabled:opacity-50">I've verified</button>
+      </div>
+      {msg && <p className="mt-2 text-[13px] text-muted-foreground">{msg}</p>}
+    </div>
   );
 }
 
@@ -90,6 +121,8 @@ export default function BunnyChat({ open, onClose }: { open: boolean; onClose: (
   const send = async (raw?: string, base: BunnyMsg[] = msgs) => {
     const q = (raw ?? text).trim();
     if (!q || busy) return;
+    // Bunny needs a verified email (Google accounts already are).
+    if (!navTarget(q) && needsEmailVerification(getFirebase().auth.currentUser)) { setProblem("verify-email"); return; }
     stopRef.current?.();
     const next = [...base, { role: "user" as const, content: q.slice(0, 1500), at: Date.now() }];
     // "Go to roadmap" / "roadmap open cheyyi": open the page right away (no AI message used).
@@ -195,7 +228,8 @@ export default function BunnyChat({ open, onClose }: { open: boolean; onClose: (
                 )}
               </ul>
 
-              {problem && (
+              {problem === "verify-email" && <VerifyEmailCard onVerified={() => setProblem(null)} />}
+              {problem && problem !== "verify-email" && (
                 <div className="mt-4 rounded-[18px] border border-border bg-surface p-4 text-center">
                   {resting && <div className="flex justify-center"><BunnyPose pose="sleep" size={84} /></div>}
                   <p className="mt-1 text-[15px] font-semibold">

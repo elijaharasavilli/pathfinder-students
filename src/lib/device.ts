@@ -49,3 +49,9 @@ export function calm(): boolean {
   if (typeof window === "undefined") return false;
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches || isLite();
 }
+
+/** Slow network or Data Saver: skip heavy visuals (pure, unit-tested). */
+export function isSlowConnection(conn: { saveData?: boolean; effectiveType?: string } | undefined | null): boolean {
+  if (!conn) return false;
+  return !!conn.saveData || ["slow-2g", "2g", "3g"].includes(conn.effectiveType ?? "");
+}

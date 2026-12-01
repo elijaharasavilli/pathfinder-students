@@ -32,6 +32,8 @@ export type CareerState = {
   milestones: Record<string, string>;
   /** Issued completion certificate id, if any. */
   certificateId: string | null;
+  /** Privacy consent given at sign-up (version of the policy, date, under-18 + parent agreement). */
+  consent?: { version: string; at: string; under18: boolean; parent: boolean };
 };
 export type ResumeUpload = { fileName: string; text: string; at: string };
 export type ProjectUpload = { id: string; source: ProjectSource; at: string };

@@ -7,7 +7,7 @@ import { topicById, topicsForSkill } from "@/data/topics";
 import type { TypeId } from "@/data/thinkingTypes";
 import { selectAnswer, type Feedback, type FinderResult } from "@/lib/roleFinder";
 import { EMPTY_CAREER, type CareerState } from "@/lib/career";
-import { canTick, checkSubmission, dayReady, stepXp } from "@/lib/dayRules";
+import { canTick, checkSubmission, dayReady, quizPassed, stepXp } from "@/lib/dayRules";
 
 export type Answers = { year: string | null; hours: string | null; knowsRole: "yes" | "no" | null };
 export type Profile = { name: string; phone: string; email: string };
@@ -33,6 +33,9 @@ export type Learn = {
   awarded?: Record<string, string[]>;
   /** Practice work the student submitted, per day number. Private to the student. */
   submissions?: Record<string, Submission>;
+  /** The latest quiz attempt (for the next-day "fresh set" nudge) and the nudge already shown. */
+  lastQuiz?: { topicId: string; score: number; at: string };
+  quizNudgeSeen?: string;
   xp: number; streak: number; bestStreak: number; freezesLeft: number; freezeWeek: string;
   activity: string[]; minutes: number; focusSessions: number;
   lastActive: string | null; checkedOn: string | null;
@@ -85,6 +88,9 @@ type Store = {
   progress: Progress; addXp: (n: number) => void;
   plan: PlanDay[]; currentDay: number; learn: Learn;
   toggleTask: (n: number, task: string) => boolean;
+  dismissQuizNudge: (key: string) => void;
+  markVideoOpened: (n: number) => boolean;
+  passQuiz: (n: number, score: number) => boolean;
   submitPractice: (n: number, text: string, meta: { topic: string; skill: string; fileName?: string }) => { ok: true } | { ok: false; reason: string };
   setSubmissionCheck: (n: number, check: NonNullable<Submission["aiCheck"]>) => void;
   editSubmission: (n: number, text: string, fileName?: string) => { ok: true } | { ok: false; reason: string };
@@ -241,6 +247,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return true;
   }, []);
 
+  /** Adds a step that was really done (video opened / quiz passed), giving XP once. */
+  const addStep = useCallback((n: number, task: "video" | "quiz") => {
+    const l = learnRef.current;
+    if (n !== l.doneCount + 1) return false;
+    const cur = l.tasks[String(n)] ?? [];
+    if (cur.includes(task)) return false;
+    const awardedToday = l.awarded?.[String(n)] ?? [];
+    const { award, xp } = stepXp(awardedToday, task, XP.task);
+    setLearn({
+      ...l,
+      tasks: { ...l.tasks, [String(n)]: [...cur, task] },
+      awarded: { ...(l.awarded ?? {}), [String(n)]: award ? [...awardedToday, task] : awardedToday },
+      xp: l.xp + xp, lastActive: isoDate(new Date()),
+    });
+    return true;
+  }, []);
+  /** Video step: completes when a video for the day is opened. */
+  const markVideoOpened = useCallback((n: number) => addStep(n, "video"), [addStep]);
+  /** Quiz step: completes ONLY when the quiz is passed (3 out of 5 or more). */
+  const passQuiz = useCallback((n: number, score: number) => (quizPassed(score) ? addStep(n, "quiz") : false), [addStep]);
+
   /** Practice step: the student submits their work. Saved privately with date, day, topic and skill. */
   const submitPractice = useCallback((n: number, text: string, meta: { topic: string; skill: string; fileName?: string }): { ok: true } | { ok: false; reason: string } => {
     const l = learnRef.current;
@@ -308,7 +335,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const setWeak = useCallback((id: string, on: boolean) => setLearn((l) => ({ ...l, weak: on ? [...new Set([...l.weak, id])] : l.weak.filter((w) => w !== id) })), []);
   const setNote = useCallback((id: string, text: string) => setLearn((l) => ({ ...l, notes: { ...l.notes, [id]: text } })), []);
-  const setQuizScore = useCallback((id: string, score: number) => setLearn((l) => ({ ...l, quizBest: { ...l.quizBest, [id]: Math.max(score, l.quizBest[id] ?? 0) } })), []);
+  const setQuizScore = useCallback((id: string, score: number) => setLearn((l) => ({ ...l, quizBest: { ...l.quizBest, [id]: Math.max(score, l.quizBest[id] ?? 0) }, lastQuiz: { topicId: id, score, at: isoDate(new Date()) } })), []);
+  const dismissQuizNudge = useCallback((key: string) => setLearn((l) => ({ ...l, quizNudgeSeen: key })), []);
   const toggleSaved = useCallback((id: string) => setLearn((l) => ({ ...l, saved: l.saved.includes(id) ? l.saved.filter((x) => x !== id) : [...l.saved, id] })), []);
   const markWatched = useCallback((id: string) => setLearn((l) => (l.watched.includes(id) ? l : { ...l, watched: [...l.watched, id] })), []);
   const addFocusSession = useCallback((minutes: number) => setLearn((l) => ({ ...l, focusSessions: l.focusSessions + 1, minutes: l.minutes + minutes, xp: l.xp + XP.focus })), []);
@@ -338,12 +366,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(
     () => ({
       hydrated, synced, syncedFor, setSynced, snapshot, replaceAll, clearAll, answers, setAnswer, preferences, setPref, roleIds: chosenIds, displayRoleIds: roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder,
-      profile, setProfile, career, updateCareer, progress, addXp, plan, currentDay, learn, toggleTask, submitPractice, editSubmission, setSubmissionCheck, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched,
+      profile, setProfile, career, updateCareer, progress, addXp, plan, currentDay, learn, toggleTask, dismissQuizNudge, markVideoOpened, passQuiz, submitPractice, editSubmission, setSubmissionCheck, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched,
       addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress,
       theme, toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")), sounds, setSounds,
     }),
     [hydrated, synced, syncedFor, snapshot, replaceAll, clearAll, answers, setAnswer, preferences, setPref, chosenIds, roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder, profile, career, updateCareer, progress, addXp, plan, currentDay, learn,
-      toggleTask, submitPractice, editSubmission, setSubmissionCheck, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched, addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress, theme, sounds],
+      toggleTask, dismissQuizNudge, markVideoOpened, passQuiz, submitPractice, editSubmission, setSubmissionCheck, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched, addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress, theme, sounds],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

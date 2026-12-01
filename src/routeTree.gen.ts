@@ -23,6 +23,7 @@ import { Route as InboxRouteImport } from './routes/inbox'
 import { Route as LanguagesRouteImport } from './routes/languages'
 import { Route as MasterPromptRouteImport } from './routes/master-prompt'
 import { Route as ModeRouteImport } from './routes/mode'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as RecapRouteImport } from './routes/recap'
@@ -119,6 +120,11 @@ const MasterPromptRoute = MasterPromptRouteImport.update({
 const ModeRoute = ModeRouteImport.update({
   id: '/mode',
   path: '/mode',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileRoute = ProfileRouteImport.update({
@@ -272,6 +278,7 @@ export interface FileRoutesByFullPath {
   '/languages': typeof LanguagesRoute
   '/master-prompt': typeof MasterPromptRoute
   '/mode': typeof ModeRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/progress': typeof ProgressRoute
   '/recap': typeof RecapRoute
@@ -315,6 +322,7 @@ export interface FileRoutesByTo {
   '/languages': typeof LanguagesRoute
   '/master-prompt': typeof MasterPromptRoute
   '/mode': typeof ModeRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/progress': typeof ProgressRoute
   '/recap': typeof RecapRoute
@@ -359,6 +367,7 @@ export interface FileRoutesById {
   '/languages': typeof LanguagesRoute
   '/master-prompt': typeof MasterPromptRoute
   '/mode': typeof ModeRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/progress': typeof ProgressRoute
   '/recap': typeof RecapRoute
@@ -404,6 +413,7 @@ export interface FileRouteTypes {
     | '/languages'
     | '/master-prompt'
     | '/mode'
+    | '/privacy'
     | '/profile'
     | '/progress'
     | '/recap'
@@ -447,6 +457,7 @@ export interface FileRouteTypes {
     | '/languages'
     | '/master-prompt'
     | '/mode'
+    | '/privacy'
     | '/profile'
     | '/progress'
     | '/recap'
@@ -490,6 +501,7 @@ export interface FileRouteTypes {
     | '/languages'
     | '/master-prompt'
     | '/mode'
+    | '/privacy'
     | '/profile'
     | '/progress'
     | '/recap'
@@ -534,6 +546,7 @@ export interface RootRouteChildren {
   LanguagesRoute: typeof LanguagesRoute
   MasterPromptRoute: typeof MasterPromptRoute
   ModeRoute: typeof ModeRoute
+  PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   ProgressRoute: typeof ProgressRoute
   RecapRoute: typeof RecapRoute
@@ -661,6 +674,13 @@ declare module '@tanstack/react-router' {
       path: '/mode'
       fullPath: '/mode'
       preLoaderRoute: typeof ModeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile': {
@@ -870,6 +890,7 @@ const rootRouteChildren: RootRouteChildren = {
   LanguagesRoute: LanguagesRoute,
   MasterPromptRoute: MasterPromptRoute,
   ModeRoute: ModeRoute,
+  PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   ProgressRoute: ProgressRoute,
   RecapRoute: RecapRoute,

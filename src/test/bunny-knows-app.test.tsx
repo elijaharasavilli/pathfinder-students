@@ -5,7 +5,7 @@ import routeTreeSource from "@/routeTree.gen.ts?raw";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const h = vi.hoisted(() => ({ navigate: vi.fn() }));
-vi.mock("@/lib/firebase", () => ({ getFirebase: () => ({ db: {}, auth: { currentUser: { getIdToken: async () => "TOKEN" } } }) }));
+vi.mock("@/lib/firebase", () => ({ getFirebase: () => ({ db: {}, auth: { currentUser: { getIdToken: async () => "TOKEN", emailVerified: true } } }) }));
 vi.mock("@/context/auth", () => ({ useAuth: () => ({ ready: true, user: { uid: "u1" }, isAdmin: false, promptMode: "auto" }) }));
 vi.mock("@tanstack/react-router", () => ({ useRouterState: ({ select }: { select: (s: { location: { pathname: string } }) => string }) => select({ location: { pathname: "/career" } }), useNavigate: () => h.navigate, Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));

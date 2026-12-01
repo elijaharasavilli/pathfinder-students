@@ -73,8 +73,30 @@ describe("sign-up screen", () => {
     type(el.querySelector<HTMLInputElement>("#phone")!, "9876543210");
     type(el.querySelector<HTMLInputElement>("#email")!, "e@x.com");
     type(pw(), "tamil2026");
+    act(() => { [...el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')][0]!.click(); }); // agree to the Privacy Policy
     submit();
     expect(h.signUp).toHaveBeenCalledWith(expect.objectContaining({ email: "e@x.com", password: "tamil2026" }));
+  });
+  it("NEW: can't create an account without agreeing to the Privacy Policy", () => {
+    mount();
+    type(el.querySelector<HTMLInputElement>("#name")!, "Elijah A");
+    type(el.querySelector<HTMLInputElement>("#email")!, "e@x.com");
+    type(pw(), "tamil2026");
+    submit();
+    expect(h.signUp).not.toHaveBeenCalled();
+  });
+  it("NEW: under-18 students also need a parent or guardian's agreement", () => {
+    mount();
+    type(el.querySelector<HTMLInputElement>("#name")!, "Asha");
+    type(el.querySelector<HTMLInputElement>("#email")!, "a@x.com");
+    type(pw(), "school2026");
+    const boxes = () => [...el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+    act(() => { boxes()[0]!.click(); boxes()[1]!.click(); }); // agree + under 18
+    submit();
+    expect(h.signUp).not.toHaveBeenCalled();
+    act(() => { boxes()[2]!.click(); }); // parent agrees
+    submit();
+    expect(h.signUp).toHaveBeenCalled();
   });
 });
 

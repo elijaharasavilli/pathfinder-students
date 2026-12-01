@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { detectCapabilities, type Capabilities } from "@/lib/device";
+import { detectCapabilities, isSlowConnection, type Capabilities } from "@/lib/device";
 import type { ShapeSpec } from "@/lib/particles/shapes";
 import { useApp } from "@/context/app-store";
 import { cn } from "@/lib/utils";
@@ -19,13 +19,19 @@ export function ParticleScene({ spec, className, density = 1, size, speed }: Pro
   const { theme } = useApp();
 
   useEffect(() => {
-    setCap(detectCapabilities());
+    // Faster first load: show the page first, start the 3D scene when the browser is idle.
+    // On slow networks or Data Saver, keep the light static glow instead (saves students' data).
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    const start = () => { const c = detectCapabilities(); setCap(isSlowConnection(conn) ? { ...c, webgl: false } : c); };
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    const idleId = w.requestIdleCallback ? w.requestIdleCallback(start, { timeout: 1500 }) : window.setTimeout(start, 600);
     const el = ref.current;
     const io = new IntersectionObserver(([e]) => setInView(!!e?.isIntersecting));
     if (el) io.observe(el);
     const onVis = () => setTabVisible(document.visibilityState === "visible");
     document.addEventListener("visibilitychange", onVis);
     return () => {
+      if (w.cancelIdleCallback) w.cancelIdleCallback(idleId); else window.clearTimeout(idleId);
       io.disconnect();
       document.removeEventListener("visibilitychange", onVis);
     };

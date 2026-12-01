@@ -13,6 +13,7 @@ import {
   signInWithRedirect,
   getRedirectResult,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
   updateProfile,
@@ -82,7 +83,29 @@ export async function signUpWithEmail(input: {
   );
   await updateProfile(cred.user, { displayName: input.name.trim() });
   await ensureUserDoc(cred.user, { name: input.name.trim(), phone: input.phone?.trim() });
+  // Verify the email before Bunny can be used (stops fake accounts using up the free AI pool).
+  await sendEmailVerification(cred.user).catch(() => {});
   return cred.user;
+}
+
+/** Bunny needs a verified email. Google accounts are always verified. */
+export function needsEmailVerification(user: Pick<User, "emailVerified"> | null): boolean {
+  return !!user && !user.emailVerified;
+}
+
+/** Sends the verification email again. */
+export async function resendVerification(): Promise<void> {
+  const u = getFirebase().auth.currentUser;
+  if (u && !u.emailVerified) await sendEmailVerification(u);
+}
+
+/** After clicking the email link: refresh the account so the app (and Bunny) see "verified". */
+export async function refreshVerified(): Promise<boolean> {
+  const u = getFirebase().auth.currentUser;
+  if (!u) return false;
+  await u.reload();
+  await u.getIdToken(true); // new login token, so Bunny's server sees email_verified = true
+  return getFirebase().auth.currentUser?.emailVerified ?? false;
 }
 
 export async function signInWithEmail(email: string, password: string): Promise<User> {

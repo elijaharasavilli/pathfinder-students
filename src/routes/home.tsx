@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { ArrowRight, BookOpen, Clock, Snowflake, Trophy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +18,8 @@ import { dur, ease, listContainer, listItem, vibrate } from "@/lib/motion";
 import { dayTitle } from "@/lib/plan";
 import { dayTasks, levelForXp, XP } from "@/lib/progress";
 import { InboxBell } from "@/components/pf/InboxBits";
+import { canTick } from "@/lib/dayRules";
+import { WelcomeBack } from "@/components/pf/WelcomeBack";
 
 export const Route = createFileRoute("/home")({
   head: () => ({
@@ -54,7 +56,10 @@ function HomePage() {
   const [burst, setBurst] = useState<null | { from: { x: number; y: number }; to: { x: number; y: number } }>(null);
   const { complete, overlay } = useDayComplete();
 
+  const navigate = useNavigate();
   const onTask = (id: string) => (e: React.MouseEvent) => {
+    // Video, quiz and practice are done on the day page (open / pass / submit), never by a tick here.
+    if (!canTick(id)) { void navigate({ to: "/day/$day", params: { day: String(currentDay) } }); return; }
     const on = toggleTask(currentDay, id);
     if (on) {
       const t = xpRef.current?.getBoundingClientRect();
@@ -75,6 +80,7 @@ function HomePage() {
         <div className="flex items-center gap-2"><InboxBell /><ThemeToggle /></div>
       </header>
 
+      <WelcomeBack />
       <div className="mt-5"><CatchUpBanner /></div>
       <InstallCard />
 

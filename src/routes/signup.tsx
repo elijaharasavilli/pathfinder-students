@@ -14,6 +14,7 @@ import { friendlyAuthError, resetPassword, signInWithEmail, signInWithGoogle, si
 import { passwordProblem, passwordStrength } from "@/lib/password";
 import { dur, ease, listContainer, listItem } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { PRIVACY_VERSION } from "@/lib/brand";
 
 export const Route = createFileRoute("/signup")({
   validateSearch: (s: Record<string, unknown>): { mode?: "signin" } => (s["mode"] === "signin" ? { mode: "signin" } : {}),
@@ -138,7 +139,21 @@ function SignUp() {
   const { mode } = Route.useSearch();
   const signin = mode === "signin";
   const fields = signin ? SIGNIN_FIELDS : SIGNUP_FIELDS;
-  const { profile } = useApp();
+  const { profile, updateCareer } = useApp();
+  // Consent (sign-up only): Privacy Policy, plus a parent/guardian for students under 18.
+  const [agree, setAgree] = useState(false);
+  const [under18, setUnder18] = useState(false);
+  const [parent, setParent] = useState(false);
+  const consentOk = signin || (agree && (!under18 || parent));
+  const needConsent = () => {
+    if (consentOk) {
+      if (!signin) updateCareer((c) => ({ ...c, consent: { version: PRIVACY_VERSION, at: new Date().toISOString(), under18, parent: under18 ? parent : false } }));
+      return false;
+    }
+    setShake((s) => s + 1);
+    toast.error(!agree ? "Please agree to the Privacy Policy to continue." : "A parent or guardian needs to agree for students under 18.");
+    return true;
+  };
   const [values, setValues] = useState({ ...profile, password: "" });
   const [touched, setTouched] = useState<Record<Field, boolean>>({ name: false, phone: false, email: false, password: false });
   const [shake, setShake] = useState(0);
@@ -161,6 +176,7 @@ function SignUp() {
     if (busy) return;
     setTouched({ name: true, phone: true, email: true, password: true });
     if (!fields.every(validFor)) { setShake((s) => s + 1); return; }
+    if (needConsent()) return;
     setBusy("email");
     try {
       if (signin) {
@@ -174,6 +190,7 @@ function SignUp() {
 
   const google = async () => {
     if (busy) return;
+    if (needConsent()) return;
     setBusy("google");
     try {
       const u = await signInWithGoogle();
@@ -218,6 +235,22 @@ function SignUp() {
           <button type="button" onClick={() => void forgot()} className="mt-3 self-end px-1 py-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground">
             Forgot password?
           </button>
+        )}
+
+        {signin ? (
+          <p className="mt-4 text-[12.5px] text-muted-foreground">By continuing you agree to our <Link to="/privacy" className="font-semibold text-foreground underline-offset-4 hover:underline">Privacy Policy</Link>.</p>
+        ) : (
+          <fieldset className="mt-5 space-y-2.5 text-[14px]">
+            <legend className="sr-only">Consent</legend>
+            <label className="flex min-h-11 items-start gap-3"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 size-5 accent-[var(--color-ember)]" />
+              <span>I agree to the <Link to="/privacy" className="font-semibold underline underline-offset-4">Privacy Policy</Link>.</span></label>
+            <label className="flex min-h-11 items-start gap-3"><input type="checkbox" checked={under18} onChange={(e) => { setUnder18(e.target.checked); if (!e.target.checked) setParent(false); }} className="mt-0.5 size-5 accent-[var(--color-ember)]" />
+              <span>I am under 18.</span></label>
+            {under18 && (
+              <label className="flex min-h-11 items-start gap-3 rounded-[12px] border border-xp/40 bg-xp/10 p-3"><input type="checkbox" checked={parent} onChange={(e) => setParent(e.target.checked)} className="mt-0.5 size-5 accent-[var(--color-ember)]" />
+                <span>My parent or guardian has read the Privacy Policy and agrees that I can use PathFinder.</span></label>
+            )}
+          </fieldset>
         )}
 
         <div className="my-6 flex items-center gap-3">

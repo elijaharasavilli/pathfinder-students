@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Copy, ExternalLink, Flag, HelpCircle, Lock, Timer, X, Upload, Sparkles } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MonoLabel } from "@/components/pf/Bits";
 import { BottomSheet } from "@/components/pf/BottomSheet";
 import { Button } from "@/components/pf/Button";
@@ -31,6 +31,9 @@ import { checkPractice } from "@/lib/practiceCheck";
 import { bunnyCheck } from "@/lib/bunny";
 import { useMyReviews } from "@/hooks/use-reviews";
 import { WorkBadges } from "@/components/pf/WorkBadges";
+import { QUIZ_PASS } from "@/lib/dayRules";
+import { freshSet } from "@/lib/quizShuffle";
+import { load, save } from "@/lib/storage";
 
 export const Route = createFileRoute("/day/$day")({
   head: ({ params }) => ({
@@ -50,7 +53,7 @@ function DayPage() {
   useLenis();
   const { day: param } = Route.useParams();
   const n = Number.parseInt(param, 10);
-  const { plan, currentDay, learn, toggleTask, hydrated } = useApp();
+  const { plan, currentDay, learn, toggleTask, markVideoOpened, passQuiz, hydrated } = useApp();
   const navigate = useNavigate();
   const reduced = useReducedMotion();
   const [origin] = useState(() => takeOrigin());
@@ -70,7 +73,8 @@ function DayPage() {
   const tasks = dayTasks(day.kind);
   const topics = day.topicIds.map((id) => topicById(id)).filter((t): t is Topic => !!t);
   const topic = topics[active] ?? topics[0];
-  const markTask = (id: string) => { if (isCurrent && !doneIds.includes(id)) toggleTask(day.n, id); };
+  /** Video completes when a video is opened; quiz only when passed. */
+  const markVideo = () => { if (isCurrent) markVideoOpened(day.n); };
 
   return (
     <motion.main
@@ -114,7 +118,7 @@ function DayPage() {
           <>
             <section className="mt-8 px-6">
               <MonoLabel>— Videos</MonoLabel>
-              <div className="mt-3"><TopicVideos topicId={topic.id} title={topic.title} roleName={role?.name} onOpen={() => markTask("video")} /></div>
+              <div className="mt-3"><TopicVideos topicId={topic.id} title={topic.title} roleName={role?.name} onOpen={markVideo} /></div>
             </section>
 
             <section className="mx-6 mt-6 rounded-[20px] border border-border bg-surface p-5 edge-highlight">
@@ -123,7 +127,7 @@ function DayPage() {
               <PracticeBox day={day.n} topic={topic.title} task={topic.task} skillId={topic.skillId} skill={skillById(topic.skillId)?.name ?? ""} roleName={role?.name} isCurrent={isCurrent} done={done || doneIds.includes("practice")} />
             </section>
 
-            <MiniQuiz key={topic.id} topic={topic} onPass={() => markTask("quiz")} />
+            <MiniQuiz key={topic.id} topic={topic} onPass={(score) => { if (isCurrent) passQuiz(day.n, score); }} />
             <WeakAndNotes topicId={topic.id} />
           </>
         ) : (
@@ -166,7 +170,7 @@ function PracticeBox({ day, topic, task, skillId, skill, roleName, isCurrent, do
     const r = await bunnyCheck(task, saved.text, language);
     setChecking(false);
     if (r.ok) setSubmissionCheck(day, { verdict: r.verdict, feedback: r.feedback, at: new Date().toISOString() });
-    else setErr(r.code === "daily-limit" ? "You've used today's Bunny messages. Try the check tomorrow." : r.code === "resting" ? "Bunny is resting till 5:30 AM. Try the check later." : "Bunny couldn't check it right now. Please try again.");
+    else setErr(r.code === "verify-email" ? "Verify your email first (open Bunny to resend the link), then check again." : r.code === "daily-limit" ? "You've used today's Bunny messages. Try the check tomorrow." : r.code === "resting" ? "Bunny is resting till 5:30 AM. Try the check later." : "Bunny couldn't check it right now. Please try again.");
   };
   const language = videoLanguageById(preferences.videoLanguages[0] ?? "en")?.label;
   const prompt = practicePrompt({ task, topic, skill, roleName, language });
@@ -274,14 +278,18 @@ function Missing({ text, locked }: { text: string; locked?: boolean }) {
   );
 }
 
-const PASS = 3;
-function MiniQuiz({ topic, onPass }: { topic: Topic; onPass: () => void }) {
+const PASS = QUIZ_PASS;
+function MiniQuiz({ topic, onPass }: { topic: Topic; onPass: (score: number) => void }) {
   const { learn, setQuizScore } = useApp();
+  // seed 0 = normal order; a retake (or the "fresh set" nudge) shuffles questions and options.
+  const [seed, setSeed] = useState(0);
+  useEffect(() => { if (load<string | null>("freshQuiz", null) === topic.id) { save("freshQuiz", null); setSeed(Date.now() % 2147483647); } }, [topic.id]);
+  const quiz = useMemo(() => freshSet(topic.quiz, seed), [topic.quiz, seed]);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
-  const finished = i >= topic.quiz.length;
-  const q = topic.quiz[i];
+  const finished = i >= quiz.length;
+  const q = quiz[i];
   const best = learn.quizBest[topic.id];
 
   const choose = (k: number) => {
@@ -295,9 +303,9 @@ function MiniQuiz({ topic, onPass }: { topic: Topic; onPass: () => void }) {
     const ni = i + 1;
     setPicked(null);
     setI(ni);
-    if (ni >= topic.quiz.length) {
+    if (ni >= quiz.length) {
       setQuizScore(topic.id, score);
-      if (score >= PASS) onPass();
+      if (score >= PASS) onPass(score);
     }
   };
 
@@ -335,7 +343,7 @@ function MiniQuiz({ topic, onPass }: { topic: Topic; onPass: () => void }) {
           <motion.div key="done" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={spring.smooth} className="mt-4">
             <p className="font-display text-[40px] font-semibold leading-none tabular-nums">{score}<span className="text-muted-foreground"> / {topic.quiz.length}</span></p>
             <p className={cn("mt-2 text-[15px]", score >= PASS ? "text-success" : "text-muted-foreground")}>{score >= PASS ? "Passed. +50 XP" : `Get ${PASS} right to pass. Try again?`}</p>
-            <Button variant="secondary" className="mt-4 w-full" onClick={() => { setI(0); setScore(0); setPicked(null); }}>Retake quiz</Button>
+            <Button variant="secondary" className="mt-4 w-full" onClick={() => { setI(0); setScore(0); setPicked(null); setSeed(Date.now() % 2147483647); }}>Try a fresh set</Button>
           </motion.div>
         )}
       </AnimatePresence>

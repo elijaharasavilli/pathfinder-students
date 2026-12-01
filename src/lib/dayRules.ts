@@ -8,10 +8,14 @@ export const MIN_SUBMISSION = 20;
 /** Per-day cap keeps each student's saved progress well under the online storage limit. */
 export const MAX_SUBMISSION = 6000;
 
-/** Steps that a student may tick directly (video opened, quiz passed, project steps). */
-export const TICKABLE = new Set(["video", "quiz", "plan", "build", "share"]);
+/** Steps a student may tick directly: only project-day steps. Video completes by opening a video, quiz by passing it, practice by submitting work. */
+export const TICKABLE = new Set(["plan", "build", "share"]);
 
-/** Should a tick be allowed? practice is never a plain tick. */
+/** Mini quiz pass mark (out of 5). */
+export const QUIZ_PASS = 3;
+export const quizPassed = (score: number) => score >= QUIZ_PASS;
+
+/** Should a tick be allowed? Video, quiz and practice are never plain ticks. */
 export function canTick(task: string): boolean {
   return TICKABLE.has(task);
 }
@@ -49,3 +53,18 @@ export const careerUnlocked = (planUnlocked: boolean, t: Testing) => planUnlocke
 /** Career Hub tile lock chip: hidden when testing/admin open it, when always open, or once the plan reaches its unlock point. */
 export const tileLocked = (o: { open: boolean; always?: boolean; pct: number; unlockAt?: number }) =>
   !o.open && !o.always && o.pct < (o.unlockAt ?? 60);
+
+/** Next-day nudge: yesterday's (or a recent) quiz had 2+ wrong answers and the student hasn't seen this nudge. */
+export function quizNudge(last: { topicId: string; score: number; at: string } | undefined, seenKey: string | undefined, today: string) {
+  if (!last || last.at >= today || last.score > QUIZ_PASS) return null;
+  const ageDays = (Date.parse(today) - Date.parse(last.at)) / 86_400_000;
+  if (ageDays > 3) return null; // too old to nudge
+  const key = `${last.topicId}@${last.at}`;
+  return seenKey === key ? null : { ...last, key };
+}
+
+/** Whole days between the last active day and today (local dates "YYYY-MM-DD"). */
+export function daysAway(lastActive: string | null, today: string): number {
+  if (!lastActive) return 0;
+  return Math.max(0, Math.round((Date.parse(today) - Date.parse(lastActive)) / 86_400_000));
+}

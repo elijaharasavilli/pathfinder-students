@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const h = vi.hoisted(() => ({ user: { uid: "u1" } as null | { uid: string }, path: "/home", ask: vi.fn() }));
-vi.mock("@/lib/firebase", () => ({ getFirebase: () => ({ db: {}, auth: { currentUser: { getIdToken: async () => "TOKEN" } } }) }));
+vi.mock("@/lib/firebase", () => ({ getFirebase: () => ({ db: {}, auth: { currentUser: { getIdToken: async () => "TOKEN", emailVerified: true } } }) }));
 vi.mock("@/context/auth", () => ({ useAuth: () => ({ ready: true, user: h.user, isAdmin: false, promptMode: "auto" }) }));
 vi.mock("@tanstack/react-router", () => ({ useRouterState: ({ select }: { select: (s: { location: { pathname: string } }) => string }) => select({ location: { pathname: h.path } }), Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>, useNavigate: () => () => {} }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));

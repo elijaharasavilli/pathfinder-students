@@ -11,7 +11,7 @@ export type BunnyMsg = { role: "user" | "assistant"; content: string; at: number
 export type BunnyContext = { firstName?: string; stage?: string; role?: string; language?: string; todayTopic?: string; page?: string; daysDone?: number };
 export type BunnyResult =
   | { ok: true; reply: string; remaining: number | null; limit: number | null }
-  | { ok: false; code: "daily-limit" | "resting" | "signin" | "busy" | "network" };
+  | { ok: false; code: "daily-limit" | "resting" | "signin" | "busy" | "network" | "verify-email" };
 
 async function token(): Promise<string | null> {
   try { return (await getFirebase().auth.currentUser?.getIdToken()) ?? null; } catch { return null; }
@@ -34,6 +34,7 @@ export async function askBunny(history: BunnyMsg[], context: BunnyContext, fetch
     if (res.status === 429) return { ok: false, code: "daily-limit" };
     if (res.status === 503) return { ok: false, code: "resting" };
     if (res.status === 401) return { ok: false, code: "signin" };
+    if (res.status === 403 && data.code === "verify-email") return { ok: false, code: "verify-email" };
     return { ok: false, code: "busy" };
   } catch {
     return { ok: false, code: "network" };
@@ -113,11 +114,12 @@ async function streamOnce(history: BunnyMsg[], context: BunnyContext, onText: (t
     const num = (h: string) => { const v = res.headers.get(h); return v === null ? null : Number(v); };
     if (!(res.headers.get("Content-Type") ?? "").includes("text/event-stream") || !res.body) {
       // Not a stream: either an error code or a normal JSON answer.
-      const data = (await res.json().catch(() => ({}))) as { reply?: string; remaining?: number; limit?: number };
+      const data = (await res.json().catch(() => ({}))) as { reply?: string; remaining?: number; limit?: number; code?: string };
       if (res.ok && data.reply) { onText(data.reply); return { ok: true, reply: data.reply, remaining: data.remaining ?? null, limit: data.limit ?? null }; }
       if (res.status === 429) return { ok: false, code: "daily-limit" };
       if (res.status === 503) return { ok: false, code: "resting" };
       if (res.status === 401) return { ok: false, code: "signin" };
+      if (res.status === 403 && data.code === "verify-email") return { ok: false, code: "verify-email" };
       return { ok: false, code: "busy" };
     }
     const reader = res.body.getReader();
@@ -178,7 +180,7 @@ export async function setBunnySettings(s: { limit?: number; model?: string }, fe
 /* ---------- Level 2 practice check ---------- */
 
 export type Verdict = "complete" | "partial" | "mismatch";
-export type CheckResult = { ok: true; verdict: Verdict; feedback: string } | { ok: false; code: "daily-limit" | "resting" | "signin" | "busy" | "network" };
+export type CheckResult = { ok: true; verdict: Verdict; feedback: string } | { ok: false; code: "daily-limit" | "resting" | "signin" | "busy" | "network" | "verify-email" };
 
 /** Bunny reads the task and the work and gives a verdict. Uses one daily Bunny message. Never throws. */
 export async function bunnyCheck(task: string, work: string, language: string | undefined, fetchImpl: typeof fetch = fetch): Promise<CheckResult> {
@@ -186,11 +188,12 @@ export async function bunnyCheck(task: string, work: string, language: string | 
   if (!t) return { ok: false, code: "signin" };
   try {
     const res = await fetchImpl(`${BUNNY_URL}/check`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` }, body: JSON.stringify({ task, work, language }) });
-    const data = (await res.json().catch(() => ({}))) as { verdict?: string; feedback?: string };
+    const data = (await res.json().catch(() => ({}))) as { verdict?: string; feedback?: string; code?: string };
     if (res.ok && (data.verdict === "complete" || data.verdict === "partial" || data.verdict === "mismatch")) return { ok: true, verdict: data.verdict, feedback: data.feedback ?? "" };
     if (res.status === 429) return { ok: false, code: "daily-limit" };
     if (res.status === 503) return { ok: false, code: "resting" };
     if (res.status === 401) return { ok: false, code: "signin" };
+    if (res.status === 403 && data.code === "verify-email") return { ok: false, code: "verify-email" };
     return { ok: false, code: "busy" };
   } catch { return { ok: false, code: "network" }; }
 }

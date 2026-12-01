@@ -24,6 +24,7 @@ import { Toaster } from "../components/ui/sonner";
 import { BottomNav } from "../components/pf/BottomNav";
 import { LaunchScreen, PwaLayer } from "../components/pf/PwaBits";
 import { ErrorReporter } from "../components/pf/ErrorReporter";
+import { QuizNudge } from "../components/pf/QuizNudge";
 
 function NotFoundComponent() {
   return (
@@ -164,6 +165,7 @@ function RootComponent() {
           <AnnouncementPopup />
           <BunnyButton />
           <ErrorReporter />
+          <QuizNudge />
           <Toaster position="top-center" />
           </InboxProvider>
         </AppProvider>

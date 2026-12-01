@@ -8,10 +8,12 @@ describe("XP is earned only by real completion, once per step", () => {
     expect(stepXp([], "video", XP.task)).toEqual({ award: true, xp: 50 });
     expect(stepXp(["video"], "video", XP.task)).toEqual({ award: false, xp: 0 }); // untick + tick again = no extra XP
   });
-  it("practice can never be ticked directly, only submitted", () => {
+  it("only project steps can be ticked; video, quiz and practice need real actions", () => {
     expect(canTick("practice")).toBe(false);
-    expect(canTick("video")).toBe(true);
-    expect(canTick("quiz")).toBe(true);
+    // Video completes by opening a video and quiz by passing it — never by a tick (the Home/Progress bug).
+    expect(canTick("video")).toBe(false);
+    expect(canTick("quiz")).toBe(false);
+    expect(canTick("build")).toBe(true); // project-day steps stay tickable
     expect(TICKABLE.has("practice")).toBe(false);
   });
   it("a day completes only when every step is done (no free XP for skipped steps)", () => {
