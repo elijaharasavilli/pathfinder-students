@@ -7,7 +7,7 @@
  *   GET  /health                             → { ok: true }
  * Every request (except /health) needs "Authorization: Bearer <Firebase ID token>".
  */
-import { checkPrompt, parseVerdict, AuthError, clampLimit, cleanHistory, dayKey, DEFAULT_LIMIT, isQuotaError, MODELS, MODEL_CHOICES, modelOrder, pickStyle, replyText, systemPrompt, userKey, verifyFirebaseToken, type BunnyContext, type Jwk } from "./core";
+import { checkPrompt, emailVerified, parseVerdict, AuthError, clampLimit, cleanHistory, dayKey, DEFAULT_LIMIT, isQuotaError, MODELS, MODEL_CHOICES, modelOrder, pickStyle, replyText, systemPrompt, userKey, verifyFirebaseToken, type BunnyContext, type Jwk } from "./core";
 
 interface KV {
   get(key: string): Promise<string | null>;
@@ -72,8 +72,11 @@ export default {
 
     const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     let uid: string;
-    try { uid = (await verifyFirebaseToken(token, env.FIREBASE_PROJECT_ID, googleKeys)).sub; }
+    let verified = false;
+    try { const claims = await verifyFirebaseToken(token, env.FIREBASE_PROJECT_ID, googleKeys); uid = claims.sub; verified = emailVerified(claims); }
     catch (e) { return json({ code: "signin", error: e instanceof AuthError ? e.message : "auth failed" }, 401, h); }
+    // Chat and practice checks need a verified email (stops fake accounts using up the free daily pool).
+    if ((path === "/chat" || path === "/check") && !verified) return json({ code: "verify-email" }, 403, h);
 
     if (path === "/chat" && req.method === "POST") {
       const limit = await currentLimit(env);

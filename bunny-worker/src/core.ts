@@ -7,7 +7,7 @@
 
 /* ---------- Firebase login check (RS256 JWT, Google's public keys) ---------- */
 
-export type FirebaseClaims = { sub: string; aud: string; iss: string; exp: number; iat: number; email?: string; name?: string };
+export type FirebaseClaims = { sub: string; aud: string; iss: string; exp: number; iat: number; email?: string; name?: string; email_verified?: boolean };
 export type Jwk = JsonWebKey & { kid: string };
 
 const b64urlToBytes = (s: string) => {
@@ -242,3 +242,6 @@ export function parseVerdict(raw: string): { verdict: Verdict; feedback: string 
     return { verdict: v, feedback };
   } catch { return null; }
 }
+
+/** Bunny answers only verified emails (Google accounts are always verified). */
+export const emailVerified = (c: Pick<FirebaseClaims, "email_verified">) => c.email_verified === true;
