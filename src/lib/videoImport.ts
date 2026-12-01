@@ -158,3 +158,16 @@ export function applyVideoImport(current: VideoOverrides, rows: ImportRow[]): Vi
 export function videoCoverage(current: VideoOverrides): Record<string, number> {
   return Object.fromEntries(LANGS.map((l) => [l, TOPICS.filter((t) => current[t.id]?.[l]?.main).length]));
 }
+
+/** Topics with no main video yet, per language, grouped by skill (for the admin "missing videos" list). */
+export function missingVideos(current: VideoOverrides): { skillId: string; topics: { id: string; title: string; missing: string[] }[] }[] {
+  const bySkill = new Map<string, { id: string; title: string; missing: string[] }[]>();
+  for (const t of TOPICS) {
+    const missing = LANGS.filter((l) => !current[t.id]?.[l]?.main);
+    if (!missing.length) continue;
+    const list = bySkill.get(t.skillId) ?? [];
+    list.push({ id: t.id, title: t.title, missing: [...missing] });
+    bySkill.set(t.skillId, list);
+  }
+  return [...bySkill.entries()].map(([skillId, topics]) => ({ skillId, topics }));
+}

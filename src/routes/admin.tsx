@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
-import { Copy, FlaskConical, GraduationCap, LayoutDashboard, Loader2, Lock, LogOut, Megaphone, Menu, PlayCircle, RefreshCw, Users } from "lucide-react";
+import { Copy, FlaskConical, GraduationCap, LayoutDashboard, Loader2, Lock, LogOut, Megaphone, Menu, PlayCircle, RefreshCw, Users, Bug } from "lucide-react";
 import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
 import { Overview } from "@/components/admin/Overview";
@@ -20,19 +20,21 @@ import { listStudents } from "@/lib/adminCloud";
 import { friendlyAuthError, signInWithGoogle, signOut } from "@/lib/auth";
 import { dur, ease, spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { ErrorsAdmin } from "@/components/admin/ErrorsAdmin";
 
-type Tab = "overview" | "students" | "announcements" | "videos";
+type Tab = "overview" | "students" | "announcements" | "videos" | "errors";
 const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "students", label: "Students", icon: Users },
   { id: "announcements", label: "Announcements", icon: Megaphone },
   { id: "videos", label: "Videos", icon: PlayCircle },
+  { id: "errors", label: "Errors", icon: Bug },
 ];
 
 export const Route = createFileRoute("/admin")({
   validateSearch: (s: Record<string, unknown>): { tab?: Tab } => {
     const t = s["tab"];
-    return t === "students" || t === "videos" || t === "overview" || t === "announcements" ? { tab: t } : {};
+    return t === "students" || t === "videos" || t === "overview" || t === "announcements" || t === "errors" ? { tab: t } : {};
   },
   head: () => ({
     meta: [
@@ -163,6 +165,7 @@ function AdminApp({ onLock }: { onLock: () => void }) {
             {tab === "students" && <Students students={students} open={open} onOpen={setOpen} onClose={() => setOpen(null)} live={!demo} />}
             {tab === "videos" && <><ResearchImport /><VideoManager /></>}
             {tab === "announcements" && <Announcements />}
+            {tab === "errors" && <ErrorsAdmin />}
           </motion.div>
         </AnimatePresence>
       </main>

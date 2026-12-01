@@ -23,6 +23,7 @@ import { BunnyButton } from "../components/bunny/BunnyButton";
 import { Toaster } from "../components/ui/sonner";
 import { BottomNav } from "../components/pf/BottomNav";
 import { LaunchScreen, PwaLayer } from "../components/pf/PwaBits";
+import { ErrorReporter } from "../components/pf/ErrorReporter";
 
 function NotFoundComponent() {
   return (
@@ -162,6 +163,7 @@ function RootComponent() {
           <BottomNav />
           <AnnouncementPopup />
           <BunnyButton />
+          <ErrorReporter />
           <Toaster position="top-center" />
           </InboxProvider>
         </AppProvider>

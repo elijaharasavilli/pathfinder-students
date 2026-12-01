@@ -11,6 +11,7 @@ import { MonoLabel } from "./Bits";
 import { Button } from "./Button";
 import { CODE_LABEL, LevelPill, RoleIcon } from "./RoleBits";
 import { StatNumber } from "./StatNumber";
+import { Link } from "@tanstack/react-router";
 
 type Props = { role: Role | null; knownSkillIds: string[]; rank: number; onClose: () => void; onSetRank: (rank: 1 | 2) => void };
 
@@ -46,6 +47,7 @@ export function RoleDetailSheet({ role, knownSkillIds, rank, onClose, onSetRank 
               <MonoLabel className="mt-4 block">— {role.category}</MonoLabel>
               <h2 className="display-hero mt-2 text-[44px]">{role.name}</h2>
               <p className="mt-3 text-[15px] text-muted-foreground">{role.description}</p>
+              <Link to="/role/$id" params={{ id: role.id }} className="mt-3 inline-flex min-h-11 items-center gap-1 text-[14px] font-semibold text-ember">Full explanation: skills, languages, pay, time →</Link>
 
               <div className="mt-6 grid grid-cols-3 gap-3 border-t border-border pt-5">
                 <div className="flex flex-col">

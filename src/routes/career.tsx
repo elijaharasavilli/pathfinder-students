@@ -14,7 +14,8 @@ import { setOrigin } from "@/lib/origin";
 import { cn } from "@/lib/utils";
 import { milestoneSetFor } from "@/data/milestones";
 import { useTesting } from "@/hooks/use-testing";
-import { careerUnlocked } from "@/lib/dayRules";
+import { careerUnlocked, tileLocked } from "@/lib/dayRules";
+import { useAuth } from "@/context/auth";
 
 export const Route = createFileRoute("/career")({
   head: () => ({
@@ -31,13 +32,15 @@ export const Route = createFileRoute("/career")({
 });
 
 type HubPath = "/career/analyze" | "/career/portfolio" | "/career/certificate" | "/career/milestones" | "/career/checklist" | "/career/resume" | "/career/interview" | "/career/aptitude" | "/career/coding" | "/career/builders" | "/career/tracker" | "/career/guide" | "/career/achievements" | "/master-prompt";
-type Tile = { to: HubPath; title: string; meta: string; icon: LucideIcon; wide?: boolean; pro?: boolean; /** Open from day one (no 60% lock). */ always?: boolean };
+type Tile = { to: HubPath; title: string; meta: string; icon: LucideIcon; wide?: boolean; pro?: boolean; /** Open from day one (no lock). */ always?: boolean; /** Plan % when this tile unlocks (default 60). */ unlockAt?: number };
 
 function CareerPage() {
   const { career, learn, plan, displayRoleIds } = useApp();
   const c = useCareer();
   const testing = useTesting();
-  const isOpen = careerUnlocked(c.unlocked, testing);
+  const { isAdmin } = useAuth();
+  // Testing switch ON or admin: everything open. Otherwise each tile has its own unlock point.
+  const isOpen = careerUnlocked(c.unlocked, testing) || !!isAdmin;
   const milestones = milestoneSetFor(displayRoleIds);
   const codes = [c.role1, c.role2].some((r) => r && r.codeLevel !== "none");
   const done = c.checklist.filter((x) => x.done).length;
@@ -46,15 +49,15 @@ function CareerPage() {
     { to: "/career/portfolio", title: "My portfolio", meta: career.portfolio.slug ? `Live · /u/${career.portfolio.slug}` : "Your public page", icon: Globe, always: true },
     { to: "/career/certificate", title: "Certificate", meta: career.certificateId ? "Earned 🎉" : `${learn.doneCount} / ${plan.length} days`, icon: Award, always: true },
     ...(milestones ? [{ to: "/career/milestones", title: milestones.title, meta: `${milestones.items.filter((m) => career.milestones[m.id]).length} / ${milestones.items.length} reached`, icon: Trophy, wide: true, always: true } as Tile] : []),
-    { to: "/career/checklist", title: "Job checklist", meta: `${done} / 9 done`, icon: ListChecks, wide: true },
-    { to: "/career/resume", title: "Resume builder", meta: c.ats ? `Score ${c.ats.score}` : "Start here", icon: FileText },
-    { to: "/career/interview", title: "Interview prep", meta: `${c.role1 ? c.practicedFor(c.role1.id) : 0} / 20 practiced`, icon: MessagesSquare },
-    { to: "/career/aptitude", title: "Aptitude", meta: `${uniqueSets(career.aptitude)} / 15 sets`, icon: Sigma },
-    ...(codes ? [{ to: "/career/coding", title: "Coding path", meta: "4 levels", icon: Code2 } as Tile] : []),
-    { to: "/career/builders", title: "Profile builders", meta: "LinkedIn · GitHub · Email", icon: UserRound },
-    { to: "/career/tracker", title: "Job tracker", meta: `${appsSent(career.apps)} applied`, icon: Kanban, wide: !codes },
-    { to: "/career/guide", title: "Role guide", meta: c.role1?.name ?? "Before you apply", icon: MapIcon },
-    { to: "/career/achievements", title: "Achievements", meta: `${c.earned.length} / 9 badges`, icon: Award },
+    { to: "/career/checklist", title: "Job checklist", unlockAt: 50, meta: `${done} / 9 done`, icon: ListChecks, wide: true },
+    { to: "/career/resume", title: "Resume builder", unlockAt: 25, meta: c.ats ? `Score ${c.ats.score}` : "Start here", icon: FileText },
+    { to: "/career/interview", title: "Interview prep", unlockAt: 50, meta: `${c.role1 ? c.practicedFor(c.role1.id) : 0} / 20 practiced`, icon: MessagesSquare },
+    { to: "/career/aptitude", title: "Aptitude", always: true, meta: `${uniqueSets(career.aptitude)} / 15 sets`, icon: Sigma },
+    ...(codes ? [{ to: "/career/coding", title: "Coding path", always: true, meta: "4 levels", icon: Code2 } as Tile] : []),
+    { to: "/career/builders", title: "Profile builders", unlockAt: 25, meta: "LinkedIn · GitHub · Email", icon: UserRound },
+    { to: "/career/tracker", title: "Job tracker", unlockAt: 50, meta: `${appsSent(career.apps)} applied`, icon: Kanban, wide: !codes },
+    { to: "/career/guide", title: "Role guide", always: true, meta: c.role1?.name ?? "Before you apply", icon: MapIcon },
+    { to: "/career/achievements", title: "Achievements", always: true, meta: `${c.earned.length} / 9 badges`, icon: Award },
     { to: "/master-prompt", title: "Master Prompt", meta: "Your AI mentor brief", icon: Sparkles, wide: true, pro: true },
   ];
   const pct = Math.round(c.planPct * 100);
@@ -63,7 +66,7 @@ function CareerPage() {
     <TabScreen>
       <MonoLabel>— Career</MonoLabel>
       <RevealText lines={["Job ready,", isOpen ? "let's go." : "step by step."]} className="display-hero mt-3 text-[52px]" lineClassName={(i) => (i === 1 ? "text-muted-foreground" : "")} />
-      {!isOpen && <p className="mt-3 text-[14px] text-muted-foreground">Everything is open to explore. Sections fully unlock at 60% of your plan — you're at {pct}%.</p>}
+      {!isOpen && <p className="mt-3 text-[14px] text-muted-foreground">Everything is open to explore. Some tools are open now; others unlock at 25%, 50% or 60% of your plan. You're at {pct}%.</p>}
 
       {/* Readiness hero — the one standout */}
       <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.48, ease: ease.enter }}
@@ -106,7 +109,7 @@ function CareerPage() {
                 className={cn("flex h-full min-h-[128px] flex-col justify-between rounded-[20px] border bg-surface p-4 edge-highlight transition-colors group-hover:border-foreground/20", t.pro ? "border-xp/40" : "border-border")}>
                 <div className="flex items-start justify-between gap-2">
                   <span className={cn("grid size-11 place-items-center rounded-[14px] transition-transform group-hover:rotate-6", t.pro ? "bg-xp/15 text-xp" : "bg-foreground/5")}><t.icon className="size-5" /></span>
-                  {t.pro ? <span className="rounded-full bg-xp/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-xp">Pro</span> : !isOpen && !t.always && <LockChip compact={!t.wide} />}
+                  {t.pro ? <span className="rounded-full bg-xp/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-xp">Pro</span> : tileLocked({ open: isOpen, always: t.always, pct, unlockAt: t.unlockAt }) && <LockChip compact={!t.wide} at={t.unlockAt ?? 60} />}
                 </div>
                 <span className="mt-3 block min-w-0">
                   <span className="block text-[15px] font-semibold leading-tight">{t.title}</span>

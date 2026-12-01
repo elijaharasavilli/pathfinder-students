@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Check, Copy, ExternalLink, Flag, HelpCircle, Lock, Timer, X } from "lucide-react";
+import { Check, Copy, ExternalLink, Flag, HelpCircle, Lock, Timer, X, Upload, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { MonoLabel } from "@/components/pf/Bits";
 import { BottomSheet } from "@/components/pf/BottomSheet";
@@ -21,9 +21,16 @@ import { dayTitle } from "@/lib/plan";
 import { dayTasks } from "@/lib/progress";
 import { stuckPrompt } from "@/lib/prompts";
 import { cn } from "@/lib/utils";
-import { practicePrompt } from "@/lib/practicePrompt";
+import { practicePrompt, reviewPrompt } from "@/lib/practicePrompt";
 import { videoLanguageById } from "@/data/languages";
 import { CopyButton } from "@/components/pf/CareerBits";
+import { AiOpenButtons } from "@/components/pf/AiOpenButtons";
+import { CODE_EXTS, extractText, FileReadError } from "@/lib/docText";
+import { fitToCap, MAX_SUBMISSION } from "@/lib/dayRules";
+import { checkPractice } from "@/lib/practiceCheck";
+import { bunnyCheck } from "@/lib/bunny";
+import { useMyReviews } from "@/hooks/use-reviews";
+import { WorkBadges } from "@/components/pf/WorkBadges";
 
 export const Route = createFileRoute("/day/$day")({
   head: ({ params }) => ({
@@ -113,7 +120,7 @@ function DayPage() {
             <section className="mx-6 mt-6 rounded-[20px] border border-border bg-surface p-5 edge-highlight">
               <MonoLabel>— Practice task</MonoLabel>
               <p className="mt-2 text-[15px] leading-relaxed">{topic.task}</p>
-              <PracticeBox day={day.n} topic={topic.title} task={topic.task} skill={skillById(topic.skillId)?.name ?? ""} roleName={role?.name} isCurrent={isCurrent} done={done || doneIds.includes("practice")} />
+              <PracticeBox day={day.n} topic={topic.title} task={topic.task} skillId={topic.skillId} skill={skillById(topic.skillId)?.name ?? ""} roleName={role?.name} isCurrent={isCurrent} done={done || doneIds.includes("practice")} />
             </section>
 
             <MiniQuiz key={topic.id} topic={topic} onPass={() => markTask("quiz")} />
@@ -147,43 +154,109 @@ function DayPage() {
   );
 }
 
-/** Practice step: real work is submitted (text or code). A plain tick is not allowed. */
-function PracticeBox({ day, topic, task, skill, roleName, isCurrent, done }: { day: number; topic: string; task: string; skill: string; roleName?: string; isCurrent: boolean; done: boolean }) {
-  const { learn, submitPractice, editSubmission, preferences } = useApp();
+/** Practice step: real work is submitted (typed, pasted, or read from a file). A plain tick is not allowed. */
+function PracticeBox({ day, topic, task, skillId, skill, roleName, isCurrent, done }: { day: number; topic: string; task: string; skillId: string; skill: string; roleName?: string; isCurrent: boolean; done: boolean }) {
+  const { learn, submitPractice, editSubmission, setSubmissionCheck, preferences } = useApp();
+  const reviews = useMyReviews();
+  const [checking, setChecking] = useState(false);
+  /** Level 2: Bunny reads the task and the work (one daily Bunny message). Feedback only, never blocks. */
+  const askBunnyCheck = async () => {
+    if (!saved || checking) return;
+    setChecking(true); setErr(null);
+    const r = await bunnyCheck(task, saved.text, language);
+    setChecking(false);
+    if (r.ok) setSubmissionCheck(day, { verdict: r.verdict, feedback: r.feedback, at: new Date().toISOString() });
+    else setErr(r.code === "daily-limit" ? "You've used today's Bunny messages. Try the check tomorrow." : r.code === "resting" ? "Bunny is resting till 5:30 AM. Try the check later." : "Bunny couldn't check it right now. Please try again.");
+  };
   const language = videoLanguageById(preferences.videoLanguages[0] ?? "en")?.label;
   const prompt = practicePrompt({ task, topic, skill, roleName, language });
   const saved = learn.submissions?.[String(day)];
   const [text, setText] = useState("");
+  const [fileName, setFileName] = useState<string | undefined>(undefined);
   const [editing, setEditing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
   const locked = !isCurrent && !done;
-  const send = () => {
-    const r = saved && editing ? editSubmission(day, text) : submitPractice(day, text, { topic, skill });
-    if (!r.ok) { setErr(r.reason); return; }
-    setErr(null); setEditing(false); setText("");
+
+  /** Reads a code, text, PDF or Word file on this phone. Nothing is sent anywhere until you submit. */
+  const pickFile = async (f: File | undefined) => {
+    if (!f) return;
+    setErr(null); setNote(null); setReading(true);
+    try {
+      const raw = await extractText(f);
+      const fit = fitToCap(raw);
+      setText(fit.text); setFileName(f.name);
+      setNote(fit.trimmed ? `"${f.name}" is long, so the first ${MAX_SUBMISSION.toLocaleString("en-IN")} characters were kept. Check it, then submit.` : `Read "${f.name}". Check it below, then submit.`);
+    } catch (e) {
+      setErr(e instanceof FileReadError ? e.message : "Couldn't read this file. Try another file, or paste your work.");
+    } finally { setReading(false); }
   };
+
+  const [tips, setTips] = useState<string[]>([]);
+  const send = () => {
+    // Level 1: instant checks on the phone. Clear problems block; softer hints are tips.
+    const earlier = Object.values(learn.submissions ?? {}).filter((x) => x.day !== day).map((x) => x.text);
+    const chk = checkPractice({ task, skillId, text, earlier });
+    setTips(chk.tips);
+    if (!chk.ok) { setErr(chk.problems.join(" ")); return; }
+    const r = saved && editing ? editSubmission(day, text, fileName) : submitPractice(day, text, { topic, skill, fileName });
+    if (!r.ok) { setErr(r.reason); return; }
+    setErr(null); setNote(null); setEditing(false); setText(""); setFileName(undefined);
+  };
+
   if (saved && !editing) {
     return (
       <div className="mt-4">
         <p className="flex items-center gap-2 text-[14px] font-semibold text-success"><Check className="size-4" />Work submitted · {new Date(saved.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
+        {saved.fileName && <p className="mt-1 font-mono text-[12px] text-muted-foreground">{saved.fileName}</p>}
+        <WorkBadges s={saved} reviewedAt={reviews[String(day)]} />
+        {saved.aiCheck?.feedback && <p className="mt-2 text-[13px] text-muted-foreground">{saved.aiCheck.feedback}</p>}
         <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-[14px] border border-border bg-background/60 p-3 font-mono text-[12.5px]">{saved.text}</pre>
-        <button type="button" onClick={() => { setText(saved.text); setEditing(true); }} className="mt-3 inline-flex min-h-11 items-center rounded-full border border-border px-4 text-[14px] font-semibold">Replace my work</button>
+        {err && <p role="alert" className="mt-2 text-[13px] text-ember">{err}</p>}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" onClick={() => { setText(saved.text); setFileName(saved.fileName); setEditing(true); }} className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-[14px] font-semibold">Replace my work</button>
+          {!saved.aiCheck && (
+            <button type="button" onClick={() => void askBunnyCheck()} disabled={checking} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-ember/50 px-4 text-[14px] font-semibold text-ember disabled:opacity-50">
+              <Sparkles className="size-4" />{checking ? "Bunny is checking…" : "Check with Bunny"}
+            </button>
+          )}
+        </div>
+        <div className="mt-4 rounded-[14px] border border-border p-3">
+          <p className="text-[13px] font-semibold">Ask AI to review my work</p>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">Feedback and hints on your own code, not a rewrite.</p>
+          <AiOpenButtons prompt={reviewPrompt({ task, topic, skill, roleName, language }, saved.text)} />
+        </div>
       </div>
     );
   }
   return (
     <div className="mt-4">
-      {!locked && <div className="mb-4"><p className="mb-2 text-[13px] text-muted-foreground">Stuck? Copy this prompt into ChatGPT, Gemini or Claude. It guides you with hints, not the full answer.</p><CopyButton text={prompt} label="Copy practice prompt" className="w-full" /></div>}
-      <label className="block text-[13px] text-muted-foreground" htmlFor={`practice-${day}`}>Show your work: paste your code or your answer (at least 20 characters). Only you can see it.</label>
+      {!locked && (
+        <div className="mb-4">
+          <p className="mb-2 text-[13px] text-muted-foreground">Stuck? Ask an AI tutor. It guides you with hints, not the full answer.</p>
+          <CopyButton text={prompt} label="Copy practice prompt" className="w-full" />
+          <AiOpenButtons prompt={prompt} />
+        </div>
+      )}
+      <label className="block text-[13px] text-muted-foreground" htmlFor={`practice-${day}`}>Show your work: paste your code or answer, or upload a file (code, text, PDF or Word). Only you can see it.</label>
       <textarea id={`practice-${day}`} value={text} onChange={(e) => setText(e.target.value)} disabled={locked} rows={6} spellCheck={false}
         className="mt-2 w-full rounded-[14px] border border-border bg-background/60 p-3 font-mono text-[13px] outline-hidden focus:border-ember/60 disabled:opacity-50" />
+      {note && <p className="mt-2 text-[13px] text-success">{note}</p>}
       {err && <p role="alert" className="mt-2 text-[13px] text-ember">{err}</p>}
+      {tips.length > 0 && !err && <ul className="mt-2 list-disc pl-5 text-[13px] text-xp">{tips.map((t) => <li key={t}>{t}</li>)}</ul>}
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={send} disabled={locked || !text.trim()}
+        <label className={cn("inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-full border border-border px-5 text-[14px] font-semibold", (locked || reading) && "pointer-events-none opacity-40")}>
+          <Upload className="size-4" />{reading ? "Reading file…" : "Upload a file"}
+          <input type="file" className="sr-only" disabled={locked || reading}
+            accept={[".pdf", ".docx", ".txt", ".md", ...CODE_EXTS].join(",")}
+            onChange={(e) => { void pickFile(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+        <button type="button" onClick={send} disabled={locked || !text.trim() || reading}
           className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-ember px-5 text-[14px] font-semibold text-background disabled:opacity-40">
           <Check className="size-4" />{editing ? "Save changes" : "Submit my work"}
         </button>
-        {editing && <button type="button" onClick={() => { setEditing(false); setErr(null); }} className="inline-flex min-h-[48px] items-center rounded-full border border-border px-5 text-[14px]">Cancel</button>}
+        {editing && <button type="button" onClick={() => { setEditing(false); setErr(null); setNote(null); }} className="inline-flex min-h-[48px] items-center rounded-full border border-border px-5 text-[14px]">Cancel</button>}
       </div>
     </div>
   );

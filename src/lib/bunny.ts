@@ -174,3 +174,25 @@ export async function setBunnySettings(s: { limit?: number; model?: string }, fe
     return res.ok ? ((await res.json()) as { limit: number; model: string }) : null;
   } catch { return null; }
 }
+
+/* ---------- Level 2 practice check ---------- */
+
+export type Verdict = "complete" | "partial" | "mismatch";
+export type CheckResult = { ok: true; verdict: Verdict; feedback: string } | { ok: false; code: "daily-limit" | "resting" | "signin" | "busy" | "network" };
+
+/** Bunny reads the task and the work and gives a verdict. Uses one daily Bunny message. Never throws. */
+export async function bunnyCheck(task: string, work: string, language: string | undefined, fetchImpl: typeof fetch = fetch): Promise<CheckResult> {
+  const t = await token();
+  if (!t) return { ok: false, code: "signin" };
+  try {
+    const res = await fetchImpl(`${BUNNY_URL}/check`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` }, body: JSON.stringify({ task, work, language }) });
+    const data = (await res.json().catch(() => ({}))) as { verdict?: string; feedback?: string };
+    if (res.ok && (data.verdict === "complete" || data.verdict === "partial" || data.verdict === "mismatch")) return { ok: true, verdict: data.verdict, feedback: data.feedback ?? "" };
+    if (res.status === 429) return { ok: false, code: "daily-limit" };
+    if (res.status === 503) return { ok: false, code: "resting" };
+    if (res.status === 401) return { ok: false, code: "signin" };
+    return { ok: false, code: "busy" };
+  } catch { return { ok: false, code: "network" }; }
+}
+
+export const VERDICT_LABEL: Record<Verdict, string> = { complete: "Looks complete", partial: "Partly done", mismatch: "Doesn't match the task" };

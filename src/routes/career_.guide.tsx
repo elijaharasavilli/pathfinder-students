@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { ExternalLink } from "lucide-react";
 import { MonoLabel } from "@/components/pf/Bits";
@@ -18,6 +18,7 @@ function GuidePage() {
   if (!role1) return null;
   return (
     <CareerScreen label="— Role guide" title={["Your way", "into " + shortName(role1.name) + "."]}>
+      <Link to="/role/$id" params={{ id: role1.id }} className="mt-4 inline-flex min-h-11 items-center text-[14px] font-semibold text-ember">Full role explained: skills, languages, pay, time →</Link>
       <Section label="— Before you apply">
         <ol className="space-y-3">
           {beforeYouApply(role1).map((s, i) => (

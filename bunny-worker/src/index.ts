@@ -3,10 +3,11 @@
  *   POST /chat   { messages, context, stream? } → { reply, remaining, limit }  (or a word-by-word stream)
  *   GET  /usage                              → { limit, model, models, students, messages }   (admins only)
  *   POST /limit  { limit?, model? }          → { limit, model }                (admins only)
+ *   POST /check  { task, work, language? }   → { verdict, feedback, remaining }  (practice check)
  *   GET  /health                             → { ok: true }
  * Every request (except /health) needs "Authorization: Bearer <Firebase ID token>".
  */
-import { AuthError, clampLimit, cleanHistory, dayKey, DEFAULT_LIMIT, isQuotaError, MODELS, MODEL_CHOICES, modelOrder, pickStyle, replyText, systemPrompt, userKey, verifyFirebaseToken, type BunnyContext, type Jwk } from "./core";
+import { checkPrompt, parseVerdict, AuthError, clampLimit, cleanHistory, dayKey, DEFAULT_LIMIT, isQuotaError, MODELS, MODEL_CHOICES, modelOrder, pickStyle, replyText, systemPrompt, userKey, verifyFirebaseToken, type BunnyContext, type Jwk } from "./core";
 
 interface KV {
   get(key: string): Promise<string | null>;
@@ -117,6 +118,26 @@ export default {
       if (!reply) { console.warn("bunny: no reply", lastErr); return json({ code: "busy" }, 502, h); }
       await saveCount(env, key, used + 1); // count only answered messages
       return json({ reply, remaining, limit }, 200, h);
+    }
+
+    // Level 2 practice check: counts as one Bunny message.
+    if (path === "/check" && req.method === "POST") {
+      const limit = await currentLimit(env);
+      const key = userKey(uid);
+      const used = Number((await env.BUNNY.get(key)) ?? 0);
+      if (used >= limit) return json({ code: "daily-limit", limit, remaining: 0 }, 429, h);
+      let body: { task?: unknown; work?: unknown; language?: unknown };
+      try { body = await req.json(); } catch { return json({ code: "bad-request" }, 400, h); }
+      if (typeof body.task !== "string" || typeof body.work !== "string" || body.work.trim().length < 5) return json({ code: "bad-request" }, 400, h);
+      const p = checkPrompt(body.task, body.work, typeof body.language === "string" ? body.language : undefined);
+      const input = { messages: [{ role: "system", content: p.system }, { role: "user", content: p.user }], max_tokens: 200, temperature: 0.1 };
+      for (const model of modelOrder(await currentModel(env))) {
+        try {
+          const out = parseVerdict(replyText(await env.AI.run(model, input)));
+          if (out) { await saveCount(env, key, used + 1); return json({ ...out, remaining: Math.max(0, limit - used - 1) }, 200, h); }
+        } catch (e) { console.warn(`bunny: check failed on ${model}`, String(e)); if (isQuotaError(e)) return json({ code: "resting" }, 503, h); }
+      }
+      return json({ code: "busy" }, 502, h);
     }
 
     if (path === "/usage" && req.method === "GET") {

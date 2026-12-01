@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { MonoLabel } from "@/components/pf/Bits";
 import { Button } from "@/components/pf/Button";
 import { topicById } from "@/data/topics";
-import { applyVideoImport, parseVideoImport, videoCoverage, type ImportResult } from "@/lib/videoImport";
+import { applyVideoImport, missingVideos, parseVideoImport, videoCoverage, type ImportResult } from "@/lib/videoImport";
+import { skillById } from "@/data/skills";
 import { getVideoOverrides, replaceVideoOverrides, useVideoOverrides } from "@/lib/videoStore";
 import { fmtTime } from "@/lib/youtube";
 import { TOPICS } from "@/data/topics";
@@ -16,6 +17,7 @@ export function ResearchImport() {
   const [text, setText] = useState("");
   const [res, setRes] = useState<ImportResult | null>(null);
   const cov = videoCoverage(o);
+  const missing = missingVideos(o);
   const check = () => {
     const r = parseVideoImport(text);
     setRes(r);
@@ -34,6 +36,17 @@ export function ResearchImport() {
       <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
         — Main videos filled: {Object.entries(cov).map(([l, n]) => `${l} ${n}/${TOPICS.length}`).join(" · ")}
       </p>
+      <details className="mt-2 rounded-[12px] border border-border p-3">
+        <summary className="cursor-pointer text-[13.5px] font-semibold">Missing videos · {missing.reduce((n, g) => n + g.topics.length, 0)} topics</summary>
+        <ul className="mt-2 max-h-72 space-y-2 overflow-auto text-[12.5px]">
+          {missing.map((g) => (
+            <li key={g.skillId}>
+              <p className="font-semibold">{skillById(g.skillId)?.name ?? g.skillId} <span className="font-mono text-muted-foreground">[{g.skillId}]</span></p>
+              <ul className="ml-3">{g.topics.map((t) => <li key={t.id} className="text-muted-foreground">{t.title} <span className="font-mono">({t.id})</span> · missing {t.missing.join(", ")}</li>)}</ul>
+            </li>
+          ))}
+        </ul>
+      </details>
       <textarea value={text} onChange={(e) => { setText(e.target.value); setRes(null); }} rows={6} spellCheck={false}
         placeholder={"css-flexbox | 1 | en | main | https://www.youtube.com/watch?v=... | Title | Channel | 00:11 | 08:05\nor paste the JSON"}
         className="mt-3 w-full rounded-[14px] border border-border bg-background/60 p-3 font-mono text-[12.5px] outline-hidden focus:border-ember/60" />

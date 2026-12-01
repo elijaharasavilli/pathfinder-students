@@ -47,6 +47,7 @@ import { Route as DayDayRouteImport } from './routes/day.$day'
 import { Route as OnboardingStepRouteImport } from './routes/onboarding.$step'
 import { Route as QuizQRouteImport } from './routes/quiz.$q'
 import { Route as QuizResultsRouteImport } from './routes/quiz.results'
+import { Route as RoleIdRouteImport } from './routes/role.$id'
 import { Route as USlugRouteImport } from './routes/u.$slug'
 import { Route as VerifyIdRouteImport } from './routes/verify.$id'
 
@@ -240,6 +241,11 @@ const QuizResultsRoute = QuizResultsRouteImport.update({
   path: '/quiz/results',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RoleIdRoute = RoleIdRouteImport.update({
+  id: '/role/$id',
+  path: '/role/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const USlugRoute = USlugRouteImport.update({
   id: '/u/$slug',
   path: '/u/$slug',
@@ -290,6 +296,7 @@ export interface FileRoutesByFullPath {
   '/onboarding/$step': typeof OnboardingStepRoute
   '/quiz/$q': typeof QuizQRoute
   '/quiz/results': typeof QuizResultsRoute
+  '/role/$id': typeof RoleIdRoute
   '/u/$slug': typeof USlugRoute
   '/verify/$id': typeof VerifyIdRoute
 }
@@ -332,6 +339,7 @@ export interface FileRoutesByTo {
   '/onboarding/$step': typeof OnboardingStepRoute
   '/quiz/$q': typeof QuizQRoute
   '/quiz/results': typeof QuizResultsRoute
+  '/role/$id': typeof RoleIdRoute
   '/u/$slug': typeof USlugRoute
   '/verify/$id': typeof VerifyIdRoute
 }
@@ -375,6 +383,7 @@ export interface FileRoutesById {
   '/onboarding/$step': typeof OnboardingStepRoute
   '/quiz/$q': typeof QuizQRoute
   '/quiz/results': typeof QuizResultsRoute
+  '/role/$id': typeof RoleIdRoute
   '/u/$slug': typeof USlugRoute
   '/verify/$id': typeof VerifyIdRoute
 }
@@ -419,6 +428,7 @@ export interface FileRouteTypes {
     | '/onboarding/$step'
     | '/quiz/$q'
     | '/quiz/results'
+    | '/role/$id'
     | '/u/$slug'
     | '/verify/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -461,6 +471,7 @@ export interface FileRouteTypes {
     | '/onboarding/$step'
     | '/quiz/$q'
     | '/quiz/results'
+    | '/role/$id'
     | '/u/$slug'
     | '/verify/$id'
   id:
@@ -503,6 +514,7 @@ export interface FileRouteTypes {
     | '/onboarding/$step'
     | '/quiz/$q'
     | '/quiz/results'
+    | '/role/$id'
     | '/u/$slug'
     | '/verify/$id'
   fileRoutesById: FileRoutesById
@@ -546,6 +558,7 @@ export interface RootRouteChildren {
   OnboardingStepRoute: typeof OnboardingStepRoute
   QuizQRoute: typeof QuizQRoute
   QuizResultsRoute: typeof QuizResultsRoute
+  RoleIdRoute: typeof RoleIdRoute
   USlugRoute: typeof USlugRoute
   VerifyIdRoute: typeof VerifyIdRoute
 }
@@ -818,6 +831,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuizResultsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/role/$id': {
+      id: '/role/$id'
+      path: '/role/$id'
+      fullPath: '/role/$id'
+      preLoaderRoute: typeof RoleIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/u/$slug': {
       id: '/u/$slug'
       path: '/u/$slug'
@@ -874,6 +894,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingStepRoute: OnboardingStepRoute,
   QuizQRoute: QuizQRoute,
   QuizResultsRoute: QuizResultsRoute,
+  RoleIdRoute: RoleIdRoute,
   USlugRoute: USlugRoute,
   VerifyIdRoute: VerifyIdRoute,
 }

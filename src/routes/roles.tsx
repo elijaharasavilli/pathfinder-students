@@ -87,6 +87,13 @@ function RolesPage() {
             className="min-w-0 flex-1 bg-transparent text-[15px] outline-hidden placeholder:text-muted-foreground" />
         </label>
 
+        {roleIds.length === 0 && finder.history.length === 0 && (
+          <div className="mb-4 rounded-[18px] border border-ember/40 bg-surface p-4">
+            <p className="text-[15px] font-semibold">New here? Not sure which role fits you?</p>
+            <p className="mt-1 text-[13.5px] text-muted-foreground">Take the 2-minute role finder, or tap the ⓘ on any role to see what it really involves before choosing.</p>
+            <Link to="/quiz/$q" params={{ q: "1" }} className="mt-3 inline-flex min-h-11 items-center rounded-full bg-ember px-4 text-[14px] font-semibold text-background">Take the role finder →</Link>
+          </div>
+        )}
         <CategoryChips value={cat} onChange={(c) => setSearch({ cat: c })} cats={cats} />
 
         <div className="mt-4 flex flex-col items-start gap-3">

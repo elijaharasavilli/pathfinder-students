@@ -41,7 +41,8 @@ export type Learn = {
   lastRecapWeek: number;
 };
 /** One practice submission (text or code), kept with its date, day, topic and skill. */
-export type Submission = { text: string; at: string; day: number; topic: string; skill: string };
+/** aiCheck: Bunny's verdict on this work (feedback only, never blocks). Cleared when the work is replaced. */
+export type Submission = { text: string; at: string; day: number; topic: string; skill: string; fileName?: string; aiCheck?: { verdict: "complete" | "partial" | "mismatch"; feedback: string; at: string } };
 export type Progress = {
   daysDone: number; totalDays: number; xp: number; streak: number; freezesLeft: number;
   tasksToday: number; tasksDoneToday: number; todayTopic: string; tomorrowTopic: string;
@@ -84,8 +85,9 @@ type Store = {
   progress: Progress; addXp: (n: number) => void;
   plan: PlanDay[]; currentDay: number; learn: Learn;
   toggleTask: (n: number, task: string) => boolean;
-  submitPractice: (n: number, text: string, meta: { topic: string; skill: string }) => { ok: true } | { ok: false; reason: string };
-  editSubmission: (n: number, text: string) => { ok: true } | { ok: false; reason: string };
+  submitPractice: (n: number, text: string, meta: { topic: string; skill: string; fileName?: string }) => { ok: true } | { ok: false; reason: string };
+  setSubmissionCheck: (n: number, check: NonNullable<Submission["aiCheck"]>) => void;
+  editSubmission: (n: number, text: string, fileName?: string) => { ok: true } | { ok: false; reason: string };
   completeDay: (n: number) => DaySummary | null;
   setWeak: (topicId: string, on: boolean) => void;
   setNote: (topicId: string, text: string) => void;
@@ -240,7 +242,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /** Practice step: the student submits their work. Saved privately with date, day, topic and skill. */
-  const submitPractice = useCallback((n: number, text: string, meta: { topic: string; skill: string }): { ok: true } | { ok: false; reason: string } => {
+  const submitPractice = useCallback((n: number, text: string, meta: { topic: string; skill: string; fileName?: string }): { ok: true } | { ok: false; reason: string } => {
     const l = learnRef.current;
     const check = checkSubmission(text);
     if (!check.ok) return check;
@@ -251,7 +253,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const today = isoDate(new Date());
     setLearn({
       ...l,
-      submissions: { ...(l.submissions ?? {}), [String(n)]: { text: check.text, at: today, day: n, topic: meta.topic, skill: meta.skill } },
+      submissions: { ...(l.submissions ?? {}), [String(n)]: { text: check.text, at: today, day: n, topic: meta.topic, skill: meta.skill, ...(meta.fileName ? { fileName: meta.fileName.slice(0, 120) } : {}) } },
       tasks: { ...l.tasks, [String(n)]: cur.includes("practice") ? cur : [...cur, "practice"] },
       awarded: { ...(l.awarded ?? {}), [String(n)]: award ? [...awardedToday, "practice"] : awardedToday },
       xp: l.xp + xp, lastActive: today,
@@ -259,14 +261,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }, []);
 
+  /** Saves Bunny's verdict on a submission. */
+  const setSubmissionCheck = useCallback((n: number, check: NonNullable<Submission["aiCheck"]>) => {
+    const l = learnRef.current;
+    const old = l.submissions?.[String(n)];
+    if (!old) return;
+    setLearn({ ...l, submissions: { ...(l.submissions ?? {}), [String(n)]: { ...old, aiCheck: { ...check, feedback: check.feedback.slice(0, 400) } } } });
+  }, []);
+
   /** Students can replace their submitted work; the date updates to the replacement. */
-  const editSubmission = useCallback((n: number, text: string): { ok: true } | { ok: false; reason: string } => {
+  const editSubmission = useCallback((n: number, text: string, fileName?: string): { ok: true } | { ok: false; reason: string } => {
     const l = learnRef.current;
     const old = l.submissions?.[String(n)];
     if (!old) return { ok: false, reason: "Nothing to replace." };
     const check = checkSubmission(text);
     if (!check.ok) return check;
-    setLearn({ ...l, submissions: { ...(l.submissions ?? {}), [String(n)]: { ...old, text: check.text, at: isoDate(new Date()) } } });
+    // Replaced work needs a fresh check, so the old verdict is removed (deleted, not set to undefined: online saves reject undefined).
+    const next: Submission = { ...old, text: check.text, at: isoDate(new Date()), ...(fileName ? { fileName: fileName.slice(0, 120) } : {}) };
+    delete next.aiCheck;
+    setLearn({ ...l, submissions: { ...(l.submissions ?? {}), [String(n)]: next } });
     return { ok: true };
   }, []);
 
@@ -325,12 +338,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(
     () => ({
       hydrated, synced, syncedFor, setSynced, snapshot, replaceAll, clearAll, answers, setAnswer, preferences, setPref, roleIds: chosenIds, displayRoleIds: roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder,
-      profile, setProfile, career, updateCareer, progress, addXp, plan, currentDay, learn, toggleTask, submitPractice, editSubmission, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched,
+      profile, setProfile, career, updateCareer, progress, addXp, plan, currentDay, learn, toggleTask, submitPractice, editSubmission, setSubmissionCheck, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched,
       addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress,
       theme, toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")), sounds, setSounds,
     }),
     [hydrated, synced, syncedFor, snapshot, replaceAll, clearAll, answers, setAnswer, preferences, setPref, chosenIds, roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder, profile, career, updateCareer, progress, addXp, plan, currentDay, learn,
-      toggleTask, submitPractice, editSubmission, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched, addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress, theme, sounds],
+      toggleTask, submitPractice, editSubmission, setSubmissionCheck, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched, addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress, theme, sounds],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

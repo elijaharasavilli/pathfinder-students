@@ -10,11 +10,16 @@ export const ACCEPT = ".pdf,.docx,.txt,.md,application/pdf,application/vnd.openx
 export class FileReadError extends Error {}
 
 export type FileKind = "pdf" | "docx" | "text" | "unsupported";
+/** Code and data files that are read as plain text. */
+export const CODE_EXTS = [".py", ".js", ".ts", ".jsx", ".tsx", ".html", ".htm", ".css", ".java", ".c", ".cpp", ".cc", ".h", ".cs", ".go", ".kt", ".swift", ".dart", ".r", ".sql", ".json", ".sh", ".rb", ".php", ".csv", ".xml", ".yaml", ".yml"];
+
 export function fileKind(name: string, type = ""): FileKind {
   const n = name.toLowerCase();
   if (n.endsWith(".pdf") || type === "application/pdf") return "pdf";
   if (n.endsWith(".docx") || type.includes("wordprocessingml")) return "docx";
   if (n.endsWith(".txt") || n.endsWith(".md") || type.startsWith("text/")) return "text";
+  // Code files are plain text too (practice uploads).
+  if (CODE_EXTS.some((e) => n.endsWith(e))) return "text";
   return "unsupported";
 }
 
@@ -72,7 +77,7 @@ function readAs<T extends "text" | "buffer">(file: File, as: T): Promise<T exten
 export async function extractText(file: File): Promise<string> {
   if (file.size > MAX_FILE_MB * 1024 * 1024) throw new FileReadError(`That file is bigger than ${MAX_FILE_MB} MB. Please upload a smaller one.`);
   const kind = fileKind(file.name, file.type);
-  if (kind === "unsupported") throw new FileReadError("Please upload a PDF, a Word file (.docx) or a text file.");
+  if (kind === "unsupported") throw new FileReadError("Please upload a PDF, a Word file (.docx), a text file or a code file (like .py or .js).");
   let text = "";
   try {
     if (kind === "text") text = await readAs(file, "text");

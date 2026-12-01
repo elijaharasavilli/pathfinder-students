@@ -1,4 +1,4 @@
-import { createFileRoute, Navigate, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -60,6 +60,7 @@ function Chosen() {
         <RevealText lines={lines} delay={1.8} className="display-hero mt-4 text-[clamp(40px,11vw,84px)]" lineClassName={(i) => (i === 0 ? "text-ember-gradient" : "text-foreground")} />
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 2.6, duration: dur.large, ease: ease.enter }} className="mt-10">
           <Button className="w-full md:w-auto md:px-10" icon={<ArrowRight className="size-4" />} onClick={() => void navigate({ to: afterChosen(roleIds) })}>Keep going</Button>
+          {roleIds[0] && <Link to="/role/$id" params={{ id: roleIds[0] }} className="mt-4 block text-center text-[14px] font-semibold text-ember md:text-left">First, see what your role involves →</Link>}
         </motion.div>
       </section>
     </main>

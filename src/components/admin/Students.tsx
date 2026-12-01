@@ -11,6 +11,7 @@ import { TYPES } from "@/data/thinkingTypes";
 import { isFallingBehind, type MockStudent } from "@/lib/admin";
 import { cn } from "@/lib/utils";
 import { FallingBadge, relDays } from "./AdminBits";
+import { PracticeReview } from "./PracticeReview";
 
 type SortKey = "name" | "role1" | "role2" | "year" | "progress" | "streak" | "daysInactive" | "readiness";
 const COLS: { k: SortKey; label: string; num?: boolean }[] = [
@@ -127,6 +128,7 @@ function StudentDetail({ s, live }: { s: MockStudent; live: boolean }) {
       {isFallingBehind(s) && <div className="mt-2"><FallingBadge /></div>}
       <MonoLabel className="mt-4 block">— Expert prompt access</MonoLabel>
       {live ? <PromptAccessControl uid={s.id} daysDone={s.daysDone} /> : <p className="mt-1 text-[13px] text-muted-foreground">Available for real students (turn off demo data).</p>}
+      {live && <PracticeReview uid={s.id} />}
       <MonoLabel className="mt-4 block">— Roles</MonoLabel>
       <Row k="1st role" v={roleById(s.role1)?.name} />
       <Row k="2nd role" v={s.role2 ? roleById(s.role2)?.name : "—"} />

@@ -39,10 +39,10 @@ export function CareerScreen({ label, title, intro, children, back = "/career", 
   );
 }
 
-export function LockChip({ className, compact }: { className?: string; compact?: boolean }) {
+export function LockChip({ className, compact, at = 60 }: { className?: string; compact?: boolean; at?: number }) {
   return (
-    <span aria-label="Unlocks at 60%" className={cn("inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-border bg-background/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground", className)}>
-      <Lock className="size-3" /> {compact ? "60%" : "Unlocks at 60%"}
+    <span aria-label={`Unlocks at ${at}%`} className={cn("inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-border bg-background/60 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground", className)}>
+      <Lock className="size-3" /> {compact ? `${at}%` : `Unlocks at ${at}%`}
     </span>
   );
 }

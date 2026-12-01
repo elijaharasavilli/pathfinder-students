@@ -5,7 +5,8 @@
  *  - The practice step completes only when real work is submitted (never a plain tick).
  */
 export const MIN_SUBMISSION = 20;
-export const MAX_SUBMISSION = 4000;
+/** Per-day cap keeps each student's saved progress well under the online storage limit. */
+export const MAX_SUBMISSION = 6000;
 
 /** Steps that a student may tick directly (video opened, quiz passed, project steps). */
 export const TICKABLE = new Set(["video", "quiz", "plan", "build", "share"]);
@@ -27,6 +28,12 @@ export function dayReady(requiredIds: string[], doneIds: string[]): boolean {
 }
 
 /** Practice work must be a real answer or code, not a few characters. */
+/** A long file is trimmed to the cap, with a note for the student. */
+export function fitToCap(text: string): { text: string; trimmed: boolean } {
+  const t = text.replace(/\r\n/g, "\n").trim();
+  return t.length > MAX_SUBMISSION ? { text: t.slice(0, MAX_SUBMISSION), trimmed: true } : { text: t, trimmed: false };
+}
+
 export function checkSubmission(text: string): { ok: true; text: string } | { ok: false; reason: string } {
   const t = text.replace(/\r\n/g, "\n").trim();
   if (t.length < MIN_SUBMISSION) return { ok: false, reason: `Write at least ${MIN_SUBMISSION} characters: your answer or your code.` };
@@ -38,3 +45,7 @@ export function checkSubmission(text: string): { ok: true; text: string } | { ok
 export type Testing = { careerOpen: boolean; promptsOpen: boolean };
 export const DEFAULT_TESTING: Testing = { careerOpen: true, promptsOpen: true };
 export const careerUnlocked = (planUnlocked: boolean, t: Testing) => planUnlocked || t.careerOpen;
+
+/** Career Hub tile lock chip: hidden when testing/admin open it, when always open, or once the plan reaches its unlock point. */
+export const tileLocked = (o: { open: boolean; always?: boolean; pct: number; unlockAt?: number }) =>
+  !o.open && !o.always && o.pct < (o.unlockAt ?? 60);
