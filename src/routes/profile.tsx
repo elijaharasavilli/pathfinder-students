@@ -26,6 +26,7 @@ import { useCareer } from "@/hooks/use-career";
 import { setOrigin } from "@/lib/origin";
 import { spring, vibrate } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { MyUploads } from "@/components/pf/MyUploads";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -155,6 +156,7 @@ function ProfilePage() {
         </div>
       </Section>
 
+      <MyUploads />
       <Section label="— Settings">
         <button type="button" role="switch" aria-checked={lite} onClick={() => setLite(!lite)} className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-left">
           <Feather className="size-[18px] text-muted-foreground" />

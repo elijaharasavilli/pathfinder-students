@@ -13,6 +13,8 @@ import { ease, listContainer, listItem } from "@/lib/motion";
 import { setOrigin } from "@/lib/origin";
 import { cn } from "@/lib/utils";
 import { milestoneSetFor } from "@/data/milestones";
+import { useTesting } from "@/hooks/use-testing";
+import { careerUnlocked } from "@/lib/dayRules";
 
 export const Route = createFileRoute("/career")({
   head: () => ({
@@ -34,6 +36,8 @@ type Tile = { to: HubPath; title: string; meta: string; icon: LucideIcon; wide?:
 function CareerPage() {
   const { career, learn, plan, displayRoleIds } = useApp();
   const c = useCareer();
+  const testing = useTesting();
+  const isOpen = careerUnlocked(c.unlocked, testing);
   const milestones = milestoneSetFor(displayRoleIds);
   const codes = [c.role1, c.role2].some((r) => r && r.codeLevel !== "none");
   const done = c.checklist.filter((x) => x.done).length;
@@ -58,8 +62,8 @@ function CareerPage() {
   return (
     <TabScreen>
       <MonoLabel>— Career</MonoLabel>
-      <RevealText lines={["Job ready,", c.unlocked ? "let's go." : "step by step."]} className="display-hero mt-3 text-[52px]" lineClassName={(i) => (i === 1 ? "text-muted-foreground" : "")} />
-      {!c.unlocked && <p className="mt-3 text-[14px] text-muted-foreground">Everything is open to explore. Sections fully unlock at 60% of your plan — you're at {pct}%.</p>}
+      <RevealText lines={["Job ready,", isOpen ? "let's go." : "step by step."]} className="display-hero mt-3 text-[52px]" lineClassName={(i) => (i === 1 ? "text-muted-foreground" : "")} />
+      {!isOpen && <p className="mt-3 text-[14px] text-muted-foreground">Everything is open to explore. Sections fully unlock at 60% of your plan — you're at {pct}%.</p>}
 
       {/* Readiness hero — the one standout */}
       <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.48, ease: ease.enter }}
@@ -102,7 +106,7 @@ function CareerPage() {
                 className={cn("flex h-full min-h-[128px] flex-col justify-between rounded-[20px] border bg-surface p-4 edge-highlight transition-colors group-hover:border-foreground/20", t.pro ? "border-xp/40" : "border-border")}>
                 <div className="flex items-start justify-between gap-2">
                   <span className={cn("grid size-11 place-items-center rounded-[14px] transition-transform group-hover:rotate-6", t.pro ? "bg-xp/15 text-xp" : "bg-foreground/5")}><t.icon className="size-5" /></span>
-                  {t.pro ? <span className="rounded-full bg-xp/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-xp">Pro</span> : !c.unlocked && !t.always && <LockChip compact={!t.wide} />}
+                  {t.pro ? <span className="rounded-full bg-xp/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-xp">Pro</span> : !isOpen && !t.always && <LockChip compact={!t.wide} />}
                 </div>
                 <span className="mt-3 block min-w-0">
                   <span className="block text-[15px] font-semibold leading-tight">{t.title}</span>

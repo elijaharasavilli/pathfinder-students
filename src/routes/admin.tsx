@@ -8,6 +8,7 @@ import { Students } from "@/components/admin/Students";
 import { Announcements } from "@/components/admin/Announcements";
 import { BunnyAdmin } from "@/components/admin/BunnyAdmin";
 import { ResearchImport } from "@/components/admin/ResearchImport";
+import { TestingSwitches } from "@/components/admin/TestingSwitches";
 import { VideoManager } from "@/components/admin/VideoManager";
 import { MonoLabel } from "@/components/pf/Bits";
 import { BottomSheet } from "@/components/pf/BottomSheet";
@@ -157,7 +158,7 @@ function AdminApp({ onLock }: { onLock: () => void }) {
         {!demo && real !== null && !loadError && real.length === 0 && (tab === "overview" || tab === "students") && <p className="mt-6 rounded-[14px] border border-border bg-surface px-4 py-3 text-[14px] text-muted-foreground">No students yet. Share your app link — students appear here after they sign up.</p>}
         <AnimatePresence mode="wait">
           <motion.div key={tab} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: dur.medium, ease: ease.enter }} className="mt-6">
-            {tab === "overview" && !demo && <BunnyAdmin />}
+            {tab === "overview" && !demo && <><BunnyAdmin /><TestingSwitches /></>}
             {tab === "overview" && <Overview students={students} onOpen={openStudent} />}
             {tab === "students" && <Students students={students} open={open} onOpen={setOpen} onClose={() => setOpen(null)} live={!demo} />}
             {tab === "videos" && <><ResearchImport /><VideoManager /></>}

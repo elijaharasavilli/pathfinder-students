@@ -9,6 +9,7 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => () => {}, useRouter: () => ({ history: { back: () => {} } }),
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }));
+vi.mock("@/hooks/use-testing", () => ({ useTesting: () => ({ careerOpen: false, promptsOpen: false }) })); // lock rules apply (launch setting)
 vi.mock("@/context/auth", () => ({ useAuth: () => ({ ready: true, user: null, isAdmin: false, promptMode: h.mode }) }));
 vi.mock("@/hooks/use-lenis", () => ({ useLenis: () => {} }));
 vi.mock("@/lib/firebase", () => ({ getFirebase: () => ({ db: {}, auth: {} }) }));

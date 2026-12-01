@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   app: { hydrated: true, synced: true, syncedFor: "u1" as string | null, preferences: { roles: [{ id: "frontend" }], days: 60 }, learn: { doneCount: 0 } },
   path: "/", replace: vi.fn(), navigate: vi.fn(),
 }));
+vi.mock("@/hooks/use-testing", () => ({ useTesting: () => ({ careerOpen: false, promptsOpen: false }) })); // lock rules apply (launch setting)
 vi.mock("@/context/auth", () => ({ useAuth: () => h.auth }));
 vi.mock("@/context/app-store", () => ({ useApp: () => h.app }));
 vi.mock("@tanstack/react-router", () => ({

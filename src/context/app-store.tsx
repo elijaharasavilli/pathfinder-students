@@ -7,6 +7,7 @@ import { topicById, topicsForSkill } from "@/data/topics";
 import type { TypeId } from "@/data/thinkingTypes";
 import { selectAnswer, type Feedback, type FinderResult } from "@/lib/roleFinder";
 import { EMPTY_CAREER, type CareerState } from "@/lib/career";
+import { canTick, checkSubmission, dayReady, stepXp } from "@/lib/dayRules";
 
 export type Answers = { year: string | null; hours: string | null; knowsRole: "yes" | "no" | null };
 export type Profile = { name: string; phone: string; email: string };
@@ -28,6 +29,10 @@ export type Learn = {
   tasks: Record<string, string[]>;
   weak: string[]; notes: Record<string, string>; quizBest: Record<string, number>;
   saved: string[]; watched: string[];
+  /** Steps that already gave XP, per day number (XP is given only once per step). */
+  awarded?: Record<string, string[]>;
+  /** Practice work the student submitted, per day number. Private to the student. */
+  submissions?: Record<string, Submission>;
   xp: number; streak: number; bestStreak: number; freezesLeft: number; freezeWeek: string;
   activity: string[]; minutes: number; focusSessions: number;
   lastActive: string | null; checkedOn: string | null;
@@ -35,6 +40,8 @@ export type Learn = {
   bySkill: Record<string, number>;
   lastRecapWeek: number;
 };
+/** One practice submission (text or code), kept with its date, day, topic and skill. */
+export type Submission = { text: string; at: string; day: number; topic: string; skill: string };
 export type Progress = {
   daysDone: number; totalDays: number; xp: number; streak: number; freezesLeft: number;
   tasksToday: number; tasksDoneToday: number; todayTopic: string; tomorrowTopic: string;
@@ -77,6 +84,8 @@ type Store = {
   progress: Progress; addXp: (n: number) => void;
   plan: PlanDay[]; currentDay: number; learn: Learn;
   toggleTask: (n: number, task: string) => boolean;
+  submitPractice: (n: number, text: string, meta: { topic: string; skill: string }) => { ok: true } | { ok: false; reason: string };
+  editSubmission: (n: number, text: string) => { ok: true } | { ok: false; reason: string };
   completeDay: (n: number) => DaySummary | null;
   setWeak: (topicId: string, on: boolean) => void;
   setNote: (topicId: string, text: string) => void;
@@ -212,15 +221,53 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const learnRef = useRef(learn);
   learnRef.current = learn;
 
+  /** Marks a step done. A step gives XP only the first time, and can't be un-ticked for XP. Practice needs a submission. */
   const toggleTask = useCallback((n: number, task: string) => {
     const l = learnRef.current;
-    if (n !== l.doneCount + 1) return false;
+    if (n !== l.doneCount + 1 || !canTick(task)) return false;
     const cur = l.tasks[String(n)] ?? [];
-    const on = !cur.includes(task);
-    const next = on ? [...cur, task] : cur.filter((t) => t !== task);
+    if (cur.includes(task)) return false; // already done: nothing changes, no XP either way
+    const awardedToday = l.awarded?.[String(n)] ?? [];
+    const { award, xp } = stepXp(awardedToday, task, XP.task);
     const today = isoDate(new Date());
-    setLearn({ ...l, tasks: { ...l.tasks, [String(n)]: next }, xp: Math.max(0, l.xp + (on ? XP.task : -XP.task)), lastActive: on ? today : l.lastActive });
-    return on;
+    setLearn({
+      ...l,
+      tasks: { ...l.tasks, [String(n)]: [...cur, task] },
+      awarded: { ...(l.awarded ?? {}), [String(n)]: award ? [...awardedToday, task] : awardedToday },
+      xp: l.xp + xp, lastActive: today,
+    });
+    return true;
+  }, []);
+
+  /** Practice step: the student submits their work. Saved privately with date, day, topic and skill. */
+  const submitPractice = useCallback((n: number, text: string, meta: { topic: string; skill: string }): { ok: true } | { ok: false; reason: string } => {
+    const l = learnRef.current;
+    const check = checkSubmission(text);
+    if (!check.ok) return check;
+    if (n !== l.doneCount + 1) return { ok: false, reason: "This day is not open yet." };
+    const cur = l.tasks[String(n)] ?? [];
+    const awardedToday = l.awarded?.[String(n)] ?? [];
+    const { award, xp } = stepXp(awardedToday, "practice", XP.task);
+    const today = isoDate(new Date());
+    setLearn({
+      ...l,
+      submissions: { ...(l.submissions ?? {}), [String(n)]: { text: check.text, at: today, day: n, topic: meta.topic, skill: meta.skill } },
+      tasks: { ...l.tasks, [String(n)]: cur.includes("practice") ? cur : [...cur, "practice"] },
+      awarded: { ...(l.awarded ?? {}), [String(n)]: award ? [...awardedToday, "practice"] : awardedToday },
+      xp: l.xp + xp, lastActive: today,
+    });
+    return { ok: true };
+  }, []);
+
+  /** Students can replace their submitted work; the date updates to the replacement. */
+  const editSubmission = useCallback((n: number, text: string): { ok: true } | { ok: false; reason: string } => {
+    const l = learnRef.current;
+    const old = l.submissions?.[String(n)];
+    if (!old) return { ok: false, reason: "Nothing to replace." };
+    const check = checkSubmission(text);
+    if (!check.ok) return check;
+    setLearn({ ...l, submissions: { ...(l.submissions ?? {}), [String(n)]: { ...old, text: check.text, at: isoDate(new Date()) } } });
+    return { ok: true };
   }, []);
 
   const completeDay = useCallback((n: number): DaySummary | null => {
@@ -229,8 +276,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!day || n !== l.doneCount + 1) return null;
     const tasks = dayTasks(day.kind);
     const had = l.tasks[String(n)] ?? [];
-    const missingXp = tasks.filter((t) => !had.includes(t.id)).length * XP.task;
-    const gained = dayCompleteXp(day.kind) + missingXp;
+    // Strict: the day completes only when every step is really done. Step XP was already paid when each step finished.
+    if (!dayReady(tasks.map((t) => t.id), had)) return null;
+    const gained = dayCompleteXp(day.kind);
     const today = isoDate(new Date());
     const bySkill = { ...l.bySkill };
     if (day.kind === "learn") for (const id of day.topicIds) {
@@ -242,7 +290,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ...l, doneCount: n, tasks: { ...l.tasks, [String(n)]: tasks.map((t) => t.id) }, xp: l.xp + gained, streak, bestStreak: Math.max(l.bestStreak, streak),
       activity: l.activity.includes(today) ? l.activity : [today, ...l.activity].slice(0, 400), minutes: l.minutes + day.minutes, lastActive: today, bySkill,
     });
-    return { n, tasks: tasks.length, minutes: day.minutes, streak, xp: gained + had.length * XP.task };
+    return { n, tasks: tasks.length, minutes: day.minutes, streak, xp: gained + (l.awarded?.[String(n)]?.length ?? 0) * XP.task };
   }, []);
 
   const setWeak = useCallback((id: string, on: boolean) => setLearn((l) => ({ ...l, weak: on ? [...new Set([...l.weak, id])] : l.weak.filter((w) => w !== id) })), []);
@@ -277,12 +325,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(
     () => ({
       hydrated, synced, syncedFor, setSynced, snapshot, replaceAll, clearAll, answers, setAnswer, preferences, setPref, roleIds: chosenIds, displayRoleIds: roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder,
-      profile, setProfile, career, updateCareer, progress, addXp, plan, currentDay, learn, toggleTask, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched,
+      profile, setProfile, career, updateCareer, progress, addXp, plan, currentDay, learn, toggleTask, submitPractice, editSubmission, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched,
       addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress,
       theme, toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")), sounds, setSounds,
     }),
     [hydrated, synced, syncedFor, snapshot, replaceAll, clearAll, answers, setAnswer, preferences, setPref, chosenIds, roleIds, setRoleIds, swapRoles, finder, setFinderAnswer, setTaster, saveFinderResult, retakeFinder, profile, career, updateCareer, progress, addXp, plan, currentDay, learn,
-      toggleTask, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched, addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress, theme, sounds],
+      toggleTask, submitPractice, editSubmission, completeDay, setWeak, setNote, setQuizScore, toggleSaved, markWatched, addFocusSession, setAdjustMode, dismissAdjust, markRecapSeen, resetProgress, theme, sounds],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

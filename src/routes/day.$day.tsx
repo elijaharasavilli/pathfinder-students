@@ -21,6 +21,9 @@ import { dayTitle } from "@/lib/plan";
 import { dayTasks } from "@/lib/progress";
 import { stuckPrompt } from "@/lib/prompts";
 import { cn } from "@/lib/utils";
+import { practicePrompt } from "@/lib/practicePrompt";
+import { videoLanguageById } from "@/data/languages";
+import { CopyButton } from "@/components/pf/CareerBits";
 
 export const Route = createFileRoute("/day/$day")({
   head: ({ params }) => ({
@@ -110,10 +113,7 @@ function DayPage() {
             <section className="mx-6 mt-6 rounded-[20px] border border-border bg-surface p-5 edge-highlight">
               <MonoLabel>— Practice task</MonoLabel>
               <p className="mt-2 text-[15px] leading-relaxed">{topic.task}</p>
-              <button type="button" onClick={() => markTask("practice")} disabled={!isCurrent && !done}
-                className={cn("mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-full border px-5 text-[14px] font-semibold", doneIds.includes("practice") || done ? "border-success text-success" : "border-border bg-raised edge-highlight")}>
-                <Check className="size-4" /> {doneIds.includes("practice") || done ? "Done" : "Mark done"}
-              </button>
+              <PracticeBox day={day.n} topic={topic.title} task={topic.task} skill={skillById(topic.skillId)?.name ?? ""} roleName={role?.name} isCurrent={isCurrent} done={done || doneIds.includes("practice")} />
             </section>
 
             <MiniQuiz key={topic.id} topic={topic} onPass={() => markTask("quiz")} />
@@ -144,6 +144,48 @@ function DayPage() {
       {topic && <StuckSheet open={stuck} onClose={() => setStuck(false)} topic={topic} day={n} roleName={role?.name} />}
       {overlay}
     </motion.main>
+  );
+}
+
+/** Practice step: real work is submitted (text or code). A plain tick is not allowed. */
+function PracticeBox({ day, topic, task, skill, roleName, isCurrent, done }: { day: number; topic: string; task: string; skill: string; roleName?: string; isCurrent: boolean; done: boolean }) {
+  const { learn, submitPractice, editSubmission, preferences } = useApp();
+  const language = videoLanguageById(preferences.videoLanguages[0] ?? "en")?.label;
+  const prompt = practicePrompt({ task, topic, skill, roleName, language });
+  const saved = learn.submissions?.[String(day)];
+  const [text, setText] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const locked = !isCurrent && !done;
+  const send = () => {
+    const r = saved && editing ? editSubmission(day, text) : submitPractice(day, text, { topic, skill });
+    if (!r.ok) { setErr(r.reason); return; }
+    setErr(null); setEditing(false); setText("");
+  };
+  if (saved && !editing) {
+    return (
+      <div className="mt-4">
+        <p className="flex items-center gap-2 text-[14px] font-semibold text-success"><Check className="size-4" />Work submitted · {new Date(saved.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
+        <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-[14px] border border-border bg-background/60 p-3 font-mono text-[12.5px]">{saved.text}</pre>
+        <button type="button" onClick={() => { setText(saved.text); setEditing(true); }} className="mt-3 inline-flex min-h-11 items-center rounded-full border border-border px-4 text-[14px] font-semibold">Replace my work</button>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-4">
+      {!locked && <div className="mb-4"><p className="mb-2 text-[13px] text-muted-foreground">Stuck? Copy this prompt into ChatGPT, Gemini or Claude. It guides you with hints, not the full answer.</p><CopyButton text={prompt} label="Copy practice prompt" className="w-full" /></div>}
+      <label className="block text-[13px] text-muted-foreground" htmlFor={`practice-${day}`}>Show your work: paste your code or your answer (at least 20 characters). Only you can see it.</label>
+      <textarea id={`practice-${day}`} value={text} onChange={(e) => setText(e.target.value)} disabled={locked} rows={6} spellCheck={false}
+        className="mt-2 w-full rounded-[14px] border border-border bg-background/60 p-3 font-mono text-[13px] outline-hidden focus:border-ember/60 disabled:opacity-50" />
+      {err && <p role="alert" className="mt-2 text-[13px] text-ember">{err}</p>}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={send} disabled={locked || !text.trim()}
+          className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-ember px-5 text-[14px] font-semibold text-background disabled:opacity-40">
+          <Check className="size-4" />{editing ? "Save changes" : "Submit my work"}
+        </button>
+        {editing && <button type="button" onClick={() => { setEditing(false); setErr(null); }} className="inline-flex min-h-[48px] items-center rounded-full border border-border px-5 text-[14px]">Cancel</button>}
+      </div>
+    </div>
   );
 }
 
