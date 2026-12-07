@@ -8,7 +8,7 @@
  *   GET  /health                             → { ok: true }
  * Every request (except /health) needs "Authorization: Bearer <Firebase ID token>".
  */
-import { cleanInterview, interviewPrompt, parseInterview, checkPrompt, emailVerified, parseVerdict, AuthError, clampLimit, cleanHistory, dayKey, DEFAULT_LIMIT, isQuotaError, MODELS, MODEL_CHOICES, modelOrder, pickStyle, replyText, systemPrompt, userKey, verifyFirebaseToken, type BunnyContext, type Jwk } from "./core";
+import { cleanInterview, combineSingles, interviewPrompt, parseInterview, parseSingle, singleAnswerPrompt, checkPrompt, emailVerified, parseVerdict, AuthError, clampLimit, cleanHistory, dayKey, DEFAULT_LIMIT, isQuotaError, MODELS, MODEL_CHOICES, modelOrder, pickStyle, replyText, systemPrompt, userKey, verifyFirebaseToken, type BunnyContext, type Jwk } from "./core";
 
 interface KV {
   get(key: string): Promise<string | null>;
@@ -155,12 +155,31 @@ export default {
       const items = cleanInterview(body.items);
       if (!items || typeof body.role !== "string") return json({ code: "bad-request" }, 400, h);
       const p = interviewPrompt(body.role, items, typeof body.language === "string" ? body.language : undefined);
-      const input = { messages: [{ role: "system", content: p.system }, { role: "user", content: p.user }], max_tokens: 900, temperature: 0.2 };
-      for (const model of modelOrder(await currentModel(env))) {
+      const input = { messages: [{ role: "system", content: p.system }, { role: "user", content: p.user }], max_tokens: 1200, temperature: 0.2 };
+      const lang = typeof body.language === "string" ? body.language : undefined;
+      const order = modelOrder(await currentModel(env));
+      const done = async (out: unknown) => { await saveCount(env, key, used + 1); return json({ ...(out as object), remaining: Math.max(0, limit - used - 1) }, 200, h); };
+      // 1) All answers in one go, on each model in turn.
+      for (const model of order) {
         try {
-          const out = parseInterview(replyText(await env.AI.run(model, input)), items.length);
-          if (out) { await saveCount(env, key, used + 1); return json({ ...out, remaining: Math.max(0, limit - used - 1) }, 200, h); }
+          const raw = replyText(await env.AI.run(model, input));
+          const out = parseInterview(raw, items.length);
+          if (out) return done(out);
+          console.warn(`bunny: interview unreadable on ${model}:`, raw.slice(0, 300));
         } catch (e) { console.warn(`bunny: interview failed on ${model}`, String(e)); if (isQuotaError(e)) return json({ code: "resting" }, 503, h); }
+      }
+      // 2) Backup: score each answer on its own (short replies are easier for small models).
+      for (const model of order) {
+        try {
+          const singles = [];
+          for (const it of items) {
+            const sp = singleAnswerPrompt(body.role, it, lang);
+            const one = parseSingle(replyText(await env.AI.run(model, { messages: [{ role: "system", content: sp.system }, { role: "user", content: sp.user }], max_tokens: 250, temperature: 0.1 })));
+            if (!one) throw new Error("unreadable single score");
+            singles.push(one);
+          }
+          return done(combineSingles(singles));
+        } catch (e) { console.warn(`bunny: single scoring failed on ${model}`, String(e)); if (isQuotaError(e)) return json({ code: "resting" }, 503, h); }
       }
       return json({ code: "busy" }, 502, h);
     }
