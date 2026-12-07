@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
-import { Copy, FlaskConical, GraduationCap, LayoutDashboard, Loader2, Lock, LogOut, Megaphone, Menu, PlayCircle, RefreshCw, Users, Bug } from "lucide-react";
+import { Copy, FlaskConical, GraduationCap, LayoutDashboard, Loader2, Lock, LogOut, Megaphone, Menu, MessageSquareHeart, PlayCircle, RefreshCw, Users, Bug } from "lucide-react";
 import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
 import { Overview } from "@/components/admin/Overview";
@@ -22,11 +22,13 @@ import { dur, ease, spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { ErrorsAdmin } from "@/components/admin/ErrorsAdmin";
 import { AdminExport } from "@/components/admin/AdminExport";
+import { FeedbackAdmin } from "@/components/admin/FeedbackAdmin";
 
-type Tab = "overview" | "students" | "announcements" | "videos" | "errors";
+type Tab = "overview" | "students" | "feedback" | "announcements" | "videos" | "errors";
 const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "students", label: "Students", icon: Users },
+  { id: "feedback", label: "Feedback", icon: MessageSquareHeart },
   { id: "announcements", label: "Announcements", icon: Megaphone },
   { id: "videos", label: "Videos", icon: PlayCircle },
   { id: "errors", label: "Errors", icon: Bug },
@@ -35,7 +37,7 @@ const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
 export const Route = createFileRoute("/admin")({
   validateSearch: (s: Record<string, unknown>): { tab?: Tab } => {
     const t = s["tab"];
-    return t === "students" || t === "videos" || t === "overview" || t === "announcements" || t === "errors" ? { tab: t } : {};
+    return t === "students" || t === "videos" || t === "overview" || t === "announcements" || t === "errors" || t === "feedback" ? { tab: t } : {};
   },
   head: () => ({
     meta: [
@@ -167,6 +169,7 @@ function AdminApp({ onLock }: { onLock: () => void }) {
             {tab === "videos" && <><ResearchImport /><VideoManager /></>}
             {tab === "announcements" && <Announcements />}
             {tab === "errors" && <ErrorsAdmin />}
+            {tab === "feedback" && <FeedbackAdmin />}
           </motion.div>
         </AnimatePresence>
       </main>

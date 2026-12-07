@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Check, ChevronDown, Layers, ListChecks, Mic, RotateCcw, TriangleAlert } from "lucide-react";
+import { Check, ChevronDown, Layers, ListChecks, Mic, RotateCcw, Sparkles, TriangleAlert } from "lucide-react";
+import { AiInterview } from "@/components/pf/AiInterview";
 import { useEffect, useMemo, useState } from "react";
 import { MonoLabel } from "@/components/pf/Bits";
 import { Button } from "@/components/pf/Button";
@@ -14,18 +15,18 @@ import { pageHead } from "@/lib/meta";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/career_/interview")({
-  head: () => pageHead("Interview prep", "20 real fresher interview questions for your role, flashcards and a timed mock interview."),
+  head: () => pageHead("Interview prep", "Real fresher interview questions for your role, flashcards, a timed mock and an AI interview scored by Bunny."),
   component: InterviewPage,
 });
 
-type Mode = "list" | "cards" | "mock";
+type Mode = "ai" | "list" | "cards" | "mock";
 const DIFF_TONE = { easy: "bg-success/15 text-success", medium: "bg-xp/15 text-xp", hard: "bg-ember/15 text-ember" } as const;
 
 function InterviewPage() {
   const { role1, role2, practicedFor } = useCareer();
   const roles = [role1, role2].filter((r): r is NonNullable<typeof r> => !!r);
   const [pick, setPick] = useState(0);
-  const [mode, setMode] = useState<Mode>("list");
+  const [mode, setMode] = useState<Mode>("ai");
   const role = roles[pick] ?? roles[0];
   const qs = useMemo(() => (role ? questionsFor(role.id) : []), [role]);
   if (!role) return null;
@@ -38,8 +39,8 @@ function InterviewPage() {
         <MonoLabel>— {n} / {qs.length} practiced</MonoLabel>
         <div className="h-[3px] w-24 overflow-hidden rounded-full bg-foreground/10"><motion.div className="h-full origin-left bg-success" animate={{ scaleX: n / Math.max(1, qs.length) }} transition={{ duration: 0.6, ease: ease.move }} /></div>
       </div>
-      <div className="mt-4 grid grid-cols-3 gap-2" role="tablist" aria-label="Practice mode">
-        {([["list", "Questions", ListChecks], ["cards", "Flashcards", Layers], ["mock", "Mock", Mic]] as const).map(([id, label, Icon]) => (
+      <div className="mt-4 grid grid-cols-2 gap-2" role="tablist" aria-label="Practice mode">
+        {([["ai", "AI interview", Sparkles], ["list", "Questions", ListChecks], ["cards", "Flashcards", Layers], ["mock", "Self mock", Mic]] as const).map(([id, label, Icon]) => (
           <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => setMode(id)}
             className={cn("relative flex min-h-12 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold", mode === id ? "text-foreground" : "text-muted-foreground")}>
             {mode === id && <motion.span layoutId="iv-tab" className="absolute inset-0 rounded-full border border-ember/50 bg-ember/10" transition={spring.snappy} />}
@@ -48,6 +49,7 @@ function InterviewPage() {
         ))}
       </div>
       <div className="mt-6">
+        {mode === "ai" && <AiInterview key={role.id} qs={qs} roleId={role.id} roleName={role.name} />}
         {mode === "list" && <QuestionList qs={qs} />}
         {mode === "cards" && <Flashcards key={role.id} qs={qs} />}
         {mode === "mock" && <Mock key={role.id} qs={qs} roleId={role.id} />}

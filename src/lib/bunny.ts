@@ -199,3 +199,28 @@ export async function bunnyCheck(task: string, work: string, language: string | 
 }
 
 export const VERDICT_LABEL: Record<Verdict, string> = { complete: "Looks complete", partial: "Partly done", mismatch: "Doesn't match the task" };
+
+/* ---------- AI mock interview ---------- */
+
+export type InterviewScores = { items: { score: number; feedback: string }[]; technical: number; communication: number; problem: number; good: string[]; improve: string[] };
+export type InterviewResult = ({ ok: true } & InterviewScores) | { ok: false; code: "daily-limit" | "resting" | "signin" | "busy" | "network" | "verify-email" };
+
+/** Bunny scores every answer of a mock interview at once. Uses one daily Bunny message. Never throws. */
+export async function bunnyInterview(role: string, items: { question: string; answer: string }[], language: string | undefined, fetchImpl: typeof fetch = fetch): Promise<InterviewResult> {
+  const t = await token();
+  if (!t) return { ok: false, code: "signin" };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 45_000);
+  try {
+    const res = await fetchImpl(`${BUNNY_URL}/interview`, { method: "POST", signal: ctrl.signal, headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` }, body: JSON.stringify({ role, items, language }) });
+    const data = (await res.json().catch(() => ({}))) as Partial<InterviewScores> & { code?: string };
+    if (res.ok && Array.isArray(data.items) && data.items.length === items.length) {
+      return { ok: true, items: data.items, technical: data.technical ?? 0, communication: data.communication ?? 0, problem: data.problem ?? 0, good: data.good ?? [], improve: data.improve ?? [] };
+    }
+    if (res.status === 429) return { ok: false, code: "daily-limit" };
+    if (res.status === 503) return { ok: false, code: "resting" };
+    if (res.status === 401) return { ok: false, code: "signin" };
+    if (res.status === 403 && data.code === "verify-email") return { ok: false, code: "verify-email" };
+    return { ok: false, code: "busy" };
+  } catch { return { ok: false, code: "network" }; } finally { clearTimeout(timer); }
+}

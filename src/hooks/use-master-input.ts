@@ -69,7 +69,7 @@ export function useMasterInput(): MPInput {
       job: {
         readiness: c.readiness.score,
         checklist: c.checklist.map((x) => ({ title: CHECK_TITLE[x.id] ?? x.id, done: x.done })),
-        resumeScore: c.ats?.score ?? null, practiced: c.facts.practiced, mocks: career.mocks.map((m) => m.score),
+        resumeScore: c.ats?.score ?? null, practiced: c.facts.practiced, mocks: [...(career.aiMocks ?? []).map((m) => m.overall), ...career.mocks.map((m) => m.score)],
         aptitude: TRACKS.map((t) => ({ track: t.name, accuracy: accuracy(t.id) })),
         codingSolved: Object.values(career.coding.solved).reduce((s, x) => s + x, 0),
         apps: STAGES.map((s) => ({ stage: s.label, count: career.apps.filter((a) => a.stage === s.id).length })),

@@ -29,7 +29,7 @@ export function useCareer() {
       planPct, daysDone: learn.doneCount, bestStreak: Math.max(learn.bestStreak, learn.streak),
       projectsDone: projectNames.length, mastered: masteredIds.length,
       masteryPct: learnedTopics.length ? masteredIds.filter((id) => learnedTopics.includes(id)).length / learnedTopics.length : 0,
-      practiced: career.practiced.length, mocks: career.mocks.length, aptSetsDone: uniqueSets(career.aptitude),
+      practiced: career.practiced.length, mocks: career.mocks.length + (career.aiMocks?.length ?? 0), aptSetsDone: uniqueSets(career.aptitude),
       appsSent: appsSent(career.apps), offers: career.apps.filter((a) => a.stage === "offer").length, resumeScore: ats?.score ?? 0,
     };
     const checklist = checklistStatus(career.checklist, facts);

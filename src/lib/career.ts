@@ -1,3 +1,4 @@
+import type { AiMock } from "./interviewAi";
 /** Job Ready state + the facts every career rule reads. Pure: no React, no storage. */
 import { CHECKLIST, type ChecklistId } from "@/data/career";
 import type { BadgeId } from "@/data/badges";
@@ -34,6 +35,10 @@ export type CareerState = {
   certificateId: string | null;
   /** Privacy consent given at sign-up (version of the policy, date, under-18 + parent agreement). */
   consent?: { version: string; at: string; under18: boolean; parent: boolean };
+  /** AI mock interviews scored by Bunny (newest first, max 10). */
+  aiMocks?: AiMock[];
+  /** When the first-time app guide was finished (ISO date). Empty = show it. */
+  guideSeen?: string | null;
 };
 export type ResumeUpload = { fileName: string; text: string; at: string };
 export type ProjectUpload = { id: string; source: ProjectSource; at: string };

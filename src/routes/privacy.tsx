@@ -13,6 +13,8 @@ const SECTIONS: { h: string; p: string[] }[] = [
     "Your learning: the role you chose, your plan, progress, XP, quiz scores, notes, and the practice work you submit.",
     "Things you add: resume text and project details you upload for analysis (files are read on your phone; only the text is saved).",
     "Chats with Bunny are kept only on your phone. To answer you, your message and a short summary of your plan are sent to an AI service.",
+    "AI interview: your typed or spoken answers are sent to the same AI service to be scored. The scores and your answers are saved with your progress so you can see your history. Voice typing is done by your phone's browser.",
+    "Feedback you send (Profile → Send feedback) is saved with your first name so it can be read and fixed.",
     "If the app crashes, a short error report (what broke and on which page) may be sent so it can be fixed. It never includes your work.",
   ] },
   { h: "Why we use it", p: ["To save your progress, build your daily plan, show your results, and improve the app. We do not sell your data or show ads."] },
@@ -23,10 +25,12 @@ const SECTIONS: { h: string; p: string[] }[] = [
   ] },
   { h: "Where it is stored", p: ["Your data is stored with Google Firebase (a database service). Bunny runs on Cloudflare. Both are well-known services with strong security."] },
   { h: "Students under 18", p: ["If you are under 18, a parent or guardian must agree before you create an account. Parents can ask us to see or delete their child's data."] },
+  { h: "How long we keep it", p: ["Your data stays while your account exists. When you delete your account, your progress and practice work are deleted. Feedback and crash reports are removed once they are dealt with."] },
+  { h: "Changes", p: ["If this policy changes in an important way, the app will tell you in the Info box before the change applies."] },
   { h: "Your choices", p: [
     "Download your data any time: Profile → Export my data.",
     "Delete your account and all your data any time: Profile → Delete my account.",
-    "Questions: contact the PathFinder admin through your college or the Info box.",
+    "Questions or a request to see or delete data: Profile → Send feedback, or contact the PathFinder admin through your college.",
   ] },
 ];
 
@@ -35,7 +39,7 @@ function PrivacyPage() {
     <main className="mx-auto min-h-dvh max-w-[720px] px-6 pb-16 pt-12">
       <MonoLabel>— Privacy</MonoLabel>
       <h1 className="mt-3 font-display text-[40px] font-semibold leading-[1] tracking-[-0.02em]">Your data, in plain words.</h1>
-      <p className="mt-3 rounded-[14px] border border-xp/40 bg-xp/10 p-3 text-[13px] text-xp">Draft version 1 · This page will be reviewed before PathFinder's public launch.</p>
+      <p className="mt-3 text-[13px] text-muted-foreground">Version 1.0 · Last updated December 2026</p>
       {SECTIONS.map((s) => (
         <section key={s.h} className="mt-8">
           <h2 className="text-[18px] font-semibold">{s.h}</h2>

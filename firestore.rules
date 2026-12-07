@@ -1,0 +1,133 @@
+rules_version = '2';
+
+// PathFinder security rules (v7)
+// - Students can only read/write THEIR OWN data, in the expected shape.
+// - Admins (listed in /admins) can read every student and edit shared videos.
+// - Nobody can make themselves admin from the app. Nothing can be deleted from the app.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Student profile + small summary (what the admin list shows)
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.size() < 40;
+      // Students can delete their own account (Profile → Delete my account).
+      allow delete: if isOwner(uid);
+
+      // Full saved progress: exactly one document, "state", with a fixed shape.
+      match /private/{docId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create, update: if isOwner(uid)
+          && docId == "state"
+          && request.resource.data.keys().hasOnly(["data", "savedAt", "deviceId", "schemaVersion", "updatedAt"])
+          && request.resource.data.data is map
+          && request.resource.data.savedAt is number
+          && request.resource.data.deviceId is string
+          && request.resource.data.deviceId.size() < 100;
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // Shared content (curated videos). Everyone reads, only admins write.
+    match /content/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Expert-prompt access per student. Students can read their own; ONLY admins can change it,
+    // so nobody can unlock prompts for themselves.
+    match /access/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(["prompts", "updatedAt"])
+        && request.resource.data.prompts in ["auto", "granted", "blocked"];
+    }
+
+    // Info box announcements: every signed-in student can read; only admins write.
+    match /announcements/{id} {
+      allow read: if signedIn();
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.body is string && request.resource.data.body.size() <= 2000;
+    }
+
+    // Public portfolio pages (/u/<name>): anyone can view; only the owner can create, change or remove theirs.
+    match /portfolios/{slug} {
+      allow read: if true;
+      allow create: if signedIn()
+        && slug.matches('^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$')
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.size() < 20;
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.size() < 20;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    // Completion certificates (/verify/<id>): anyone can verify; issued once, never edited.
+    match /certificates/{id} {
+      allow read: if true;
+      allow create: if signedIn()
+        && id.matches('^PF-[A-Z0-9]{8}$')
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.id == id
+        && request.resource.data.issuedAt == request.time
+        && request.resource.data.days is int && request.resource.data.days >= 14
+        && request.resource.data.size() < 12;
+      allow update: if false;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    // Mentor reviews of practice work: the student reads their own; only admins write.
+    match /reviews/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Crash reports: signed-in students can add a small report about themselves; only admins read or clear.
+    match /errors/{id} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(["msg", "stack", "path", "ua", "uid", "at"])
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 300
+        && request.resource.data.stack is string && request.resource.data.stack.size() <= 1500
+        && request.resource.data.path is string && request.resource.data.path.size() <= 120
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 200
+        && request.resource.data.at == request.time;
+      allow read, delete: if isAdmin();
+    }
+
+    // Student feedback (Profile → Send feedback): students can only add their own short note; only admins read or clear.
+    match /feedback/{id} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(["kind", "text", "path", "name", "uid", "at"])
+        && request.resource.data.kind in ["bug", "idea", "confusing", "love"]
+        && request.resource.data.text is string && request.resource.data.text.size() >= 10 && request.resource.data.text.size() <= 1000
+        && request.resource.data.path is string && request.resource.data.path.size() <= 120
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.at == request.time;
+      allow read, delete: if isAdmin();
+    }
+
+    // Admin list. You add yourself manually in the Firebase console.
+    match /admins/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+  }
+}

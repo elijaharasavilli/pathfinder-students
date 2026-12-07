@@ -50,6 +50,7 @@ export function BunnyButton() {
             key="bunny"
             type="button"
             aria-label="Ask Bunny, your AI helper"
+            data-tour="bunny"
             onClick={() => { if (dragged.current) return; setLoaded(true); setOpen(true); }}
             drag dragMomentum={false} dragElastic={0.1} style={{ x, y, touchAction: "none", ...(spot
               ? { top: `${spot.top * 100}%`, [spot.side]: 16 }

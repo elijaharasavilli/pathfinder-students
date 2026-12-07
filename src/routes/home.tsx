@@ -20,6 +20,7 @@ import { dayTasks, levelForXp, XP } from "@/lib/progress";
 import { InboxBell } from "@/components/pf/InboxBits";
 import { canTick } from "@/lib/dayRules";
 import { WelcomeBack } from "@/components/pf/WelcomeBack";
+import { AppGuide } from "@/components/pf/AppGuide";
 
 export const Route = createFileRoute("/home")({
   head: () => ({
@@ -116,7 +117,7 @@ function HomePage() {
 
       {/* The one standout: today's card */}
       {day && !finished ? (
-        <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: dur.large, ease: ease.enter, delay: 0.2 }}
+        <motion.section data-tour="today" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: dur.large, ease: ease.enter, delay: 0.2 }}
           className="mt-5 rounded-[24px] border border-ember/50 bg-raised p-5 shadow-ember edge-highlight">
           <div className="flex items-center justify-between gap-3">
             <MonoLabel className="text-foreground">— Today · Day {day.n}</MonoLabel>
@@ -161,6 +162,7 @@ function HomePage() {
 
       {burst && <XPBurst from={burst.from} to={burst.to} amount={XP.task} onDone={() => setBurst(null)} />}
       {overlay}
+      <AppGuide />
     </TabScreen>
   );
 }

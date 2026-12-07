@@ -2,4 +2,4 @@
 export const OWNER_NAME = "Elijah Arasavilli";
 
 /** Version of the privacy text students agree to (stored with their consent). */
-export const PRIVACY_VERSION = "draft-1";
+export const PRIVACY_VERSION = "1.0";

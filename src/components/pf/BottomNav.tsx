@@ -48,7 +48,7 @@ export function BottomNav() {
           const Icon = t.icon;
           return (
             <li key={t.to}>
-              <Link to={t.to} onClick={() => vibrate(6)} aria-current={active ? "page" : undefined}
+              <Link to={t.to} data-tour={`nav-${t.label.toLowerCase()}`} onClick={() => vibrate(6)} aria-current={active ? "page" : undefined}
                 className={cn("relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-semibold", active ? "text-cta-foreground" : "text-muted-foreground")}>
                 {active && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-full bg-ember-gradient shadow-ember" transition={spring.smooth} />}
                 <motion.span className="relative" whileTap={reduced ? {} : press} transition={spring.bouncy}><Icon className="size-[19px]" /></motion.span>
