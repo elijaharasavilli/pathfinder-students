@@ -40,7 +40,7 @@ export function BottomNav() {
       initial={false}
       animate={{ y: hidden ? "120%" : 0 }}
       transition={spring.smooth}
-      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] px-3 pb-[max(env(safe-area-inset-bottom),12px)]"
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] px-3 lg:hidden pb-[max(env(safe-area-inset-bottom),12px)]"
     >
       <ul className="grid grid-cols-5 rounded-full border border-border bg-raised/95 p-1.5 edge-highlight shadow-[0_20px_40px_-16px_rgba(0,0,0,0.6)]">
         {TABS.map((t) => {

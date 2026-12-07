@@ -87,7 +87,8 @@ function useTargetRect(selector: string | null) {
   const [rect, setRect] = useState<Rect | null>(null);
   useLayoutEffect(() => {
     if (!selector) { setRect(null); return; }
-    const el = document.querySelector<HTMLElement>(selector);
+    // Phone shows the bottom menu, laptop the side menu: use whichever is visible.
+    const el = [...document.querySelectorAll<HTMLElement>(selector)].find((x) => x.getClientRects().length > 0 && x.getBoundingClientRect().width > 0);
     if (!el) { setRect(null); return; }
     // Fixed things (bottom menu, Bunny): scroll to the top so the menu slides back into view.
     // Cards on the page: scroll them to the middle of the screen.

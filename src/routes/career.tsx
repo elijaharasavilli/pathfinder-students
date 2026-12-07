@@ -101,7 +101,7 @@ function CareerPage() {
         </Link>
       </motion.section>
 
-      <motion.ul variants={listContainer} initial="hidden" animate="show" className="mt-5 grid grid-cols-2 gap-3">
+      <motion.ul variants={listContainer} initial="hidden" animate="show" className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
         {tiles.map((t) => (
           <motion.li key={t.to} variants={listItem} className={cn(t.wide && "col-span-2")}>
             <Link to={t.to} onPointerDown={(e) => setOrigin(e.clientX, e.clientY)} className="group block h-full">

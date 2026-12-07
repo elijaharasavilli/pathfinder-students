@@ -92,7 +92,7 @@ function MasterPromptPage() {
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px]">
         <ParticleScene spec={{ kind: "document" }} className={cn("transition-opacity duration-1000", intro ? "opacity-100" : "opacity-40")} />
       </div>
-      <div className="relative mx-auto flex w-full max-w-[560px] flex-col pb-nav pt-[env(safe-area-inset-top)]">
+      <div className="relative mx-auto flex w-full max-w-[560px] flex-col pb-nav lg:max-w-[860px] pt-[env(safe-area-inset-top)]">
         <ScreenTop label="— Pro" onBack={() => navigate({ to: "/career" })} />
         <div className="px-5 pt-[180px]">
           <MonoLabel className="text-xp">— Master Prompt</MonoLabel>

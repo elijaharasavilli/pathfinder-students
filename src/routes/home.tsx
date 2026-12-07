@@ -85,7 +85,7 @@ function HomePage() {
       <div className="mt-5"><CatchUpBanner /></div>
       <InstallCard />
 
-      <motion.div variants={listContainer} initial="hidden" animate="show" className="mt-5 grid grid-cols-2 gap-3">
+      <motion.div variants={listContainer} initial="hidden" animate="show" className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <motion.div variants={listItem} className="rounded-[20px] border border-border bg-surface p-4 edge-highlight">
           <div className="flex items-end gap-1">
             <span className="font-display text-[40px] font-semibold leading-none tabular-nums"><AnimatedNumber value={learn.streak} /></span>
@@ -148,6 +148,7 @@ function HomePage() {
         </section>
       )}
 
+      <div className="lg:mt-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:[&>section]:mt-0">
       {plan[currentDay] && (
         <section className="mt-4 rounded-[20px] border border-border bg-ember-halo p-5 edge-highlight">
           <MonoLabel>— Tomorrow</MonoLabel>
@@ -159,6 +160,7 @@ function HomePage() {
         <MonoLabel>— Last 7 days</MonoLabel>
         <div className="mt-4"><ActivityStrip /></div>
       </section>
+      </div>
 
       {burst && <XPBurst from={burst.from} to={burst.to} amount={XP.task} onDone={() => setBurst(null)} />}
       {overlay}

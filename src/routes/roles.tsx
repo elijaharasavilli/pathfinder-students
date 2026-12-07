@@ -121,7 +121,7 @@ function RolesPage() {
             return (
               <section key={lv} className="mt-8">
                 <MonoLabel>— {lv}</MonoLabel>
-                <motion.div layout variants={listContainer} initial="hidden" animate="show" className="mt-3 grid grid-cols-2 gap-3">
+                <motion.div layout variants={listContainer} initial="hidden" animate="show" className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
                   <AnimatePresence mode="popLayout">
                     {list.map((role) => (
                       <RoleCard key={role.id} role={role} rank={r.rank(role.id)} dim={r.atMax && !r.rank(role.id)} hidden={detail === role.id}
@@ -140,7 +140,7 @@ function RolesPage() {
       <AnimatePresence>
         {chosen.length > 0 && (
           <motion.div initial={{ y: "110%" }} animate={{ y: 0 }} exit={{ y: "110%" }} transition={spring.smooth}
-            className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px] px-4 pb-4">
+            className="pf-fixed fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px] px-4 pb-4">
             <div className="rounded-[24px] border border-border bg-raised p-3 edge-highlight shadow-ember">
               <div className="flex items-center gap-3 px-1 pb-3">
                 <LayoutGroup id="bar">

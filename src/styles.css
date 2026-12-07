@@ -258,3 +258,10 @@
   .pf-launch { animation-delay: 500ms; }
   .pf-launch .pf-draw, .pf-launch .pf-dot, .pf-launch .pf-word { animation: none; stroke-dashoffset: 0; opacity: 1; transform: none; }
 }
+
+/* ---------- Laptop layout (1024px+): left sidebar menu, pages and fixed bars shift right ---------- */
+@media (min-width: 1024px) {
+  html.pf-side body { padding-left: 240px; }
+  /* Bars and sheets that are centred on the screen: centre them in the page area instead. */
+  html.pf-side .pf-fixed { left: 240px !important; }
+}

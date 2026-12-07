@@ -153,3 +153,24 @@ describe("privacy", () => {
     expect(page).toContain("Send feedback");
   });
 });
+
+describe("laptop layout and long answers", () => {
+  it("quiz answers wrap onto more lines instead of being cut with …", () => {
+    const src = readFileSync("src/components/pf/RankedSelect.tsx", "utf8");
+    expect(src).not.toMatch(/block truncate font-body/);
+    expect(src).toContain("break-words");
+  });
+  it("laptop gets a side menu on app pages, but not on sign-up, setup or admin", async () => {
+    const { noSideNav, sectionOf } = await import("@/components/pf/SideNav");
+    for (const p of ["/home", "/roadmap", "/career", "/career/interview", "/day/3", "/profile", "/master-prompt"]) expect(noSideNav(p), p).toBe(false);
+    for (const p of ["/", "/signup", "/admin", "/onboarding/2", "/quiz/1", "/u/elijah", "/verify/PF-ABCDEFGH"]) expect(noSideNav(p), p).toBe(true);
+    expect(sectionOf("/career/resume")).toBe("/career");
+    expect(sectionOf("/day/4")).toBe("/home");
+    expect(sectionOf("/master-prompt")).toBe("/career");
+  });
+  it("pages use the laptop width, and the bottom tabs hide there", () => {
+    expect(readFileSync("src/components/pf/AppFrame.tsx", "utf8")).toContain("lg:max-w-[980px]");
+    expect(readFileSync("src/components/pf/BottomNav.tsx", "utf8")).toContain("lg:hidden");
+    expect(readFileSync("src/styles.css", "utf8")).toContain("html.pf-side body { padding-left: 240px; }");
+  });
+});

@@ -30,7 +30,7 @@ export function QuizNudge() {
   return (
     <AnimatePresence>
       {!hidden && n && day && (
-        <motion.div key={n.key} className="fixed inset-x-4 bottom-28 z-[60] mx-auto max-w-[440px] rounded-[20px] border border-ember/40 bg-raised p-4 shadow-ember" role="dialog" aria-label="Try a fresh quiz"
+        <motion.div key={n.key} className="pf-fixed fixed inset-x-4 bottom-28 z-[60] lg:bottom-8 mx-auto max-w-[440px] rounded-[20px] border border-ember/40 bg-raised p-4 shadow-ember" role="dialog" aria-label="Try a fresh quiz"
           initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}>
           <p className="text-[15px] font-semibold">Yesterday's quiz had a few tricky ones 💪</p>
           <p className="mt-1 text-[13.5px] text-muted-foreground">{title ? `"${title}": ` : ""}you got {n.score}/5. Want to try a fresh set? Questions and answers come in a new order.</p>

@@ -84,7 +84,7 @@ function DayPage() {
       transition={{ duration: dur.cinematic * 0.7, ease: ease.enter }}
     >
       <div className="absolute inset-x-0 top-0 h-[360px] bg-ember-halo opacity-70" />
-      <div className="relative mx-auto flex w-full max-w-[480px] flex-col pb-36">
+      <div className="relative mx-auto flex w-full max-w-[480px] flex-col pb-36 md:max-w-[720px] lg:max-w-[860px]">
         <ScreenTop label={`— Day ${day.n} / ${plan.length}`} onBack={() => void navigate({ to: "/roadmap" })} />
         <div className="px-6 pt-8">
           <MonoLabel>Day {day.n} · {role?.name ?? ""} · {topic?.minutes ?? day.minutes} min</MonoLabel>
@@ -144,7 +144,7 @@ function DayPage() {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[480px] bg-linear-to-t from-background via-background to-transparent px-6 pb-[max(env(safe-area-inset-bottom),20px)] pt-8">
+      <div className="pf-fixed fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[480px] md:max-w-[720px] lg:max-w-[860px] bg-linear-to-t from-background via-background to-transparent px-6 pb-[max(env(safe-area-inset-bottom),20px)] pt-8">
         {isCurrent ? (
           <Button className="w-full" onClick={() => complete(day.n)} icon={<Flag className="size-4" />}>Complete day</Button>
         ) : (

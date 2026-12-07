@@ -39,7 +39,7 @@ function InterviewPage() {
         <MonoLabel>— {n} / {qs.length} practiced</MonoLabel>
         <div className="h-[3px] w-24 overflow-hidden rounded-full bg-foreground/10"><motion.div className="h-full origin-left bg-success" animate={{ scaleX: n / Math.max(1, qs.length) }} transition={{ duration: 0.6, ease: ease.move }} /></div>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-2" role="tablist" aria-label="Practice mode">
+      <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4" role="tablist" aria-label="Practice mode">
         {([["ai", "AI interview", Sparkles], ["list", "Questions", ListChecks], ["cards", "Flashcards", Layers], ["mock", "Self mock", Mic]] as const).map(([id, label, Icon]) => (
           <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => setMode(id)}
             className={cn("relative flex min-h-12 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold", mode === id ? "text-foreground" : "text-muted-foreground")}>

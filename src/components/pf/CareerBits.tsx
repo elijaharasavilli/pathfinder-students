@@ -27,7 +27,7 @@ export function CareerScreen({ label, title, intro, children, back = "/career", 
       transition={{ duration: dur.cinematic * 0.7, ease: ease.enter }}
     >
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[320px] bg-ember-halo opacity-60" />
-      <div className={cn("relative mx-auto flex w-full flex-col pb-nav pt-[env(safe-area-inset-top)]", wide ? "max-w-[1100px]" : "max-w-[480px]")}>
+      <div className={cn("relative mx-auto flex w-full flex-col pb-nav pt-[env(safe-area-inset-top)]", wide ? "max-w-[1100px]" : "max-w-[480px] md:max-w-[720px] lg:max-w-[980px]")}>
         <ScreenTop label={label} onBack={() => void navigate({ to: back })} />
         <div className="px-5 pt-7">
           <RevealText lines={title} className="display-hero text-[42px] leading-[0.98]" lineClassName={(i) => (i === title.length - 1 && title.length > 1 ? "text-muted-foreground" : "")} />

@@ -31,7 +31,7 @@ export function RoleDetailSheet({ role, knownSkillIds, rank, onClose, onSetRank 
           <motion.div key="scrim" className="fixed inset-0 z-40 bg-background/75" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div
             key="sheet" layoutId={`role-${role.id}`} role="dialog" aria-modal aria-label={role.name}
-            className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] max-w-[480px] flex-col rounded-t-[28px] border border-border bg-raised edge-highlight"
+            className="pf-fixed fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] max-w-[480px] flex-col rounded-t-[28px] border border-border bg-raised edge-highlight"
             transition={spring.smooth}
             drag="y" dragControls={drag} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={DRAG_ELASTIC}
             onDragEnd={(_e, info) => { if (info.offset.y > 110 || info.velocity.y > 650) onClose(); }}

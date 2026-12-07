@@ -1,3 +1,4 @@
+import { SideNav } from "@/components/pf/SideNav";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -162,6 +163,7 @@ function RootComponent() {
           <Outlet />
           <RouteGuard />
           <BottomNav />
+          <SideNav />
           <AnnouncementPopup />
           <BunnyButton />
           <ErrorReporter />

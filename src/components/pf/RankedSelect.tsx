@@ -156,7 +156,7 @@ export function RankedSelect({ items, value, onChange, maxSelections, minSelecti
                     </motion.span>
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-body text-[16px] font-semibold text-foreground" title={it.label}>{it.label}</span>
+                    <span className="block break-words font-body text-[16px] font-semibold leading-snug text-foreground">{it.label}</span>
                     {it.hint && <span className="mt-0.5 block text-[13px] text-muted-foreground">{it.hint}</span>}
                     {it.tags}
                     <AnimatePresence initial={false}>
