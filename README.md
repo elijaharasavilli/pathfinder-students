@@ -17,10 +17,8 @@
 
 </div>
 
-<!-- Demo video: edit this file on GitHub and drag the MP4 onto this line. -->
-
 ## Demo
-
+https://github.com/user-attachments/assets/d13aee0a-0d68-4e9c-b97-a315fe4003d9
 ![Home, AI interview, interview score and roadmap](docs/screens-1.jpg)
 ![Ask Bunny, ATS resume, verifiable certificate and videos in four languages](docs/screens-2.jpg)
 
