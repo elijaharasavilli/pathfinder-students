@@ -1,190 +1,138 @@
-# Pathfinder Students
+<div align="center">
 
-Build "PathFinder", a mobile-first PWA that helps CSE students choose a career role and follow a daily learning plan. FRONTEND ONLY with mock data in React context. No backend, no real auth (Firebase will be added later in code).
+<img src="public/icon.svg" width="88" alt="PathFinder icon" />
 
+# PathFinder
 
+**A free career and learning app for CSE students: pick a role, follow a daily plan, practise interviews with an AI, and prove what you know.**
 
-GOAL: this must feel extraordinary, like an award-winning (Awwwards-level) cinematic product, not a template. Students should feel excited to open it every day.
+[![Live app](https://img.shields.io/badge/live-pathfinderstudents.vercel.app-FF6B4A?style=flat-square)](https://pathfinderstudents.vercel.app)
+[![Tests](https://github.com/elijaharasavilli/pathfinder-students/actions/workflows/tests.yml/badge.svg)](https://github.com/elijaharasavilli/pathfinder-students/actions/workflows/tests.yml)
+![React 19](https://img.shields.io/badge/React-19-149ECA?style=flat-square)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square)
+![Firebase](https://img.shields.io/badge/Firebase-Auth%20%2B%20Firestore-FFCA28?style=flat-square)
+![Cloudflare Workers AI](https://img.shields.io/badge/AI-Cloudflare%20Workers%20AI-F38020?style=flat-square)
 
+[**Open the app**](https://pathfinderstudents.vercel.app) · [Demo video](#demo) · [How it works](#how-it-works) · [Run it locally](#run-it-locally)
 
+</div>
 
-TECH: React + TypeScript + Tailwind + shadcn/ui + Framer Motion (UI motion) + Three.js via @react-three/fiber and @react-three/drei (particle visuals) + GSAP with ScrollTrigger (cinematic scroll reveals) + Lenis (smooth scrolling) + Lucide icons + canvas-confetti.
+<!-- Demo video: edit this file on GitHub and drag the MP4 onto this line. -->
 
+## Demo
 
+![Home, AI interview, interview score and roadmap](docs/screens-1.jpg)
+![Ask Bunny, ATS resume, verifiable certificate and videos in four languages](docs/screens-2.jpg)
 
-FIRST: create /DESIGN.md containing every rule below. All future screens must follow it.
+## The problem
 
+Most students ask the same two questions: *what should I learn*, and *am I ready for interviews?* What they get instead is random YouTube videos, no plan, and nobody checking their work. Teachers can't see who is falling behind until it's too late.
 
+## What it does
 
-=== ART DIRECTION (from my reference) ===
+| For students | For teachers and mentors |
+|---|---|
+| **Role finder:** a short quiz matches you to 38 CSE career roles | **Mentor dashboard:** every student's progress, job readiness and activity |
+| **Daily plan:** your goal becomes day-by-day topics, and missed days are re-spread automatically | **Needs attention:** students who have gone quiet are flagged |
+| **One day = 3 steps:** watch the useful part of a video, pass a quick quiz, submit your practice | **Practice review:** check and comment on submitted work |
+| **Videos in English, Telugu, Tamil or Hindi** | **Feedback inbox and announcements** |
+| **Bunny, the AI tutor:** explains in your own style, even Tenglish | **Charts:** role popularity, video languages, weekly active students |
+| **AI interview:** Bunny asks 5 questions (typed or spoken) and scores technical knowledge, communication and problem solving out of 10 | |
+| **Career proof:** ATS-ready resume, public portfolio, certificates anyone can verify, interview question bank, aptitude sets | |
+| **Works like an app:** installable PWA, offline-friendly, phone-first with a full laptop layout | |
 
-Cinematic dark interface: near-black canvas, ONE glowing hero visual made of thousands of living particles, huge confident typography with lots of negative space, small monospace labels, and big premium stat numbers (like "99.7%", "<50ms" style). Calm, expensive, alive.
+![Mentor dashboard with demo data](docs/mentor-dashboard.jpg)
 
-Avoid: purple/blue AI gradients, glassmorphism, neon everywhere, emoji overload, stock images, cluttered screens.
+## How it works
 
-
-
-COLORS
-
-- Canvas #08090B, surface #111215, raised #18191D, border rgba(255,255,255,0.08), text #F4F2EE, muted #8A8E96.
-
-- Signature glow (particles, hero accents): ember gradient #FF4D6D → #FF8A5B.
-
-- Success/progress #2BD576, XP/streak #FFC23C, info #4C9EEB, primary action button #FF6B4A.
-
-- Light mode (optional toggle): canvas #F6F4EF, surface #FFFFFF, text #121316; particles become darker ember tones.
-
-
-
-TYPOGRAPHY
-
-- Display: "Bricolage Grotesque" 600, very large (48–72px mobile hero, up to 120px desktop), letter-spacing -0.03em, line-height 0.95.
-
-- Body: "Plus Jakarta Sans". Labels and numbers: "JetBrains Mono" uppercase 11px with letter-spacing 0.12em (e.g. "— STEP 02 / 04").
-
-- Stats: big display numbers with tiny mono captions underneath.
-
-
-
-LAYOUT
-
-- Generous spacing, 8px scale, 20px card radius, pill buttons, 1px subtle borders with a faint top highlight.
-
-- Background depth: soft radial ember glow behind hero visuals, 3% film-grain noise overlay, very faint grid lines.
-
-
-
-=== SIGNATURE VISUAL: THE GROWTH TREE ===
-
-Build a reusable <ParticleScene> with Three.js points (custom shader, additive blending, soft round glowing particles, gentle drift with simplex noise, slight mouse/touch/gyro parallax).
-
-Modes:
-
-1. "path" (Welcome): particles flow like a river of light, then gather into a glowing winding path.
-
-2. "tree" (Progress): a particle tree whose size and leaf density grow with the student's completed days (mock: 12 of 60). Completed days = ember leaves, revision days = golden particles, projects = small bloom bursts.
-
-3. "burst-to-icon" (Role chosen): particles explode outward and re-form into the chosen role's icon silhouette.
-
-Smoothly morph particle positions between modes (GSAP tween on attribute buffers).
-
-PERFORMANCE: detect device power; use ~12k particles on desktop, ~4k on mid phones, ~1.5k on low-end; cap pixel ratio at 1.5; pause rendering when off-screen or tab hidden; if WebGL is unavailable or prefers-reduced-motion is on, show a static glowing SVG version instead.
-
-
-
-=== MOTION SYSTEM (create /lib/motion.ts) ===
-
-Easing: enter cubic-bezier(0.22,1,0.36,1); move cubic-bezier(0.65,0,0.35,1); exit cubic-bezier(0.4,0,1,1).
-
-Durations: micro 140ms, small 220ms, medium 320ms, large 480ms, cinematic 800–1200ms, celebration 700–900ms.
-
-Springs: snappy {500,30}, smooth {260,26}, bouncy {380,14}.
-
-Text reveals: headlines reveal line by line (mask slide-up per line, 80ms stagger); stat numbers count up when they enter view (GSAP ScrollTrigger).
-
-
-
-Apply these 19 rules everywhere:
-
-1. Exaggeration: only big moments get big motion (role chosen, day complete, plan ready).
-
-2. Origin: sheets, modals and detail pages grow from the tapped element (shared layoutId).
-
-3. Stagger: lists and cards enter 45ms apart (fade + rise 14px).
-
-4. Squash & stretch: buttons press to scaleX 1.03 / scaleY 0.94, then spring back.
-
-5. Rubber band: draggable sheets and carousels have elastic edges (dragElastic 0.18) and snap back.
-
-6. Doherty threshold: visual feedback within 100ms of any tap; waits over 400ms show skeleton shimmer.
-
-7. Anticipation: primary CTAs dip 2px for 80ms before launching forward.
-
-8. Fitts's law: tap targets ≥ 48px; main CTA full-width at the bottom thumb zone on mobile.
-
-9. Slow in, slow out: all movement uses the easing curves above.
-
-10. Hick's law: one question per screen, max 4–6 options, details hidden in sheets.
-
-11. Follow-through: elements overshoot slightly and settle; icons wobble once after cards stop.
-
-12. Arcs: flying elements (XP to counter, confetti, task chips) travel on curved paths.
-
-13. Von Restorff: exactly ONE standout element per screen.
-
-14. Timing: small things move fast, large surfaces move slower.
-
-15. Interruptible: springs only, never block the user during animations.
-
-16. Secondary action: lifted cards tilt their icon 6deg and brighten their border; streak increase pops small sparks.
-
-17. Solid drawing: consistent light from top, consistent depth and borders everywhere.
-
-18. Frequency: frequent actions are subtle and fast; rare milestones are rich and cinematic.
-
-19. Peak-end rule: quiz results, plan reveal and day-complete endings are the most delightful moments; every session ends with "See you tomorrow" and a preview of tomorrow's topic.
-
-Extras: magnetic primary buttons on desktop (up to 6px toward cursor), Lenis smooth scrolling on scrollable pages, page transitions with AnimatePresence (slide by direction), Android vibration on task complete (navigator.vibrate), optional soft UI sounds (off by default). Respect prefers-reduced-motion (replace movement with fades).
-
-
-
-=== ENGAGEMENT (healthy motivation) ===
-
-XP per task, levels (Lv.1 "Explorer" to Lv.10 "Architect"), daily goal ring, streak with 1 weekly "streak freeze", tomorrow-topic teaser, and the Growth Tree as the emotional core: "Your tree grows every day you learn."
-
-
-
-=== REUSABLE COMPONENTS ===
-
-ParticleScene, Button (primary/secondary/ghost, magnetic), OptionCard (single/multi select, self-drawing SVG check, glowing ember border when selected), RevealText, StatNumber (count-up with mono caption), ProgressBar, ProgressRing, BottomSheet (draggable, rubber band), PageTransition, Toast, Skeleton, ThemeToggle, StreakFlame (animated SVG), XPBurst (arc to counter).
-
-
-
-=== SCREENS IN THIS STEP ===
-
-1. Welcome (cinematic): full-screen ParticleScene in "path" mode. Mono label "— CAREER & LEARNING PATHS FOR CSE STUDENTS". Huge headline revealing line by line: "Find your path. / Grow it daily." Three stats counting up at the bottom: "16 roles", "4 languages", "1 plan for you". Buttons: "Get started" (primary) and "I already have an account" (ghost).
-
-2. Sign up: dark minimal form (name, phone, email) with floating labels, inline validation (shake on error, green check when valid), "Continue with Google" button (UI only). Faint particles drifting in the background.
-
-3. Onboarding, one question per screen with mono step label ("STEP 01 / 04"), thin animated progress line, Back button with reverse transition:
-
-   a. Video language (multi-select): Tamil (அ), English (Aa), Hindi (ह), Telugu (తె), each with its script letter in a colored tile.
-
-   b. Year of study: 1st, 2nd, 3rd, 4th, Graduate.
-
-   c. Hours per day: 1, 2, 3, 4+.
-
-   d. "Do you know which role you want?" → "Yes, I know" / "No, help me decide".
-
-   Store all answers in global context.
-
-4. Preview page /progress showing the Growth Tree in "tree" mode with stats beside it (12 days done, 2,560 XP, 12-day streak), so I can see the signature visual now.
-
-
-
-RESPONSIVE: phone first. On laptop, keep the cinematic full-width Welcome; for app screens show a centered 480px app frame with the particle scene glowing softly behind it.
-
-Quality bar: every screen should look like it won a design award.
-
-This project was built with [Lovable](https://lovable.dev).
-
-**Live app**: https://pathfinder-students.lovable.app
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/70575537-1519-4498-8076-17bb77bdd424).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+```mermaid
+flowchart LR
+  S[Student's phone or laptop] -->|React PWA| V[Vercel<br/>TanStack Start SSR]
+  S -->|Google sign-in| A[Firebase Auth]
+  S -->|progress, plans, submissions| F[(Cloud Firestore<br/>+ security rules)]
+  S -->|ID token| B[Bunny worker<br/>Cloudflare Workers]
+  B -->|verifies token| A
+  B -->|daily limit per student| K[(Workers KV)]
+  B -->|chat, practice review, interview scoring| M[Workers AI<br/>Gemma 4 → Qwen 3 → Llama 4 → Llama 3.1]
+  T[Mentor] -->|admin-only routes| F
 ```
+
+1. A student signs in with Google (Firebase Auth) and picks up to two roles with the role finder.
+2. The plan engine turns the roles, the student's pace and the end date into a day-by-day plan, which is stored in Firestore. Missed days are spread over the remaining days.
+3. Each day unlocks a video segment, a quiz and a practice task. Finishing steps earns XP, streaks and badges and grows the "growth tree".
+4. **Bunny** is a separate Cloudflare Worker. The app sends the student's Firebase ID token, and the worker verifies it, checks a daily limit in KV (30 messages a day), and calls Workers AI. If one model is busy or returns something unreadable, it falls back to the next.
+5. **AI interview:** the worker asks the model to score all five answers as strict JSON. If that fails, it scores each answer separately and combines the results, so a student always gets a score.
+6. Firestore security rules make sure students can only read and write their own data, and only admins can see the mentor dashboard and feedback.
+
+## Tech stack
+
+| Layer | Tools |
+|---|---|
+| Frontend | React 19, TypeScript (strict), TanStack Start and Router, Tailwind CSS 4, shadcn/ui (Radix), Framer Motion |
+| Data and auth | Firebase Authentication (Google), Cloud Firestore with security rules |
+| AI | Cloudflare Workers AI (Gemma 4, Qwen 3, Llama 4 Scout, Llama 3.1) behind a custom worker, Workers KV for rate limits |
+| Voice | Web Speech API for speaking answers and listening to questions |
+| App | PWA with a service worker (vite-plugin-pwa / Workbox), installable on Android, iOS and desktop |
+| Hosting | Vercel (app), Cloudflare Workers (Bunny AI) |
+| Quality | Vitest + Testing Library (334 tests), ESLint, Prettier, GitHub Actions |
+| Tooling | Bun, Vite 8, nitro |
+
+## Run it locally
+
+You need [Bun](https://bun.sh) and a Firebase project of your own.
+
+```bash
+git clone https://github.com/elijaharasavilli/pathfinder-students.git
+cd pathfinder-students
+bun install
+bun run dev          # http://localhost:8080
+```
+
+The Firebase web config in `src/lib/firebase.ts` is public by design: security comes from the Firestore rules in `firestore.rules`, not from hiding the config. To use your own Firebase project, replace that config, turn on Google sign-in, and paste `firestore.rules` into Firebase console → Firestore → Rules.
+
+**Bunny (AI worker), optional:**
+
+```bash
+cd bunny-worker
+bunx wrangler login
+bunx wrangler deploy --config wrangler.toml
+```
+
+Set `ALLOWED_ORIGINS` in `wrangler.toml` to the sites allowed to call it. The worker needs a Workers AI binding and a KV namespace for the daily limits; no paid API keys are used.
+
+## Testing
+
+```bash
+bun run test         # 334 tests across the plan engine, scoring, parsers and UI
+bun run lint
+```
+
+The tests cover the plan engine and missed-day re-spreading, role matching, readiness and ATS scoring, the Bunny response parsers (including broken or partial model output), the interview flow, the first-time guide, feedback, and the main screens. They run on every push with GitHub Actions.
+
+## What I learned
+
+- **LLMs don't always return clean JSON.** The interview scorer accepts several shapes, rejects incomplete answers, and falls back to scoring one answer at a time. That took it from "busy" errors to a score every time.
+- **Free can still be reliable:** a chain of four free models, a per-student daily limit and token verification keep the AI usable without paying for an API.
+- **Security lives in the rules, not the UI.** Firestore rules check ownership, field names, sizes and server timestamps, so a modified client can't write anything it shouldn't.
+- **Design for the phone first, then the laptop:** a bottom bar on phones and a sidebar from 1024 px, built from the same screens.
+- **Tests let me change things fast:** 300+ tests meant big changes, like a new build setup, could be checked in under a minute.
+
+## How it was built
+
+I prototyped the first UI screens with [Lovable](https://lovable.dev), then took the code over. Everything since (the plan engine, Firebase data and security rules, the Bunny AI worker, the AI interview, the mentor dashboard, the laptop layout, the tests and the deployment) I designed and built myself.
+
+## Roadmap
+
+- [x] Daily plans, quizzes, practice review, videos in 4 languages
+- [x] Bunny AI tutor and AI interview with scoring
+- [x] Mentor dashboard, feedback, first-time guide video, laptop layout
+- [ ] Teacher accounts for whole classes
+- [ ] Push reminders for streaks
+- [ ] More roles and interview sets
+
+## Author
+
+**Elijah Arasavilli**, B.Tech CSE (AI & Data Science), Jeppiaar University
+[GitHub](https://github.com/elijaharasavilli)
+
+PathFinder is free for every student.

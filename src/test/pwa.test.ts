@@ -4,23 +4,18 @@ import { shouldShowInstallCard, type InstallState } from "@/lib/install";
 
 describe("preview host detection", () => {
   it.each([
-    "id-preview--70575537-1519-4498-8076-17bb77bdd424.lovable.app",
-    "id-preview-6--70575537-1519-4498-8076-17bb77bdd424.lovable.app",
-    "id-preview-abc123--70575537-1519-4498-8076-17bb77bdd424.lovable.app",
-    "preview--pathfinder-students.lovable.app",
-    "project--70575537-1519-4498-8076-17bb77bdd424-dev.lovable.app",
-    "70575537-1519-4498-8076-17bb77bdd424.lovableproject.com",
-    "live.lovableproject-dev.com",
-  ])("blocks editor preview host %s", (hostname) => {
+    "pathfinderstudents-git-feature-elijah.vercel.app",
+    "pathfinderstudents-git-main-elijaharasavillis-projects.vercel.app",
+  ])("blocks branch preview host %s", (hostname) => {
     expect(isPreviewHostname(hostname)).toBe(true);
   });
 
   it.each([
-    "pathfinder-students.lovable.app",
-    "another-published-app.lovable.app",
+    "pathfinderstudents.vercel.app",
+    "pathfinder.elijaharasavilli.workers.dev",
     "pathfinder.example.com",
-    "preview-v2--shop.example.com",
-  ])("allows published host %s", (hostname) => {
+    "localhost",
+  ])("allows live host %s", (hostname) => {
     expect(isPreviewHostname(hostname)).toBe(false);
   });
 });
