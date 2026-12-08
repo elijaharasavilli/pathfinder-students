@@ -43,14 +43,33 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
         injectRegister: null,
         devOptions: { enabled: false },
         manifest: false,
-        outDir: "dist/client",
+        // Same folder the client build writes to: Vercel's static output, else nitro's public dir.
+        outDir: process.env["VERCEL"] ? ".vercel/output/static" : ".output/public",
         filename: "sw.js",
         workbox: {
           navigateFallback: null,
-          globPatterns: ["**/*.{js,css,svg,png,ico,woff2,webmanifest}"],
+          // Precache only the app shell (main script, styles, icons) so the first visit stays light
+          // on mobile data. Page chunks are cached as students open them (runtime rule below).
+          globPatterns: [
+            "assets/index-*.js",
+            "assets/*.css",
+            "*.{svg,ico,webmanifest}",
+            "icon-192.png",
+            "favicon-32.png",
+          ],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           cleanupOutdatedCaches: true,
           runtimeCaching: [
+            {
+              // Hashed build files never change, so once fetched they can be served from cache.
+              urlPattern: ({ url }) =>
+                url.origin === self.location.origin && url.pathname.startsWith("/assets/"),
+              handler: "CacheFirst",
+              options: {
+                cacheName: "pf-assets",
+                expiration: { maxEntries: 250, maxAgeSeconds: 60 * 60 * 24 * 60 },
+              },
+            },
             {
               urlPattern: ({ request, url }) =>
                 request.mode === "navigate" && !url.pathname.startsWith("/~oauth"),

@@ -125,7 +125,7 @@ function Ask({ stage, langId, onAnswer }: { stage: Extract<Stage, { s: "ask" }>;
       onText: (t) => setText((base.current + t).slice(0, MAX_AI_ANSWER)),
       onEnd: () => setListening(false),
       onError: (code) => { setListening(false); setMicErr(micErrorText(code)); },
-    });
+    }, { keepOn: true });
   };
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
 

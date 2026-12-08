@@ -15,4 +15,4 @@ id = "bb1814dfedb24a6ea755147622faf26b"
 
 [vars]
 FIREBASE_PROJECT_ID = "pathfinder-students"
-ALLOWED_ORIGINS = "https://pathfinder-students.lovable.app,https://pathfinder.elijaharasavilli.workers.dev,http://localhost:8080,https://pathfinderstudents.vercel.app"
+ALLOWED_ORIGINS = "https://pathfinder.elijaharasavilli.workers.dev,http://localhost:8080,https://pathfinderstudents.vercel.app"

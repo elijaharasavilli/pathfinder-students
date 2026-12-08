@@ -22,29 +22,64 @@ const ctor = (): RecognitionCtor | null => {
 
 export const canListen = () => ctor() !== null;
 
-/** Starts listening; calls onText with the words so far. Returns a stop() function. */
-export function listen(langId: string, handlers: { onText: (text: string, final: boolean) => void; onEnd: () => void; onError: (code: string) => void }): () => void {
+/**
+ * Starts listening; calls onText with the words so far. Returns a stop() function.
+ * keepOn: stay on through pauses until stop() is called (browsers end a session after
+ * a few quiet seconds, so we quietly start a new one and keep the words heard so far).
+ */
+export function listen(
+  langId: string,
+  handlers: { onText: (text: string, final: boolean) => void; onEnd: () => void; onError: (code: string) => void },
+  opts: { keepOn?: boolean } = {},
+): () => void {
   const C = ctor();
   if (!C) { handlers.onError("unsupported"); return () => {}; }
-  const r = new C();
-  r.lang = SPEECH_LANGS[langId] ?? "en-IN";
-  r.interimResults = true;
-  r.continuous = false;
-  r.maxAlternatives = 1;
+  const keepOn = opts.keepOn === true;
+  let stopped = false;
   let finalText = "";
-  r.onresult = (e) => {
-    let interim = "";
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const res = e.results[i]!;
-      if (res.isFinal) finalText += res[0].transcript; else interim += res[0].transcript;
-    }
-    handlers.onText((finalText + interim).trim(), !interim);
+  let current: Recognition | null = null;
+  let restarts = 0;
+
+  const begin = () => {
+    const r = new C();
+    current = r;
+    r.lang = SPEECH_LANGS[langId] ?? "en-IN";
+    r.interimResults = true;
+    r.continuous = keepOn;
+    r.maxAlternatives = 1;
+    let sessionFinal = "";
+    r.onresult = (e) => {
+      restarts = 0;
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i]!;
+        if (res.isFinal) sessionFinal += res[0].transcript; else interim += res[0].transcript;
+      }
+      handlers.onText(join(finalText, sessionFinal + interim), !interim);
+    };
+    r.onerror = (e) => {
+      // A pause is not a problem when the student wants the mic to stay on.
+      if (keepOn && !stopped && (e.error === "no-speech" || e.error === "aborted")) return;
+      stopped = true;
+      handlers.onError(e.error);
+    };
+    r.onend = () => {
+      finalText = join(finalText, sessionFinal);
+      if (keepOn && !stopped && restarts < 50) {
+        restarts++;
+        try { begin(); return; } catch { /* fall through and finish */ }
+      }
+      stopped = true;
+      handlers.onEnd();
+    };
+    r.start();
   };
-  r.onerror = (e) => handlers.onError(e.error);
-  r.onend = () => handlers.onEnd();
-  try { r.start(); } catch { handlers.onError("start-failed"); }
-  return () => { try { r.stop(); } catch { /* already stopped */ } };
+
+  try { begin(); } catch { handlers.onError("start-failed"); }
+  return () => { stopped = true; try { current?.stop(); } catch { /* already stopped */ } };
 }
+
+const join = (a: string, b: string) => `${a.trim()} ${b.trim()}`.trim();
 
 /** Friendly words for microphone problems. */
 export function micErrorText(code: string): string {
