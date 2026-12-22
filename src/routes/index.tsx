@@ -1,11 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
-import { RevealText } from "@/components/pf/RevealText";
 import { StatNumber } from "@/components/pf/StatNumber";
 import { Button } from "@/components/pf/Button";
-import { Mountain, ThemeToggle } from "@/components/pf/Bits";
-import { FoldedWeek, GrowingTree, LandingTitle, LanguageRow, PaperEdge, RoleSignpost } from "@/components/pf/LandingBits";
+import { ThemeToggle } from "@/components/pf/Bits";
+import { FoldedWeek, GrowingTree, LandingHeadline, LandingTitle, LanguageRow, Mountain, PaperEdge, RoleSignpost } from "@/components/pf/LandingBits";
 import { OWNER_NAME } from "@/lib/brand";
 import { dur, ease } from "@/lib/motion";
 import { ROLES } from "@/data/roles";
@@ -22,6 +21,7 @@ export const Route = createFileRoute("/")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: ["caslon", "overpass"].map((f) => ({ rel: "preload", href: `/fonts/${f}.woff2`, as: "font", type: "font/woff2", crossOrigin: "anonymous" as const })),
   }),
   component: Welcome,
 });
@@ -37,9 +37,9 @@ function Welcome() {
   const start = () => void navigate({ to: "/signup" });
   const signIn = () => void navigate({ to: "/signup", search: { mode: "signin" } });
   return (
-    <main className="relative overflow-hidden bg-background">
+    <main className="landing relative overflow-hidden bg-background">
       {/* 1. The mountain: your plan is the trail to the top. */}
-      <section className="relative flex min-h-[min(100dvh,960px)] flex-col bg-grid pb-28 md:min-h-[min(100dvh,1060px)] md:pb-40">
+      <section className="relative flex min-h-[min(100dvh,960px)] flex-col landing-lines pb-28 md:min-h-[min(100dvh,1060px)] md:pb-40">
         <div className="pointer-events-none absolute inset-x-0 top-[18%] h-[60%] bg-ember-halo md:left-[35%] md:top-0 md:h-full" />
         <header className="relative z-10 flex items-center justify-between px-6 pt-6 md:px-[5%] md:pt-10">
           <motion.div {...fadeUp(0.1)} className="flex items-center gap-2.5">
@@ -49,8 +49,8 @@ function Welcome() {
           <motion.div {...fadeUp(0.2)}><ThemeToggle /></motion.div>
         </header>
 
-        <RevealText lines={["Find your path.", "Grow it daily."]} delay={0.25}
-          className="display-hero relative z-10 mt-7 whitespace-nowrap px-6 text-[clamp(40px,13.4vw,144px)] md:mt-10 md:px-[5%] md:text-[clamp(72px,10vw,144px)]"
+        <LandingHeadline lines={["Find your path.", "Grow it daily."]} delay={0.25}
+          className="relative z-10 mt-7 whitespace-nowrap px-6 text-[clamp(38px,12vw,144px)] md:mt-10 md:px-[5%] md:text-[clamp(72px,10vw,144px)]"
           accent="daily." />
 
         <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: ease.enter, delay: 0.35 }}
@@ -61,13 +61,13 @@ function Welcome() {
         <div className="relative z-10 mt-2 flex flex-col gap-7 px-6 md:mt-10 md:max-w-[40%] md:gap-8 md:px-[5%] md:pr-0">
           <motion.p {...fadeUp(0.6)} className="order-first text-[17px] text-muted-foreground md:text-[21px]">Career &amp; learning paths for everyone</motion.p>
           <motion.div {...fadeUp(0.7)} className="grid grid-cols-3 gap-4 md:gap-8">
-            <StatNumber value={ROLES.length} caption="Roles" delay={0.7} numberClassName="text-[46px] font-medium md:text-[64px]" />
-            <StatNumber value={VIDEO_LANGUAGES.length} caption="Languages" delay={0.8} numberClassName="text-[46px] font-medium md:text-[64px]" />
-            <StatNumber value={SKILLS.length} caption="Skills" delay={0.9} numberClassName="text-[46px] font-medium md:text-[64px]" />
+            <StatNumber value={ROLES.length} caption="Roles" delay={0.7} numberClassName="text-[38px] font-medium md:text-[64px]" />
+            <StatNumber value={VIDEO_LANGUAGES.length} caption="Languages" delay={0.8} numberClassName="text-[38px] font-medium md:text-[64px]" />
+            <StatNumber value={SKILLS.length} caption="Skills" delay={0.9} numberClassName="text-[38px] font-medium md:text-[64px]" />
           </motion.div>
           <motion.div {...fadeUp(0.8)} className="flex flex-col gap-3 md:items-start">
-            <Button className="min-h-[60px] w-full text-[19px] md:w-auto md:px-10" icon={<ArrowRight className="size-5" />} onClick={start}>Get started</Button>
-            <button type="button" onClick={signIn} className="min-h-12 text-[17px] font-semibold underline underline-offset-[6px]">I already have an account</button>
+            <Button className="min-h-[60px] w-full text-[17px] md:w-auto md:text-[19px] md:px-10" icon={<ArrowRight className="size-5" />} onClick={start}>Get started</Button>
+            <button type="button" onClick={signIn} className="min-h-12 text-[16px] font-semibold underline underline-offset-[6px]">I already have an account</button>
           </motion.div>
         </div>
       </section>
@@ -99,14 +99,14 @@ function Welcome() {
       </section>
 
       {/* 5. Start. */}
-      <section className="relative z-40 bg-ember-gradient px-6 pb-12 text-[#08090B] md:px-[5%] md:pb-16">
+      <section className="relative z-40 landing-ember px-6 pb-12 text-[#08090B] md:px-[5%] md:pb-16">
         <PaperEdge fill="url(#edge-start)" flip id="edge-start" />
-        <img src="/bunny/jump.webp" alt="" width={192} height={192} loading="lazy" className="absolute right-4 top-0 w-[124px] md:right-[3%] md:w-[clamp(110px,13vw,210px)]" />
-        <p className="display-hero relative max-w-[4.4em] pt-2 text-[92px] leading-[0.98] md:max-w-none md:whitespace-nowrap md:text-[clamp(84px,11.4vw,170px)]">Find your path.</p>
+        <img src="/bunny/jump.webp" alt="" width={192} height={192} loading="lazy" className="absolute right-4 top-0 w-[112px] md:right-[3%] md:w-[clamp(110px,13vw,210px)]" />
+        <p className="landing-hero relative max-w-[4.4em] pt-2 text-[60px] leading-[0.98] md:max-w-none md:whitespace-nowrap md:text-[clamp(84px,11.4vw,170px)]">Find your path.</p>
         <div className="relative mt-9 flex flex-col gap-3 md:mt-12 md:items-start lg:flex-row lg:items-center lg:gap-9">
-          <button type="button" onClick={start} className="min-h-[60px] rounded-full bg-[#08090B] px-10 text-[19px] font-bold text-[#F4F2EE] transition-transform active:scale-[0.97]">Get started</button>
-          <button type="button" onClick={signIn} className="min-h-12 text-[17px] font-bold underline underline-offset-[6px]">I already have an account</button>
-          <p className="mt-2 text-center text-[16px] font-semibold md:text-left md:text-[18px] lg:ml-auto lg:mt-0">PathFinder by {OWNER_NAME}</p>
+          <button type="button" onClick={start} className="min-h-[60px] rounded-full bg-[#08090B] px-10 text-[17px] font-bold md:text-[19px] text-[#F4F2EE] transition-transform active:scale-[0.97]">Get started</button>
+          <button type="button" onClick={signIn} className="min-h-12 text-[16px] font-bold underline underline-offset-[6px]">I already have an account</button>
+          <p className="mt-2 text-center text-[15px] font-semibold md:text-left md:text-[18px] lg:ml-auto lg:mt-0">PathFinder by {OWNER_NAME}</p>
         </div>
       </section>
     </main>

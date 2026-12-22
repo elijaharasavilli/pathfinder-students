@@ -111,11 +111,11 @@ function Results() {
       <section className="relative h-[46dvh] min-h-[320px]">
         <ParticleScene spec={spec} />
         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-background to-transparent" />
-        <span className="mono-label absolute left-6 top-6" style={{ color: P.color }}>Your thinking type</span>
+        <span className="mono-label absolute left-6 top-6" style={{ color: P.color }}>— Your thinking type</span>
       </section>
 
       <div className="relative z-10 -mt-12 flex flex-1 flex-col px-6 pb-12">
-        <RevealText lines={headline} className="display-hero text-[44px]" lineClassName={(i) => (i === (balanced ? 2 : 1) ? "text-ember-line" : "")} />
+        <RevealText lines={headline} className="display-hero text-[44px]" lineClassName={(i) => (i === (balanced ? 2 : 1) ? "text-ember-gradient" : "")} />
 
         <section className="mt-8 rounded-[24px] border border-border bg-surface p-4 edge-highlight">
           <RadarHex profile={profile} delay={0.8} className="mx-auto max-w-[340px]" />

@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { BookOpen, Check, Lock, Trophy } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FlagTag, MonoLabel } from "@/components/pf/Bits";
+import { MonoLabel } from "@/components/pf/Bits";
 import { RevealText } from "@/components/pf/RevealText";
 import { TabScreen } from "@/components/pf/TabScreen";
 import { useApp } from "@/context/app-store";
@@ -11,8 +11,6 @@ import { roleById } from "@/data/roles";
 import { dur, ease, spring, vibrate } from "@/lib/motion";
 import { setOrigin } from "@/lib/origin";
 import { dayTitle, WEEK_LEN, type PlanDay } from "@/lib/plan";
-import { phoneLayout, ROW, TOP, WIDE_MIN, wideLayout } from "@/lib/roadmapLayout";
-import { useWidth } from "@/hooks/use-width";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/roadmap")({
@@ -29,16 +27,39 @@ export const Route = createFileRoute("/roadmap")({
   component: RoadmapPage,
 });
 
-const LEFT_EDGE = 56;
+const W = 340;
+const STEP = 92;
+const WEEK_GAP = 56;
+
+function layout(plan: PlanDay[]) {
+  let y = 40;
+  return plan.map((d, i) => {
+    if (i > 0 && (d.n - 1) % WEEK_LEN === 0) y += WEEK_GAP;
+    const p = { d, x: W / 2 + Math.sin(i * 0.85) * (W * 0.3), y, weekStart: (d.n - 1) % WEEK_LEN === 0 };
+    y += STEP;
+    return p;
+  });
+}
+
+function pathFor(pts: { x: number; y: number }[]) {
+  if (!pts.length) return "";
+  let s = `M ${pts[0]!.x} ${pts[0]!.y}`;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1]!, b = pts[i]!;
+    const my = (a.y + b.y) / 2;
+    s += ` C ${a.x} ${my}, ${b.x} ${my}, ${b.x} ${b.y}`;
+  }
+  return s;
+}
 
 function RoadmapPage() {
   const { plan, currentDay, learn, preferences, displayRoleIds } = useApp();
   const navigate = useNavigate();
   const reduced = useReducedMotion();
-  // Measured, so the trail and its stops always line up, on any screen.
-  const [boxRef, room] = useWidth<HTMLDivElement>();
-  const wide = (room ?? 0) >= WIDE_MIN;
-  const map = useMemo(() => (wide ? wideLayout(plan, room ?? undefined) : phoneLayout(plan, currentDay, room ?? undefined)), [wide, room, plan, currentDay]);
+  const pts = useMemo(() => layout(plan), [plan]);
+  const height = (pts[pts.length - 1]?.y ?? 0) + 80;
+  const d = useMemo(() => pathFor(pts), [pts]);
+  const doneUpTo = pts[Math.max(0, learn.doneCount - 1)];
   const curRef = useRef<HTMLButtonElement>(null);
   const [shake, setShake] = useState<{ n: number } | null>(null);
   const blend = preferences.roleMode === "blend" && !!displayRoleIds[1];
@@ -61,88 +82,73 @@ function RoadmapPage() {
   };
 
   return (
-    <TabScreen map>
+    <TabScreen>
       <MonoLabel>— Roadmap · {plan.length} days</MonoLabel>
-      <RevealText lines={["Your path,", "day by day."]} className="display-hero mt-3 text-[62px] lg:text-[96px]" lineClassName={(i) => (i === 1 ? "text-ember-line" : "")} />
+      <RevealText lines={["Your path,", "day by day."]} className="display-hero mt-3 text-[48px]" lineClassName={(i) => (i === 1 ? "text-muted-foreground" : "")} />
       {blend && (
-        <div className="relative z-10 mt-5 flex flex-wrap gap-x-4 lg:mt-8 gap-y-2 text-[15px] font-semibold text-foreground">
-          <span className="flex items-center gap-1.5"><span className="size-4 rounded-full border-[3px] border-ember" /> {roleById(displayRoleIds[0] ?? "")?.name}</span>
-          <span className="flex items-center gap-1.5"><span className="size-4 rounded-full border-[3px] border-xp" /> {roleById(displayRoleIds[1] ?? "")?.name}</span>
-          <span className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-xp" /> Shared skill</span>
+        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[12px] text-muted-foreground">
+          <span className="flex items-center gap-1.5"><span className="size-3 rounded-full border-2 border-ember" /> {roleById(displayRoleIds[0] ?? "")?.name}</span>
+          <span className="flex items-center gap-1.5"><span className="size-3 rounded-full border-2 border-xp" /> {roleById(displayRoleIds[1] ?? "")?.name}</span>
+          <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-xp" /> Shared skill</span>
         </div>
       )}
 
-      <div ref={boxRef} className="mt-4 w-full">
-      <div className="relative mx-auto" style={{ width: map.width, height: map.height }}>
-        <svg key={wide ? "wide" : "phone"} viewBox={`0 0 ${map.width} ${map.height}`} className="absolute inset-0 size-full overflow-visible" aria-hidden>
-          <path d={map.path()} fill="none" stroke="var(--color-foreground)" strokeOpacity={0.32} strokeWidth={6} strokeLinecap="round" strokeDasharray="1 14" />
-          {learn.doneCount > 0 && (
-            <motion.path d={map.path(learn.doneCount + 1)} fill="none" stroke="var(--success)" strokeWidth={9} strokeLinecap="round"
+      <div className="relative mx-auto mt-6 w-full" style={{ maxWidth: W, height }}>
+        <svg viewBox={`0 0 ${W} ${height}`} className="absolute inset-0 size-full overflow-visible" aria-hidden>
+          <motion.path d={d} fill="none" stroke="var(--border)" strokeWidth={6} strokeLinecap="round"
+            initial={{ pathLength: reduced ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, ease: ease.move }} />
+          {doneUpTo && learn.doneCount > 0 && (
+            <motion.path d={pathFor(pts.slice(0, learn.doneCount + 1))} fill="none" stroke="var(--success)" strokeWidth={6} strokeLinecap="round" opacity={0.55}
               initial={{ pathLength: reduced ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2, ease: ease.move, delay: 0.3 }} />
           )}
         </svg>
-        {map.stops.map(({ d: day, x, y, weekStart }) => {
+        {pts.map(({ d: day, x, y, weekStart }) => {
           const done = day.n <= learn.doneCount;
           const cur = day.n === currentDay && !done;
           const locked = day.n > currentDay;
           const side = blend && day.kind === "learn" && day.roleId !== displayRoleIds[0];
-          const project = day.kind === "project";
-          const size = cur ? 66 : 54;
-          // Phone titles sit on the roomier side of the trail; laptop titles sit under each stop.
-          const onLeft = x > map.width / 2;
-          const gap = size / 2 + (project ? 16 : 11);
-          const titleStyle: React.CSSProperties = map.wide
-            ? { left: x - 64, top: y + size / 2 + (project ? 16 : 9), width: 128 }
-            : onLeft ? { right: map.width - x + gap, top: y - 32, height: 64, width: x - gap } : { left: x + gap, top: y - 32, height: 64, width: map.width - x - gap };
-          // The week name goes where the trail isn't: left for week 1, right for the others.
-          const weekStyle: React.CSSProperties = map.wide ? { left: LEFT_EDGE, top: TOP + ((day.n - 1) / WEEK_LEN) * ROW - 90 } : day.n === 1 ? { left: 0, top: y - 74 } : { right: 0, top: y - 100 };
+          const size = cur ? 76 : 56;
           return (
             <div key={day.n}>
               {weekStart && (
-                <p className="absolute font-display text-[32px] font-medium italic leading-none text-ember" style={weekStyle}>Week {String(Math.ceil(day.n / WEEK_LEN)).padStart(2, "0")}</p>
+                <div className="absolute left-0" style={{ top: y - 52 }}>
+                  <MonoLabel>— Week {String(Math.ceil(day.n / WEEK_LEN)).padStart(2, "0")}</MonoLabel>
+                </div>
               )}
-              <div aria-hidden className={cn("pointer-events-none absolute flex font-display text-[17px] font-semibold leading-[1.24]", map.wide ? "justify-center text-center" : onLeft ? "items-center justify-end text-right" : "items-center",
-                cur && "text-[21px] leading-[1.24]", locked && day.kind === "learn" ? "text-muted-foreground" : "text-foreground")} style={titleStyle}>
-                <span className="line-clamp-3">{dayTitle(day)}</span>
-              </div>
               <motion.button
                 ref={cur ? curRef : undefined}
                 type="button" onClick={open(day)}
                 aria-label={`Day ${day.n}: ${dayTitle(day)}${done ? ", done" : locked ? ", locked" : ", today"}`}
                 className={cn(
-                  "absolute grid place-items-center border-[3px] shadow-[0_6px_14px_-4px_rgba(0,0,0,0.45)]",
-                  project ? "rounded-[13px]" : "rounded-full",
+                  "absolute grid place-items-center rounded-full border-[3px]",
                   done && "border-success bg-success text-background",
-                  cur && "border-[5px] border-ember bg-raised text-foreground shadow-ember",
-                  locked && "border-foreground/25 bg-surface text-muted-foreground",
+                  cur && "border-ember bg-raised text-foreground shadow-ember",
+                  locked && "border-border bg-surface text-muted-foreground",
                   !done && !cur && !locked && "border-border bg-surface",
-                  side && !done && !cur && "border-xp",
-                  day.kind !== "learn" && !done && !cur && "border-xp text-xp",
+                  side && !done && "border-xp",
+                  (day.kind !== "learn") && !done && !locked && "border-xp",
                 )}
                 style={{ left: x - size / 2, top: y - size / 2, width: size, height: size }}
-                initial={{ scale: 0, opacity: 0, rotate: project ? 45 : 0 }}
-                animate={shake?.n === day.n ? { x: [0, -7, 7, -4, 4, 0], scale: project ? 0.84 : 1, opacity: 1, rotate: project ? 45 : 0 } : { scale: project ? 0.84 : 1, opacity: 1, x: 0, rotate: project ? 45 : 0 }}
+                initial={{ scale: 0, opacity: 0 }}
+                animate={shake?.n === day.n ? { x: [0, -7, 7, -4, 4, 0], scale: 1, opacity: 1 } : { scale: 1, opacity: 1, x: 0 }}
                 transition={shake?.n === day.n ? { duration: 0.42 } : { ...spring.bouncy, delay: reduced ? 0 : Math.min(day.n, 14) * 0.045 }}
-                whileTap={{ scale: 0.86 }}
+                whileTap={{ scaleX: 1.06, scaleY: 0.9 }}
               >
-                {cur && !reduced && <motion.span className="absolute inset-[-12px] rounded-full border-2 border-ember/50" animate={{ scale: [1, 1.18, 1], opacity: [0.7, 0, 0.7] }} transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }} />}
-                <span className={cn("grid place-items-center", project && "-rotate-45")}>
-                  {done ? <Check className="size-6" strokeWidth={3} /> : day.kind === "revision" ? <BookOpen className="size-5" /> : project ? <Trophy className="size-6" /> :
-                    locked ? <Lock className="size-[18px]" /> : <span className="font-display text-[28px] font-bold leading-none tabular-nums">{day.n}</span>}
-                </span>
-                {day.shared && blend && <span className="absolute -right-1 -top-1 size-3.5 rounded-full border-2 border-background bg-xp" aria-hidden />}
+                {cur && !reduced && <motion.span className="absolute inset-[-10px] rounded-full border-2 border-ember/50" animate={{ scale: [1, 1.18, 1], opacity: [0.7, 0, 0.7] }} transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }} />}
+                {done ? <Check className="size-6" strokeWidth={3} /> : locked && day.kind === "learn" ? <Lock className="size-[18px]" /> :
+                  day.kind === "revision" ? <BookOpen className={cn("size-5", locked ? "" : "text-xp")} /> : day.kind === "project" ? <Trophy className={cn("size-5", locked ? "" : "text-xp")} /> :
+                  <span className="font-display text-[22px] font-semibold tabular-nums">{day.n}</span>}
+                {day.shared && blend && <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-background bg-xp" aria-hidden />}
               </motion.button>
               {cur && (
                 <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6, duration: dur.large, ease: ease.enter }}
-                  className="pointer-events-none absolute" style={{ top: y - size / 2 - 50, ...(onLeft && !map.wide ? { right: map.width - x - 3 } : { left: x - 3 }) }} aria-hidden>
-                  <span className={cn("absolute top-0 h-[54px] w-[6px] rounded-full bg-foreground", onLeft && !map.wide ? "right-0" : "left-0")} />
-                  <FlagTag className={cn(onLeft && !map.wide ? "mr-[5px] -scale-x-100" : "ml-[5px]")}><span className={cn("whitespace-nowrap", onLeft && !map.wide && "-scale-x-100")}>Today · Day {day.n}</span></FlagTag>
+                  className="pointer-events-none absolute w-[150px] text-center" style={{ left: Math.min(Math.max(x - 75, 0), W - 150), top: y + size / 2 + 8 }}>
+                  <MonoLabel className="text-ember">Today · Day {day.n}</MonoLabel>
                 </motion.div>
               )}
             </div>
           );
         })}
-      </div>
       </div>
     </TabScreen>
   );

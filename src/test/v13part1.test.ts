@@ -169,7 +169,7 @@ describe("laptop layout and long answers", () => {
     expect(sectionOf("/master-prompt")).toBe("/career");
   });
   it("pages use the laptop width, and the bottom tabs hide there", () => {
-    expect(readFileSync("src/components/pf/AppFrame.tsx", "utf8")).toContain("lg:max-w-[1120px]");
+    expect(readFileSync("src/components/pf/AppFrame.tsx", "utf8")).toContain("lg:max-w-[980px]");
     expect(readFileSync("src/components/pf/BottomNav.tsx", "utf8")).toContain("lg:hidden");
     expect(readFileSync("src/styles.css", "utf8")).toContain("html.pf-side body { padding-left: 240px; }");
   });

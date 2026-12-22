@@ -32,7 +32,7 @@ export function PromptGate({ children, className }: { children: ReactNode; class
               </span>
             ))}
           </div>
-          <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">{Math.min(a.daysDone, a.needed)} / {a.needed} days</p>
+          <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">— {Math.min(a.daysDone, a.needed)} / {a.needed} days</p>
         </div>
       )}
     </motion.div>

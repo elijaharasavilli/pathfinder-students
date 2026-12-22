@@ -13,7 +13,7 @@ export function MyUploads() {
   const reviews = useMyReviews();
   return (
     <section className="mt-6 rounded-[20px] border border-border bg-surface p-5">
-      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">My uploads · private</p>
+      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">— My uploads · private</p>
       <p className="mt-1 text-[13px] text-muted-foreground">Your practice work, shown only to you. Newest first.</p>
       {items.length === 0 ? (
         <p className="mt-4 flex items-center gap-2 text-[14px] text-muted-foreground"><FileText className="size-4" />Nothing yet. Your practice work appears here after you submit it.</p>

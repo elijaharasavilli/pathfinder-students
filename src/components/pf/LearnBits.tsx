@@ -15,21 +15,20 @@ import { RevealText } from "./RevealText";
 import { calm } from "@/lib/device";
 
 /** Self-drawing check row with strike-through when done. */
-export function TaskRow({ label, reward, done, onToggle, disabled }: { label: string; reward?: string; done: boolean; onToggle: (e: React.MouseEvent) => void; disabled?: boolean }) {
+export function TaskRow({ label, done, onToggle, disabled }: { label: string; done: boolean; onToggle: (e: React.MouseEvent) => void; disabled?: boolean }) {
   return (
     <button type="button" role="checkbox" aria-checked={done} onClick={onToggle} disabled={disabled}
-      className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[16px] px-2 text-left transition-colors hover:bg-foreground/5 disabled:opacity-50">
+      className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-[16px] px-2 text-left transition-colors hover:bg-foreground/5 disabled:opacity-50">
       <span className={cn("grid size-7 place-items-center rounded-full border-2 transition-colors", done ? "border-success bg-success" : "border-foreground/25")}>
         <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
           <motion.path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="var(--background)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"
             initial={false} animate={{ pathLength: done ? 1 : 0 }} transition={{ duration: dur.medium, ease: ease.enter }} />
         </svg>
       </span>
-      <span className="relative min-w-0 justify-self-start text-[16px] font-semibold">
+      <span className="relative min-w-0 text-[15px] font-medium">
         <span className={cn("transition-colors", done && "text-muted-foreground")}>{label}</span>
         <motion.span className="absolute left-0 top-1/2 h-px w-full origin-left bg-muted-foreground" initial={false} animate={{ scaleX: done ? 1 : 0 }} transition={{ duration: dur.medium, ease: ease.move }} />
       </span>
-      {reward && <span className="text-[14px] font-medium text-muted-foreground">{reward}</span>}
     </button>
   );
 }
@@ -61,15 +60,14 @@ export function ActivityStrip() {
   const { learn, hydrated } = useApp();
   const days = hydrated ? Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return d; }) : [];
   return (
-    <div className="relative grid grid-cols-7 gap-2" aria-label="Last 7 days">
-      <span className="absolute inset-x-[7%] top-[9px] border-t-2 border-dotted border-foreground/20" aria-hidden />
+    <div className="grid grid-cols-7 gap-2" aria-label="Last 7 days">
       {days.map((d, i) => {
         const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
         const on = learn.activity.includes(iso);
         return (
           <div key={iso} className="flex flex-col items-center gap-1.5">
             <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ ...spring.bouncy, delay: i * 0.045 }}
-              className={cn("relative size-5 rounded-full border-2", on ? "border-transparent bg-ember-gradient shadow-ember" : i === 6 ? "border-ember bg-surface" : "border-foreground/25 bg-surface")}
+              className={cn("size-3.5 rounded-full", on ? "bg-ember-gradient shadow-ember" : i === 6 ? "border border-ember/60" : "bg-foreground/10")}
               aria-label={`${d.toLocaleDateString("en-IN", { weekday: "long" })}: ${on ? "learned" : "no activity"}`} />
             <span className="font-mono text-[10px] uppercase text-muted-foreground">{d.toLocaleDateString("en-IN", { weekday: "narrow" })}</span>
           </div>
@@ -135,7 +133,7 @@ export function TopicVideos({ topicId, title, roleName, onOpen }: { topicId: str
       {!main && (
         <div className="rounded-[20px] border border-dashed border-border bg-surface/60 p-5">
           <MonoLabel>— Main · {L1}</MonoLabel>
-          <p className="mt-2 font-display text-[25px] font-semibold leading-[1.1] tracking-[-0.01em]">Curated video coming soon</p>
+          <p className="mt-2 font-display text-[20px] font-semibold tracking-[-0.02em]">Curated video coming soon</p>
           <p className="mt-1 text-[13px] text-muted-foreground">Until then, here are the most-watched videos on YouTube.</p>
           <div className="mt-4 flex flex-col gap-2">
             <SearchButton href={youtubeSearchUrl(title, roleName, L1)}>Search on YouTube · {L1}</SearchButton>
@@ -207,7 +205,7 @@ export function DayComplete({ summary, tomorrow, onClose }: { summary: DaySummar
           <div className="absolute inset-0 bg-ember-halo opacity-80" />
           <div className="relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col justify-center px-6 py-12">
             <MonoLabel>— Day {summary.n} · Complete</MonoLabel>
-            <RevealText lines={[`Day ${summary.n}`, "complete."]} className="display-hero mt-4 text-[64px]" lineClassName={(i) => (i === 1 ? "text-ember-line" : "")} />
+            <RevealText lines={[`Day ${summary.n}`, "complete."]} className="display-hero mt-4 text-[64px]" lineClassName={(i) => (i === 1 ? "text-ember-gradient" : "")} />
             <motion.div initial={reduced ? { opacity: 0 } : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: dur.large, ease: ease.enter }}
               className="mt-8 grid grid-cols-4 gap-2 border-t border-border pt-5">
               {[[String(summary.tasks), "Tasks"], [String(summary.minutes), "Minutes"], ["+1", "Streak"], [`+${summary.xp}`, "XP"]].map(([v, c]) => (

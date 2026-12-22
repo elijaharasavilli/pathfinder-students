@@ -77,6 +77,15 @@ describe("plan engine", () => {
     expect(new Set(learnIds(c))).toEqual(new Set(learnIds(p)));
     expect(c.slice(0, 5)).toEqual(p.slice(0, 5));
   });
+  it("a long break never squeezes the plan into one huge day", () => {
+    const input = { ...base, days: 40 };
+    const p = generatePlan(input);
+    for (const missed of [10, 30, 39, 200]) {
+      const c = catchUp(p, 0, missed, input);
+      expect(Math.max(...c.filter((d) => d.kind === "learn").map((d) => d.minutes)), `${missed} days missed`).toBeLessThanOrEqual(180);
+      expect(new Set(learnIds(c))).toEqual(new Set(learnIds(p)));
+    }
+  });
 });
 
 describe("xp and streak", () => {

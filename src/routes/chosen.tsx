@@ -57,7 +57,7 @@ function Chosen() {
       <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-background via-background/80 to-transparent" />
       <section className="relative z-10 mx-auto mt-auto flex w-full max-w-[480px] flex-col px-6 pb-8 md:mx-0 md:ml-16 md:max-w-[640px] md:pb-16">
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6, duration: dur.large }}><MonoLabel>— Your path is set</MonoLabel></motion.div>
-        <RevealText lines={lines} delay={1.8} className="display-hero mt-4 text-[clamp(40px,11vw,84px)]" lineClassName={(i) => (i === 0 ? "text-ember-line" : "text-foreground")} />
+        <RevealText lines={lines} delay={1.8} className="display-hero mt-4 text-[clamp(40px,11vw,84px)]" lineClassName={(i) => (i === 0 ? "text-ember-gradient" : "text-foreground")} />
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 2.6, duration: dur.large, ease: ease.enter }} className="mt-10">
           <Button className="w-full md:w-auto md:px-10" icon={<ArrowRight className="size-4" />} onClick={() => void navigate({ to: afterChosen(roleIds) })}>Keep going</Button>
           {roleIds[0] && <Link to="/role/$id" params={{ id: roleIds[0] }} className="mt-4 block text-center text-[14px] font-semibold text-ember md:text-left">First, see what your role involves →</Link>}

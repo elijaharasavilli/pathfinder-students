@@ -66,13 +66,13 @@ function VideosPage() {
 
   return (
     <TabScreen>
-      <header>
+      <header className="px-6 pt-10">
         <MonoLabel>— Videos</MonoLabel>
-        <h1 className="display-hero mt-3 text-[52px] lg:text-[80px]">Your plan, <span className="text-ember-line inline-block">day by day.</span></h1>
+        <h1 className="display-hero mt-3 text-[40px]">Your plan, <span className="text-ember-gradient">day by day.</span></h1>
         <p className="mt-3 text-[14px] text-muted-foreground">Each day shows its videos in your languages. Watch today's, then move on. No random picks.</p>
       </header>
 
-      <div className="mt-6">
+      <div className="mt-6 px-6">
         <input value={search.q ?? ""} onChange={(e) => set({ q: e.target.value || undefined })} placeholder="Search your topics" aria-label="Search your topics"
           className="min-h-12 w-full rounded-[14px] border border-border bg-background/60 px-4 text-[15px] outline-hidden focus:border-ember/60" />
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
@@ -82,7 +82,7 @@ function VideosPage() {
         </div>
       </div>
 
-      <section className="mt-6">
+      <section className="mt-6 px-6">
         <MonoLabel>— {days.length} topics · plan order</MonoLabel>
         <ol className="mt-3 flex flex-col gap-4">
           <AnimatePresence initial={false}>

@@ -190,7 +190,8 @@ export function generatePlan(input: GenerateInput): PlanDay[] {
 
 /**
  * Catch-up after missed days: keep finished days, squeeze the remaining topics
- * so the plan still ends on the original end date (daily minutes may rise).
+ * so the plan still ends on the original end date. A day grows by one hour at most;
+ * when that is not enough (a long break), the plan gets more days instead.
  */
 export function catchUp(plan: PlanDay[], doneCount: number, missed: number, input: GenerateInput): PlanDay[] {
   const o = orderedItems(input);
@@ -201,7 +202,8 @@ export function catchUp(plan: PlanDay[], doneCount: number, missed: number, inpu
   if (!rest.length) return plan;
   const target = Math.max(1, plan.length - doneCount - missed);
   const slots = Math.max(1, learnSlots(doneCount + 1, target));
-  const perDay = Math.ceil(rest.reduce((s, x) => s + x.topic.minutes, 0) / slots);
+  const needed = Math.ceil(rest.reduce((s, x) => s + x.topic.minutes, 0) / slots);
+  const perDay = Math.min(needed, hoursPerDay(input.hours) * 60 + 60);
   return [...done, ...pack(rest, doneCount + 1, perDay, o.r1, o.r2, input.weak ?? [], done)];
 }
 

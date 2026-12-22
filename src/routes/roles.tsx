@@ -78,7 +78,7 @@ function RolesPage() {
     <AppFrame>
       <ScreenTop label="— Step 07 · Roles" />
       <div className="flex flex-1 flex-col px-6 pb-40 pt-8">
-        <RevealText lines={["Choose your", "roles."]} className="display-hero text-[56px]" lineClassName={(i) => (i === 1 ? "text-ember-line" : "")} />
+        <RevealText lines={["Choose your", "roles."]} className="display-hero text-[56px]" lineClassName={(i) => (i === 1 ? "text-ember-gradient" : "")} />
         <p className="mt-3 text-[15px] text-muted-foreground">Pick your 1st choice. Add a 2nd if you're curious. You can switch anytime.</p>
 
         <label className="mt-7 flex min-h-[52px] items-center gap-3 rounded-full border border-border bg-surface px-5 edge-highlight focus-within:border-ember">
@@ -107,7 +107,7 @@ function RolesPage() {
           <RankHeader count={roleIds.length} max={2} />
         </div>
         {search.match && (matches ? (
-          <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.1em] text-success">{matches.ids.size} roles match you · {matches.reason}</p>
+          <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.1em] text-success">— {matches.ids.size} roles match you · {matches.reason}</p>
         ) : (
           <p className="mt-2 text-[13px] text-muted-foreground">
             We don't know enough about you yet to pick matches. <Link to="/quiz/$q" params={{ q: "1" }} className="font-semibold text-ember">Take the 2-minute role finder →</Link>

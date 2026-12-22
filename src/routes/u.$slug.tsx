@@ -35,7 +35,7 @@ function PortfolioView() {
     <main className="mx-auto min-h-dvh max-w-[760px] px-6 pb-16 pt-14">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         <MonoLabel>— Portfolio{p.stage ? ` · ${p.stage}` : ""}</MonoLabel>
-        <h1 className="mt-3 font-display text-[clamp(40px,10vw,72px)] font-semibold leading-[1.06] tracking-[-0.03em]">{p.name}</h1>
+        <h1 className="mt-3 font-display text-[clamp(40px,10vw,72px)] font-semibold leading-[0.95] tracking-[-0.03em]">{p.name}</h1>
         {p.headline && <p className="mt-3 text-[20px] text-ember-gradient font-semibold">Aspiring {p.headline}</p>}
         {p.bio && <p className="mt-4 max-w-[56ch] text-[16px] leading-relaxed text-muted-foreground">{p.bio}</p>}
         {Object.keys(p.links).length > 0 && (

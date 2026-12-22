@@ -161,14 +161,14 @@ function ProfilePage() {
 
       <MyUploads />
       <section className="mt-6 rounded-[20px] border border-border bg-surface p-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Your data</p>
+        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">— Your data</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => { downloadJson(`pathfinder-my-data-${dateStamp()}.json`, myExport(snapshot)); toast.success("Your data was downloaded"); }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-[14px] font-semibold"><Download className="size-4" />Export my data</button>
           <Link to="/privacy" className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-[14px] font-semibold">Privacy</Link>
         </div>
       </section>
       <section className="mt-6 rounded-[20px] border border-border bg-surface p-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Help</p>
+        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">— Help</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <FeedbackButton />
           <ReplayGuideButton />

@@ -217,7 +217,7 @@ function KnownSkills({ onDone }: { onDone: () => void }) {
       </div>
       <div className="sticky bottom-0 -mx-6 mt-8 bg-linear-to-t from-background via-background to-transparent px-6 pb-2 pt-6">
         <p className="mono-label mb-3 text-center text-muted-foreground" aria-live="polite">
-          <AnimatedNumber value={known.length} /> skills · saves ~<AnimatedNumber value={saved} className="text-success" /> days
+          — <AnimatedNumber value={known.length} /> skills · saves ~<AnimatedNumber value={saved} className="text-success" /> days
         </p>
         <Button className="w-full" onClick={onDone} icon={<ArrowRight className="size-4" />}>Continue</Button>
         <Button variant="ghost" className="mt-1 w-full" onClick={() => { setPref("knownSkills", []); onDone(); }}>I'm a complete beginner</Button>

@@ -70,7 +70,7 @@ function Generating() {
           ))}
         </ul>
         <AnimatePresence>
-          {done && <RevealText lines={["Your plan", "is ready."]} className="display-hero mt-10 text-[64px]" lineClassName={(i) => (i === 1 ? "text-ember-line" : "")} />}
+          {done && <RevealText lines={["Your plan", "is ready."]} className="display-hero mt-10 text-[64px]" lineClassName={(i) => (i === 1 ? "text-ember-gradient" : "")} />}
         </AnimatePresence>
       </section>
     </main>

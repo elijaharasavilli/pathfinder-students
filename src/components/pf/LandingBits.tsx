@@ -1,13 +1,39 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { FlagTag } from "@/components/pf/Bits";
 import { ParticleScene } from "@/components/pf/ParticleScene";
 import { VIDEO_LANGUAGES } from "@/data/languages";
-import { ease } from "@/lib/motion";
+import { dur, ease, LINE_STAGGER } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const once = { once: true, margin: "0px 0px -15% 0px" } as const;
+
+/* Everything here is used by the landing page only. Its colours and fonts live under ".landing" in styles.css. */
+
+/** The cut-paper mountain. Decoration only, so screen readers skip it. */
+export function Mountain({ className, priority }: { className?: string; priority?: boolean }) {
+  return (
+    <img src="/art/mountain-sm.webp" srcSet="/art/mountain-sm.webp 900w, /art/mountain.webp 1760w" sizes="(min-width: 1024px) 880px, 450px" width={1760} height={1443}
+      alt="" aria-hidden draggable={false} loading={priority ? "eager" : "lazy"} className={cn("pointer-events-none select-none", className)} />
+  );
+}
+
+/** The first headline: lines slide up one by one, and the last words are in the ember style. */
+export function LandingHeadline({ lines, accent, className, delay = 0 }: { lines: string[]; accent: string; className?: string; delay?: number }) {
+  const reduced = useReducedMotion();
+  return (
+    <h1 className={cn("landing-hero", className)} aria-label={lines.join(" ")}>
+      {lines.map((l, i) => (
+        <span key={l} className="-mx-[0.12em] -mb-[0.3em] block overflow-hidden px-[0.12em] pb-[0.3em]" aria-hidden>
+          <motion.span className="block" initial={reduced ? { opacity: 0 } : { y: "150%" }} animate={reduced ? { opacity: 1 } : { y: "0%" }}
+            transition={{ duration: dur.cinematic, ease: ease.enter, delay: delay + i * LINE_STAGGER }}>
+            {l.endsWith(accent) ? <>{l.slice(0, -accent.length)}<span className="landing-accent inline-block">{accent}</span></> : l}
+          </motion.span>
+        </span>
+      ))}
+    </h1>
+  );
+}
 
 /** A strip of ember paper with the next sheet laid over it: the edge between two landing sections. */
 export function PaperEdge({ fill, flip, id }: { fill: string; flip?: boolean; id: string }) {
@@ -24,14 +50,14 @@ export function PaperEdge({ fill, flip, id }: { fill: string; flip?: boolean; id
 
 export function LandingTitle({ children, accent, className }: { children: ReactNode; accent: string; className?: string }) {
   return (
-    <h2 className={cn("display-hero text-[clamp(58px,9.2vw,124px)] leading-[1.13]", className)}>
-      {children} <span className="text-ember-line inline-block align-top">{accent}</span>
+    <h2 className={cn("landing-hero text-[clamp(40px,11vw,60px)] md:text-[clamp(58px,9.2vw,124px)] leading-[1.13]", className)}>
+      {children} <span className="landing-accent inline-block align-top">{accent}</span>
     </h2>
   );
 }
 
 const SIGNS = [
-  { role: "Forward Deployed Engineer", right: true, tone: "bg-ember-gradient text-[#08090B]", place: "ml-[4%] w-[80%] md:ml-[12%] md:w-[76%]", tilt: -2 },
+  { role: "Forward Deployed Engineer", right: true, tone: "landing-ember text-[#08090B]", place: "ml-[4%] w-[80%] md:ml-[12%] md:w-[76%]", tilt: -2 },
   { role: "AI/LLM Engineer", right: false, tone: "bg-[#FFC23C] text-[#08090B]", place: "ml-0 w-[62%] md:ml-[2%]", tilt: 1.5 },
   { role: "Full Stack Developer", right: true, tone: "bg-[#34363F] text-[#F4F2EE]", place: "ml-[28%] w-[68%]", tilt: -1 },
   { role: "UI/UX Designer", right: false, tone: "bg-[#FF7AB6] text-[#08090B]", place: "ml-0 w-[60%]", tilt: -1.7 },
@@ -91,7 +117,7 @@ export function FoldedWeek() {
           );
         })}
         <div className="absolute left-[35.71%] top-[-44px] h-[calc(25.5%+32px)] w-[6px] -translate-x-1/2 rounded-full bg-[#F4F2EE]" aria-hidden />
-        <FlagTag className="absolute left-[35.95%] top-[-42px] md:min-h-[48px] md:text-[20px]">Today</FlagTag>
+        <span className="landing-flag absolute left-[35.95%] top-[-42px] md:min-h-[48px] md:text-[20px]">Today</span>
       </div>
     </div>
   );
@@ -112,8 +138,8 @@ export function LanguageRow() {
 const STAGES = [1, 10, 20, 28];
 const SMALL = [
   { n: "a", cls: "right-[calc(100%-12%)] w-[34%] md:right-[92%] md:w-[28%]" },
-  { n: "b", cls: "hidden md:block md:right-[74%] md:w-[42%]" },
-  { n: "c", cls: "hidden md:block md:right-[48%] md:w-[56%]" },
+  { n: "b", cls: "max-md:hidden! md:right-[74%] md:w-[42%]" },
+  { n: "c", cls: "max-md:hidden! md:right-[48%] md:w-[56%]" },
 ] as const;
 
 /** The app's own growth tree. It grows from day 1 to a full tree when you reach it; smaller trees show the way there. */
@@ -139,9 +165,12 @@ export function GrowingTree() {
   return (
     <div ref={ref} className="relative ml-auto aspect-square w-full max-w-[420px] md:max-w-none md:w-[50vw] lg:max-w-[720px]" role="img" aria-label="The PathFinder growth tree, growing from day 1 to a full tree">
       {SMALL.map((s) => (["dark", "light"] as const).map((t) => (
-        <img key={s.n + t} src={`/art/tree-${s.n}-${t}.webp`} alt="" loading="lazy" className={cn("absolute bottom-0 max-w-none opacity-85", s.cls, t === "dark" ? "light:hidden!" : "not-light:hidden!")} />
+        <img key={s.n + t} src={`/art/tree-${s.n}-${t}.webp`} alt="" loading="lazy" className={cn("absolute bottom-0 max-w-none opacity-85", s.cls, t === "dark" ? "light:hidden!" : "hidden light:block")} />
       )))}
-      <ParticleScene spec={{ kind: "tree", days: STAGES[stage]!, total: 30 }} density={1.6} size={84} className="overflow-visible" />
+      {/* No motion: a still picture of the full tree. */}
+      {reduced ? (["dark", "light"] as const).map((t) => (
+        <img key={t} src={`/art/tree-c-${t}.webp`} alt="" loading="lazy" className={cn("absolute inset-0 size-full object-contain object-bottom", t === "dark" ? "light:hidden!" : "hidden light:block")} />
+      )) : <ParticleScene spec={{ kind: "tree", days: STAGES[stage]!, total: 30 }} density={1.6} size={84} className="overflow-visible" />}
     </div>
   );
 }

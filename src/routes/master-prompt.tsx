@@ -96,7 +96,7 @@ function MasterPromptPage() {
         <ScreenTop label="— Pro" onBack={() => navigate({ to: "/career" })} />
         <div className="px-5 pt-[180px]">
           <MonoLabel className="text-xp">— Master Prompt</MonoLabel>
-          <RevealText lines={["Your AI mentor,", "fully briefed."]} delay={intro ? 1.4 : 0} className="display-hero mt-3 text-[44px] leading-[1.06]" lineClassName={(i) => (i === 1 ? "text-ember-line" : "")} />
+          <RevealText lines={["Your AI mentor,", "fully briefed."]} delay={intro ? 1.4 : 0} className="display-hero mt-3 text-[44px] leading-[0.98]" lineClassName={(i) => (i === 1 ? "text-muted-foreground" : "")} />
           <p className="mt-3 text-[15px] text-muted-foreground">Everything about your learning in one prompt. It updates live as you learn.</p>
         </div>
 

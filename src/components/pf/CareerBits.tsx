@@ -26,12 +26,11 @@ export function CareerScreen({ label, title, intro, children, back = "/career", 
       animate={origin && !reduced ? { clipPath: `circle(150% at ${origin.x}px ${origin.y}px)` } : { opacity: 1 }}
       transition={{ duration: dur.cinematic * 0.7, ease: ease.enter }}
     >
-      <div className="pointer-events-none absolute inset-0 bg-grid" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[320px] bg-ember-halo opacity-60" />
       <div className={cn("relative mx-auto flex w-full flex-col pb-nav pt-[env(safe-area-inset-top)]", wide ? "max-w-[1100px]" : "max-w-[480px] md:max-w-[720px] lg:max-w-[980px]")}>
         <ScreenTop label={label} onBack={() => void navigate({ to: back })} />
         <div className="px-5 pt-7">
-          <RevealText lines={title} className="display-hero text-[42px] leading-[1.06]" lineClassName={(i) => (i === title.length - 1 && title.length > 1 ? "text-ember-line" : "")} />
+          <RevealText lines={title} className="display-hero text-[42px] leading-[0.98]" lineClassName={(i) => (i === title.length - 1 && title.length > 1 ? "text-muted-foreground" : "")} />
           {intro && <div className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{intro}</div>}
         </div>
         <div className="mt-7 px-5">{children}</div>
