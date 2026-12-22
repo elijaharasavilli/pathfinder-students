@@ -8,9 +8,11 @@ import type { Submission } from "@/context/app-store";
 import { getFirebase } from "@/lib/firebase";
 import { setReviewed, watchReviews, type Reviews } from "@/lib/reviews";
 import { cn } from "@/lib/utils";
+import { useCanEdit } from "./AdminRole";
 
 /** Admin: read one student's practice work (admins may read private progress) and mark it reviewed. */
 export function PracticeReview({ uid }: { uid: string }) {
+  const editable = useCanEdit();
   const [items, setItems] = useState<Submission[] | null>(null);
   const [reviews, setReviews] = useState<Reviews>({});
   const [open, setOpen] = useState<number | null>(null);
@@ -51,10 +53,11 @@ export function PracticeReview({ uid }: { uid: string }) {
                   </button>
                   <WorkBadges s={s} reviewedAt={reviews[String(s.day)]} />
                   {open === s.day && <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded-[10px] border border-border bg-background/60 p-2 font-mono text-[12px]">{s.text}</pre>}
-                  <button type="button" onClick={() => void toggle(s.day)} disabled={busy === s.day}
+                  {editable && <button type="button" onClick={() => void toggle(s.day)} disabled={busy === s.day}
                     className={cn("mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold disabled:opacity-50", done ? "border-success text-success" : "border-border")}>
                     <BadgeCheck className="size-4" />{done ? "Reviewed ✓ (tap to undo)" : "Mark reviewed"}
-                  </button>
+                  </button>}
+                  {!editable && <p className={cn("mt-2 text-[13px]", done ? "text-success" : "text-muted-foreground")}>{done ? "Reviewed by the admin ✓" : "Not reviewed yet"}</p>}
                 </li>
               );
             })}

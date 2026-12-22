@@ -122,7 +122,7 @@ describe("feedback", () => {
   it("security rules let students add feedback but only admins read it", () => {
     const rules = readFileSync("firestore.rules", "utf8");
     expect(rules).toContain("match /feedback/{id}");
-    expect(rules).toMatch(/feedback\/\{id\}[\s\S]*allow read, delete: if isAdmin\(\);/);
+    expect(rules).toMatch(/feedback\/\{id\}[\s\S]*allow read: if canView\(\);\s*allow delete: if isAdmin\(\);/);
     expect(readFileSync("src/firestore.rules", "utf8")).toBe(rules);
   });
 });

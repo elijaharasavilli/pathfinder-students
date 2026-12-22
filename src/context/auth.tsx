@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { User } from "firebase/auth";
 import { completeRedirectSignIn, watchAuth } from "@/lib/auth";
 import { checkIsAdmin } from "@/lib/adminCloud";
+import { checkIsTeacher } from "@/lib/teachers";
 import { watchMyAccess, type AccessMode } from "@/lib/promptAccess";
 
 /**
@@ -13,16 +14,19 @@ type AuthState = {
   user: User | null;
   /** null while checking, then true/false. */
   isAdmin: boolean | null;
+  /** Teacher = view-only dashboard. null while checking, then true/false (always false for the admin). */
+  isTeacher: boolean | null;
   /** Expert-prompt access set by the admin ("auto" = unlocks after 4 learning days). */
   promptMode: AccessMode;
 };
 
-const Ctx = createContext<AuthState>({ ready: false, user: null, isAdmin: null, promptMode: "auto" });
+const Ctx = createContext<AuthState>({ ready: false, user: null, isAdmin: null, isTeacher: null, promptMode: "auto" });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [isTeacher, setIsTeacher] = useState<boolean | null>(null);
   const [promptMode, setPromptMode] = useState<AccessMode>("auto");
 
   useEffect(() => {
@@ -36,13 +40,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(u);
         setReady(true);
         setIsAdmin(u ? null : false);
-        if (u) void checkIsAdmin(u.uid).then((ok) => { if (alive) setIsAdmin(ok); });
+        setIsTeacher(u ? null : false);
+        if (u) {
+          void Promise.all([checkIsAdmin(u.uid), checkIsTeacher(u.uid)]).then(([admin, teacher]) => {
+            if (!alive) return;
+            setIsAdmin(admin);
+            setIsTeacher(!admin && teacher);
+          });
+        }
       });
     } catch (err) {
       // Firebase couldn't start (very old browser or blocked script): keep the app usable.
       console.error("[auth] Firebase failed to start", err);
       setReady(true);
       setIsAdmin(false);
+      setIsTeacher(false);
     }
     return () => { alive = false; stop(); };
   }, []);
@@ -53,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try { return watchMyAccess(user.uid, setPromptMode); } catch { return undefined; }
   }, [user]);
 
-  const value = useMemo(() => ({ ready, user, isAdmin, promptMode }), [ready, user, isAdmin, promptMode]);
+  const value = useMemo(() => ({ ready, user, isAdmin, isTeacher, promptMode }), [ready, user, isAdmin, isTeacher, promptMode]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

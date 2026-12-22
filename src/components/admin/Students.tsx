@@ -12,6 +12,7 @@ import { isFallingBehind, type MockStudent } from "@/lib/admin";
 import { cn } from "@/lib/utils";
 import { FallingBadge, relDays } from "./AdminBits";
 import { PracticeReview } from "./PracticeReview";
+import { useCanEdit } from "./AdminRole";
 
 type SortKey = "name" | "role1" | "role2" | "year" | "progress" | "streak" | "daysInactive" | "readiness";
 const COLS: { k: SortKey; label: string; num?: boolean }[] = [
@@ -157,17 +158,22 @@ const MODE_LABEL: Record<AccessMode, { title: string; hint: string }> = {
 
 /** Admin-only switch for one student's expert-prompt access (changes apply to their app instantly). */
 function PromptAccessControl({ uid, daysDone }: { uid: string; daysDone: number }) {
+  const editable = useCanEdit();
   const [mode, setMode] = useState<AccessMode | null>(null);
   const [saving, setSaving] = useState<AccessMode | null>(null);
   useEffect(() => watchMyAccess(uid, setMode), [uid]);
   const choose = async (m: AccessMode) => {
-    if (m === mode || saving) return;
+    if (!editable || m === mode || saving) return;
     setSaving(m);
     try { await setAccess(uid, m); toast.success(`Prompt access: ${MODE_LABEL[m].title}`); }
     catch { toast.error("Couldn't change access. Check your internet and admin rights."); }
     finally { setSaving(null); }
   };
   const status = mode === "granted" ? "Open (unlocked by you)" : mode === "blocked" ? "Paused by you" : daysDone >= UNLOCK_DAYS ? `Open (earned: ${daysDone} days done)` : `Locked (${daysDone}/${UNLOCK_DAYS} days done)`;
+  if (!editable) {
+    // Teachers see the status only. The rules would refuse a change anyway.
+    return <p className="mt-1 text-[14px]">{mode === null ? "Loading…" : status} <span className="text-[12px] text-muted-foreground">· only the admin can change this</span></p>;
+  }
   return (
     <div className="mt-2">
       <div role="radiogroup" aria-label="Prompt access" className="grid grid-cols-3 gap-2">

@@ -3,11 +3,13 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { deleteFeedback, FEEDBACK_KINDS, listFeedback, type FeedbackKind, type FeedbackRow } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
+import { useCanEdit } from "./AdminRole";
 
 const TONE: Record<FeedbackKind, string> = { bug: "bg-ember/15 text-ember", confusing: "bg-xp/15 text-xp", idea: "bg-info/15 text-info", love: "bg-success/15 text-success" };
 
 /** Admin: what students sent with "Send feedback", newest first, filterable by type. */
 export function FeedbackAdmin() {
+  const editable = useCanEdit();
   const [rows, setRows] = useState<FeedbackRow[] | null>(null);
   const [filter, setFilter] = useState<FeedbackKind | "all">("all");
   const load = () => { setRows(null); listFeedback().then(setRows).catch(() => { setRows([]); toast.error("Couldn't load feedback."); }); };
@@ -31,7 +33,7 @@ export function FeedbackAdmin() {
                 <span className="text-[12px] text-muted-foreground">{r.name || "Student"} · {r.path} · {r.at?.toLocaleString("en-IN") ?? "just now"}</span>
               </div>
               <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed">{r.text}</p>
-              <button type="button" onClick={() => void remove(r.id)} className="mt-3 inline-flex min-h-10 items-center gap-1 rounded-full border border-border px-3 text-[13px]"><Trash2 className="size-3.5" />Done (remove)</button>
+              {editable && <button type="button" onClick={() => void remove(r.id)} className="mt-3 inline-flex min-h-10 items-center gap-1 rounded-full border border-border px-3 text-[13px]"><Trash2 className="size-3.5" />Done (remove)</button>}
             </li>
           ))}
         </ul>

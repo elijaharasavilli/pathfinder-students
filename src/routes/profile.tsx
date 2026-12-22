@@ -63,7 +63,7 @@ function ProfilePage() {
   const roles = displayRoleIds.slice(0, 2).map((id) => roleById(id)).filter((r) => !!r);
   const [pending, setPending] = useState<null | { days?: number; hours?: string }>(null);
   const [resetOpen, setResetOpen] = useState(false);
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, isTeacher } = useAuth();
   const signOutNow = useSignOut();
   const lite = useLite();
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -195,10 +195,10 @@ function ProfilePage() {
         <Link to="/quiz/$q" params={{ q: "intro" }} onClick={retakeFinder} className="grid min-h-[52px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t border-border">
           <Compass className="size-[18px] text-info" /><span className="text-[15px] font-semibold">Retake role quiz{finder.history.length ? ` · ${finder.history.length} past result${finder.history.length > 1 ? "s" : ""}` : ""}</span><ChevronRight className="size-4 text-muted-foreground" />
         </Link>
-        {isAdmin && (
+        {(isAdmin || isTeacher) && (
           <Link to="/admin" className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t border-border text-left">
             <ShieldCheck className="size-[18px] text-ember" />
-            <span className="text-[15px] font-semibold">Admin dashboard</span>
+            <span className="text-[15px] font-semibold">{isAdmin ? "Admin dashboard" : "Teacher dashboard (view only)"}</span>
             <ChevronRight className="size-4 text-muted-foreground" />
           </Link>
         )}

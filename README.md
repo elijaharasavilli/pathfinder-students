@@ -30,7 +30,7 @@ Most students ask the same two questions: *what should I learn*, and *am I ready
 
 | For students | For teachers and mentors |
 |---|---|
-| **Role finder:** a short quiz matches you to 38 CSE career roles | **Mentor dashboard:** every student's progress, job readiness and activity |
+| **Role finder:** a short quiz matches you to 38 CSE career roles | **Mentor dashboard:** every student's progress, job readiness and activity. Teachers get a view-only login |
 | **Daily plan:** your goal becomes day-by-day topics, and missed days are re-spread automatically | **Needs attention:** students who have gone quiet are flagged |
 | **One day = 3 steps:** watch the useful part of a video, pass a quick quiz, submit your practice | **Practice review:** check and comment on submitted work |
 | **Videos in English, Telugu, Tamil or Hindi** | **Feedback inbox and announcements** |
@@ -60,7 +60,7 @@ flowchart LR
 3. Each day unlocks a video segment, a quiz and a practice task. Finishing steps earns XP, streaks and badges and grows the "growth tree".
 4. **Bunny** is a separate Cloudflare Worker. The app sends the student's Firebase ID token, and the worker verifies it, checks a daily limit in KV (30 messages a day), and calls Workers AI. If one model is busy or returns something unreadable, it falls back to the next.
 5. **AI interview:** the worker asks the model to score all five answers as strict JSON. If that fails, it scores each answer separately and combines the results, so a student always gets a score.
-6. Firestore security rules make sure students can only read and write their own data, and only admins can see the mentor dashboard and feedback.
+6. Firestore security rules make sure students can only read and write their own data, and only admins and teachers can see the mentor dashboard and feedback. Teachers can only look: the rules refuse every change they try.
 
 ## Tech stack
 
@@ -72,7 +72,7 @@ flowchart LR
 | Voice | Web Speech API for speaking answers and listening to questions |
 | App | PWA with a service worker (vite-plugin-pwa / Workbox), installable on Android, iOS and desktop |
 | Hosting | Vercel (app), Cloudflare Workers (Bunny AI) |
-| Quality | Vitest + Testing Library (334 tests), ESLint, Prettier, GitHub Actions |
+| Quality | Vitest + Testing Library (349 tests), ESLint, Prettier, GitHub Actions |
 | Tooling | Bun, Vite 8, nitro |
 
 ## Run it locally
@@ -101,11 +101,11 @@ Set `ALLOWED_ORIGINS` in `wrangler.toml` to the sites allowed to call it. The wo
 ## Testing
 
 ```bash
-bun run test         # 334 tests across the plan engine, scoring, parsers and UI
+bun run test         # 349 tests across the plan engine, scoring, parsers and UI
 bun run lint
 ```
 
-The tests cover the plan engine and missed-day re-spreading, role matching, readiness and ATS scoring, the Bunny response parsers (including broken or partial model output), the interview flow, the first-time guide, feedback, and the main screens. They run on every push with GitHub Actions.
+The tests cover the plan engine and missed-day re-spreading, role matching, readiness and ATS scoring, the Bunny response parsers (including broken or partial model output), the interview flow, the first-time guide, feedback, the teacher view, and the main screens. They run on every push with GitHub Actions.
 
 ## What I learned
 
@@ -124,7 +124,7 @@ I prototyped the first UI screens with [Lovable](https://lovable.dev), then took
 - [x] Daily plans, quizzes, practice review, videos in 4 languages
 - [x] Bunny AI tutor and AI interview with scoring
 - [x] Mentor dashboard, feedback, first-time guide video, laptop layout
-- [ ] Teacher accounts for whole classes
+- [x] Teacher accounts (view only, added by the admin)
 - [ ] Push reminders for streaks
 - [ ] More roles and interview sets
 

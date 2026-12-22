@@ -1,8 +1,9 @@
 rules_version = '2';
 
-// PathFinder security rules (v7)
+// PathFinder security rules (v8)
 // - Students can only read/write THEIR OWN data, in the expected shape.
 // - Admins (listed in /admins) can read every student and edit shared videos.
+// - Teachers (listed in /teachers, added only by an admin) can READ what the dashboard shows. They can't write anything.
 // - Nobody can make themselves admin from the app. Nothing can be deleted from the app.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -17,10 +18,18 @@ service cloud.firestore {
       return signedIn()
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
+    function isTeacher() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/teachers/$(request.auth.uid));
+    }
+    // Who may LOOK at students' data: the admin, or a teacher. Writing stays admin only.
+    function canView() {
+      return isAdmin() || isTeacher();
+    }
 
     // Student profile + small summary (what the admin list shows)
     match /users/{uid} {
-      allow read: if isOwner(uid) || isAdmin();
+      allow read: if isOwner(uid) || canView();
       allow create, update: if isOwner(uid)
         && request.resource.data.size() < 40;
       // Students can delete their own account (Profile → Delete my account).
@@ -28,7 +37,7 @@ service cloud.firestore {
 
       // Full saved progress: exactly one document, "state", with a fixed shape.
       match /private/{docId} {
-        allow read: if isOwner(uid) || isAdmin();
+        allow read: if isOwner(uid) || canView();
         allow create, update: if isOwner(uid)
           && docId == "state"
           && request.resource.data.keys().hasOnly(["data", "savedAt", "deviceId", "schemaVersion", "updatedAt"])
@@ -49,7 +58,7 @@ service cloud.firestore {
     // Expert-prompt access per student. Students can read their own; ONLY admins can change it,
     // so nobody can unlock prompts for themselves.
     match /access/{uid} {
-      allow read: if isOwner(uid) || isAdmin();
+      allow read: if isOwner(uid) || canView();
       allow write: if isAdmin()
         && request.resource.data.keys().hasOnly(["prompts", "updatedAt"])
         && request.resource.data.prompts in ["auto", "granted", "blocked"];
@@ -94,7 +103,7 @@ service cloud.firestore {
 
     // Mentor reviews of practice work: the student reads their own; only admins write.
     match /reviews/{uid} {
-      allow read: if isOwner(uid) || isAdmin();
+      allow read: if isOwner(uid) || canView();
       allow write: if isAdmin();
     }
 
@@ -121,7 +130,20 @@ service cloud.firestore {
         && request.resource.data.path is string && request.resource.data.path.size() <= 120
         && request.resource.data.name is string && request.resource.data.name.size() <= 40
         && request.resource.data.at == request.time;
-      allow read, delete: if isAdmin();
+      allow read: if canView();
+      allow delete: if isAdmin();
+    }
+
+    // Teacher list (view-only dashboard). Only an admin adds or removes teachers;
+    // a teacher can read their own entry so the app knows to open the teacher view.
+    match /teachers/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(["name", "email", "addedAt"])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.email is string && request.resource.data.email.size() <= 120
+        && request.resource.data.addedAt == request.time;
+      allow delete: if isAdmin();
     }
 
     // Admin list. You add yourself manually in the Firebase console.

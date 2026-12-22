@@ -7,6 +7,7 @@ import { Button } from "@/components/pf/Button";
 import { ROLES } from "@/data/roles";
 import { deleteAnnouncement, newAnnouncementId, saveAnnouncement, watchAnnouncements, type Announcement, type Audience } from "@/lib/announcements";
 import { cn } from "@/lib/utils";
+import { useCanEdit, ViewOnlyNote } from "./AdminRole";
 
 const field = "mt-1 min-h-12 w-full rounded-[14px] border border-border bg-background/60 px-4 text-[15px] outline-hidden focus:border-ember/60";
 const blank = (): Announcement => ({ id: newAnnouncementId(), title: "", body: "", link: null, linkLabel: null, eventAt: null, audience: "all", important: true, pinned: false, expiresAt: null, createdAt: Date.now() });
@@ -17,6 +18,7 @@ const audienceLabel = (a: Audience) => a === "all" ? "Everyone" : a === "btech" 
 
 /** Admin: write workshop invites and updates that appear in every student's Info box. */
 export function Announcements() {
+  const editable = useCanEdit();
   const [list, setList] = useState<Announcement[] | null>(null);
   const [edit, setEdit] = useState<Announcement | null>(null);
   const [busy, setBusy] = useState(false);
@@ -39,10 +41,11 @@ export function Announcements() {
   return (
     <div>
       <p className="max-w-[60ch] text-[14px] text-muted-foreground">Messages appear in students' <b className="text-foreground">Info box</b>. "Important" ones pop up once when they open the app. Share workshops on WhatsApp too — students see messages when they open PathFinder.</p>
-      {!edit && <Button className="mt-4" icon={<Plus className="size-4" />} onClick={() => setEdit(blank())}>New announcement</Button>}
+      {!editable && <ViewOnlyNote>View only: the admin sends announcements</ViewOnlyNote>}
+      {editable && !edit && <Button className="mt-4" icon={<Plus className="size-4" />} onClick={() => setEdit(blank())}>New announcement</Button>}
 
       <AnimatePresence>
-        {edit && (
+        {editable && edit && (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="mt-4 max-w-[640px] rounded-[20px] border border-ember/40 bg-surface p-5">
             <label className="block text-[13px]">Title<input className={field} value={edit.title} maxLength={120} onChange={(e) => set("title", e.target.value)} placeholder="Free workshop: Resume building" /></label>
             <label className="mt-3 block text-[13px]">Message<textarea className={cn(field, "min-h-28 py-3")} value={edit.body} maxLength={2000} onChange={(e) => set("body", e.target.value)} placeholder="Join us this Saturday to build your ATS resume live…" /></label>
@@ -84,10 +87,10 @@ export function Announcements() {
                 </div>
                 <p className="mt-1 text-[16px] font-semibold">{a.title}</p>
                 <p className="mt-1 line-clamp-3 text-[13.5px] text-muted-foreground">{a.body}</p>
-                <div className="mt-3 flex gap-2">
+                {editable && <div className="mt-3 flex gap-2">
                   <button type="button" onClick={() => setEdit(a)} className="inline-flex min-h-10 items-center gap-1 rounded-full border border-border px-3 text-[13px]"><Pencil className="size-3.5" />Edit</button>
                   <button type="button" onClick={() => void remove(a)} className="inline-flex min-h-10 items-center gap-1 rounded-full border border-border px-3 text-[13px] text-ember"><Trash2 className="size-3.5" />Delete</button>
-                </div>
+                </div>}
               </li>
             );
           })}
