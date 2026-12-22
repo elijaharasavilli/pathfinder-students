@@ -71,6 +71,13 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
               },
             },
             {
+              // Our fonts and paper-map artwork: rarely change, so show the saved copy and refresh it quietly.
+              urlPattern: ({ url }) =>
+                url.origin === self.location.origin && /^\/(art|fonts)\//.test(url.pathname),
+              handler: "StaleWhileRevalidate",
+              options: { cacheName: "pf-art", expiration: { maxEntries: 40 } },
+            },
+            {
               urlPattern: ({ request, url }) =>
                 request.mode === "navigate" && !url.pathname.startsWith("/~oauth"),
               handler: "NetworkFirst",

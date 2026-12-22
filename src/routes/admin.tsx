@@ -82,7 +82,7 @@ function Gate({ uid, email }: { uid: string | null; email: string | null }) {
       <div className="relative w-full max-w-[420px]">
         <span className="grid size-12 place-items-center rounded-[16px] bg-ember/15 text-ember"><Lock className="size-5" /></span>
         <MonoLabel className="mt-6 block">— PathFinder admin</MonoLabel>
-        <RevealText lines={["Admin", "access."]} className="mt-3 font-display text-[56px] font-semibold leading-[0.95] tracking-[-0.03em]" />
+        <RevealText lines={["Admin", "access."]} className="mt-3 font-display text-[56px] font-semibold leading-[1.06] tracking-[-0.03em]" />
         {!uid ? (
           <>
             <p className="mt-4 text-[15px] text-muted-foreground">Sign in with your admin Google account.</p>
@@ -164,7 +164,7 @@ function AdminApp({ role, onLock }: { role: AdminRole; onLock: () => void }) {
         <header className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
           <div className="min-w-0">
             <MonoLabel>— {admin ? "Admin" : "Teacher"} / {current.label}</MonoLabel>
-            <h1 className="mt-2 font-display text-[40px] font-semibold leading-[0.95] tracking-[-0.03em] lg:text-[64px]">{current.label}</h1>
+            <h1 className="mt-2 font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.03em] lg:text-[64px]">{current.label}</h1>
           </div>
           <button type="button" onClick={() => setMenu(true)} className="grid size-12 place-items-center rounded-full border border-border bg-surface lg:hidden" aria-label="Open admin menu"><Menu className="size-5" /></button>
         </header>

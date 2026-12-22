@@ -34,7 +34,7 @@ export function ResearchImport() {
       <p className="flex items-center gap-2 text-[16px] font-semibold"><ClipboardPaste className="size-4 text-ember" />Paste research results</p>
       <p className="mt-1 max-w-[70ch] text-[13.5px] text-muted-foreground">Paste the JSON or the line format from Gemini/ChatGPT. Start/end times and Part 2 are kept. Check first — nothing is saved until you press Apply.</p>
       <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
-        — Main videos filled: {Object.entries(cov).map(([l, n]) => `${l} ${n}/${TOPICS.length}`).join(" · ")}
+        Main videos filled: {Object.entries(cov).map(([l, n]) => `${l} ${n}/${TOPICS.length}`).join(" · ")}
       </p>
       <details className="mt-2 rounded-[12px] border border-border p-3">
         <summary className="cursor-pointer text-[13.5px] font-semibold">Missing videos · {missing.reduce((n, g) => n + g.topics.length, 0)} topics</summary>

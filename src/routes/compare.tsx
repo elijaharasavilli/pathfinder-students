@@ -61,7 +61,7 @@ function Compare() {
     <AppFrame>
       <ScreenTop label="— Compare" />
       <div className="flex flex-1 flex-col px-6 pb-10 pt-8">
-        <RevealText lines={["Two paths,", "side by side."]} className="display-hero text-[48px]" lineClassName={(i) => (i === 1 ? "text-muted-foreground" : "")} />
+        <RevealText lines={["Two paths,", "side by side."]} className="display-hero text-[48px]" lineClassName={(i) => (i === 1 ? "text-ember-line" : "")} />
         <div className="mt-8 grid grid-cols-2 gap-3">
           {[a, b].map((r, i) => (
             <motion.div key={r.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.48, ease: ease.enter, delay: i * 0.08 }}

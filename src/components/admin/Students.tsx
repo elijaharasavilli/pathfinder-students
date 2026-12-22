@@ -185,7 +185,7 @@ function PromptAccessControl({ uid, daysDone }: { uid: string; daysDone: number 
           </button>
         ))}
       </div>
-      <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">— Now: {mode === null ? "loading…" : status}</p>
+      <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground">Now: {mode === null ? "loading…" : status}</p>
     </div>
   );
 }

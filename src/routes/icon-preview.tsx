@@ -52,7 +52,7 @@ function IconPreview() {
     <main className="min-h-dvh bg-background px-5 pb-16 pt-[max(env(safe-area-inset-top),32px)]">
       <div className="mx-auto max-w-[1100px]">
         <MonoLabel>— App icon · {UPLOADED_ICON ? "uploaded icon in use" : "our SVG in use"}</MonoLabel>
-        <RevealText lines={["One path.", "Every size."]} className="mt-3 font-display text-[56px] font-semibold leading-[0.95] tracking-[-0.03em] md:text-[96px]" />
+        <RevealText lines={["One path.", "Every size."]} className="mt-3 font-display text-[56px] font-semibold leading-[1.06] tracking-[-0.03em] md:text-[96px]" />
         <div className="mt-10 grid gap-5">
           <Row title="Our SVG icon (default)" note="Circle tiles use the maskable version, so round Android icons never cut the path's tail." src="/icon-512.png" roundSrc="/icon-maskable-512.png" />
           <Row title="Uploaded bold 3D icon" note={UPLOADED_ICON ? "Your uploaded image." : "The 3D icon image hasn't been received yet: the two uploads were design screenshots. Attach the icon to compare it here."} src={UPLOADED_ICON} />

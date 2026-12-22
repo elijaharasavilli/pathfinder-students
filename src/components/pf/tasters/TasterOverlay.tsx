@@ -28,7 +28,7 @@ export function TasterOverlay({ type, onClose, onFeedback }: { type: TypeId | nu
           initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 40 }} transition={{ duration: dur.large, ease: ease.enter }}>
           <div className="mx-auto w-full max-w-[480px] px-6 pb-10 pt-[max(env(safe-area-inset-top),20px)]">
             <div className="flex items-center justify-between">
-              <span className="mono-label" style={{ color: t.color }}>— Try it · 2 min · {t.name}</span>
+              <span className="mono-label" style={{ color: t.color }}>Try it · 2 min · {t.name}</span>
               <button type="button" aria-label="Close" onClick={onClose} className="grid size-12 place-items-center rounded-full border border-border"><X className="size-[18px]" /></button>
             </div>
             <div className="mt-6"><Body onDone={() => { setDone(true); vibrate([10, 30, 14]); }} /></div>

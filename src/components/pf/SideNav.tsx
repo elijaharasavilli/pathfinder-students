@@ -40,7 +40,7 @@ export function SideNav() {
     <nav aria-label="Main menu" className="fixed inset-y-0 left-0 z-40 hidden w-[240px] flex-col border-r border-border bg-background/95 p-5 backdrop-blur lg:flex">
       <Link to="/home" className="flex items-center gap-2.5 px-2">
         <img src="/icon.svg" alt="" className="size-8 rounded-[10px]" />
-        <span className="font-display text-[19px] font-semibold tracking-[-0.02em]">PathFinder</span>
+        <span className="font-body text-[20px] font-bold">PathFinder</span>
       </Link>
       <ul className="mt-10 flex flex-col gap-1">
         {ITEMS.map((t) => {
@@ -56,7 +56,7 @@ export function SideNav() {
           );
         })}
       </ul>
-      <p className="mt-auto px-2 text-[12px] leading-relaxed text-muted-foreground">Tip: PathFinder works best installed on your phone too.</p>
+      <p className="mt-auto px-2 text-[14px] leading-relaxed text-muted-foreground">Tip: PathFinder works best installed on your phone too.</p>
     </nav>
   );
 }

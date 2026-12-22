@@ -38,7 +38,7 @@ function PrivacyPage() {
   return (
     <main className="mx-auto min-h-dvh max-w-[720px] px-6 pb-16 pt-12">
       <MonoLabel>— Privacy</MonoLabel>
-      <h1 className="mt-3 font-display text-[40px] font-semibold leading-[1] tracking-[-0.02em]">Your data, in plain words.</h1>
+      <h1 className="mt-3 font-display text-[40px] font-semibold leading-[1.06] tracking-[-0.02em]">Your data, in plain words.</h1>
       <p className="mt-3 text-[13px] text-muted-foreground">Version 1.0 · Last updated December 2026</p>
       {SECTIONS.map((s) => (
         <section key={s.h} className="mt-8">

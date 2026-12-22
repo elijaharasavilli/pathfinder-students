@@ -77,7 +77,7 @@ export function RankHeader({ count, max, helper }: { count: number; max: number;
   return (
     <div className="flex flex-col gap-1">
       <span className="mono-label text-muted-foreground">
-        — <span className="tabular-nums">{count}</span> selected · up to {max}
+        <span className="tabular-nums">{count}</span> selected · up to {max}
       </span>
       {helper && <span className="text-[13px] text-muted-foreground">{helper}</span>}
     </div>
@@ -91,7 +91,7 @@ export function SwapPill({ show, onSwap, className }: { show: boolean; onSwap: (
         <motion.button
           type="button" onClick={onSwap} whileTap={press}
           initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} transition={spring.bouncy}
-          className={cn("inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-border bg-raised px-3 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] edge-highlight", className)}
+          className={cn("whitespace-nowrap inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-border bg-raised px-3 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] edge-highlight", className)}
         >
           Swap 1 <ArrowLeftRight className="size-3.5" /> 2
         </motion.button>

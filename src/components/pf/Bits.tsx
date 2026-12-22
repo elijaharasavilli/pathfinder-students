@@ -1,12 +1,28 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Moon, Sun } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Children, useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/context/app-store";
 import { cn } from "@/lib/utils";
 import { fadeVariants, pageVariants, spring } from "@/lib/motion";
 
+/** Labels are written as "— Today": the dash is decoration, so it is dropped when shown. */
+const withoutDash = (children: ReactNode) => Children.toArray(children).map((c, i) => (i === 0 && typeof c === "string" ? c.replace(/^— /, "") : c));
+
 export function MonoLabel({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("mono-label text-muted-foreground", className)}>{children}</span>;
+  return <span className={cn("mono-label text-muted-foreground", className)}>{withoutDash(children)}</span>;
+}
+
+/** The small paper flag that marks today. */
+export function FlagTag({ children, className }: { children: ReactNode; className?: string }) {
+  return <span className={cn("flag-tag", className)}>{children}</span>;
+}
+
+/** The cut-paper mountain. Decoration only, so screen readers skip it. */
+export function Mountain({ className, priority }: { className?: string; priority?: boolean }) {
+  return (
+    <img src="/art/mountain-sm.webp" srcSet="/art/mountain-sm.webp 900w, /art/mountain.webp 1760w" sizes="(min-width: 1024px) 880px, 450px" width={1760} height={1443}
+      alt="" aria-hidden draggable={false} loading={priority ? "eager" : "lazy"} className={cn("pointer-events-none select-none", className)} />
+  );
 }
 
 export function Skeleton({ className }: { className?: string }) {

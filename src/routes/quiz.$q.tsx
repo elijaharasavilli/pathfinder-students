@@ -65,7 +65,7 @@ function Quiz() {
         {q === "intro" ? (
           <div className="flex flex-1 flex-col px-6 pb-8 pt-12">
             <MonoLabel>— Help me decide</MonoLabel>
-            <RevealText lines={["Not sure what", "to do? That's", "completely normal."]} className="display-hero mt-4 text-[44px]" lineClassName={(i) => (i === 2 ? "text-ember-gradient" : "")} />
+            <RevealText lines={["Not sure what", "to do? That's", "completely normal."]} className="display-hero mt-4 text-[44px]" lineClassName={(i) => (i === 2 ? "text-ember-line" : "")} />
             <p className="mt-6 text-[16px] leading-relaxed text-muted-foreground">Answer like you would on a normal day. We'll show you the kinds of work you might enjoy.</p>
             <MonoLabel className="mt-6 block">12 everyday questions · about 3 minutes · no right or wrong answers</MonoLabel>
             <div className="mt-auto pt-10"><Button className="w-full" icon={<ArrowRight className="size-4" />} onClick={() => go(1)}>Let's begin</Button></div>

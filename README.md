@@ -19,8 +19,8 @@
 
 ## Demo
 https://github.com/user-attachments/assets/d13aee0a-0d68-4e9c-b97-a315fe4003d9
-![Home, AI interview, interview score and roadmap](docs/screens-1.jpg)
-![Ask Bunny, ATS resume, verifiable certificate and videos in four languages](docs/screens-2.jpg)
+![Landing page, home, roadmap and a day's lesson](docs/screens-1.jpg)
+![Career hub, ATS resume builder, growth tree and the video plan](docs/screens-2.jpg)
 
 ## The problem
 
@@ -72,7 +72,7 @@ flowchart LR
 | Voice | Web Speech API for speaking answers and listening to questions |
 | App | PWA with a service worker (vite-plugin-pwa / Workbox), installable on Android, iOS and desktop |
 | Hosting | Vercel (app), Cloudflare Workers (Bunny AI) |
-| Quality | Vitest + Testing Library (349 tests), ESLint, Prettier, GitHub Actions |
+| Quality | Vitest + Testing Library (362 tests), ESLint, Prettier, GitHub Actions |
 | Tooling | Bun, Vite 8, nitro |
 
 ## Run it locally
@@ -101,7 +101,7 @@ Set `ALLOWED_ORIGINS` in `wrangler.toml` to the sites allowed to call it. The wo
 ## Testing
 
 ```bash
-bun run test         # 349 tests across the plan engine, scoring, parsers and UI
+bun run test         # 362 tests across the plan engine, scoring, parsers and UI
 bun run lint
 ```
 

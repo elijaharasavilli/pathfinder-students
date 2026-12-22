@@ -56,7 +56,7 @@ function VideoStep({ onDone }: { onDone: () => void }) {
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid h-full place-items-center overflow-y-auto bg-background/95 px-5 py-8 backdrop-blur">
       <div className="w-full max-w-[420px]">
         <MonoLabel className="block text-center">— Welcome to PathFinder</MonoLabel>
-        <h2 className="mt-2 text-center font-display text-[32px] font-semibold leading-[1] tracking-[-0.02em]">{state === "none" ? "Let's take a quick tour." : "Watch this first."}</h2>
+        <h2 className="mt-2 text-center font-display text-[32px] font-semibold leading-[1.06] tracking-[-0.02em]">{state === "none" ? "Let's take a quick tour." : "Watch this first."}</h2>
         {state !== "none" ? (
           <div className="relative mt-5 overflow-hidden rounded-[24px] border border-border bg-black">
             <video ref={ref} src={GUIDE_VIDEO} playsInline preload="auto" className="aspect-[9/16] max-h-[62dvh] w-full object-contain"

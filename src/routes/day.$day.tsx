@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Copy, ExternalLink, Flag, HelpCircle, Lock, Timer, X, Upload, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MonoLabel } from "@/components/pf/Bits";
+import { FlagTag, MonoLabel } from "@/components/pf/Bits";
 import { BottomSheet } from "@/components/pf/BottomSheet";
 import { Button } from "@/components/pf/Button";
 import { TaskRow, TopicVideos } from "@/components/pf/LearnBits";
@@ -73,6 +73,7 @@ function DayPage() {
   const tasks = dayTasks(day.kind);
   const topics = day.topicIds.map((id) => topicById(id)).filter((t): t is Topic => !!t);
   const topic = topics[active] ?? topics[0];
+  const titleLines = wrapWords(topic ? topic.title : dayTitle(day), 16);
   /** Video completes when a video is opened; quiz only when passed. */
   const markVideo = () => { if (isCurrent) markVideoOpened(day.n); };
 
@@ -83,12 +84,13 @@ function DayPage() {
       animate={origin && !reduced ? { clipPath: `circle(150% at ${origin.x}px ${origin.y}px)` } : { opacity: 1 }}
       transition={{ duration: dur.cinematic * 0.7, ease: ease.enter }}
     >
+      <div className="absolute inset-0 bg-grid" />
       <div className="absolute inset-x-0 top-0 h-[360px] bg-ember-halo opacity-70" />
       <div className="relative mx-auto flex w-full max-w-[480px] flex-col pb-36 md:max-w-[720px] lg:max-w-[860px]">
-        <ScreenTop label={`— Day ${day.n} / ${plan.length}`} onBack={() => void navigate({ to: "/roadmap" })} />
+        <ScreenTop label={`Day ${day.n} / ${plan.length}`} right={<FlagTag>Day {day.n} / {plan.length}</FlagTag>} onBack={() => void navigate({ to: "/roadmap" })} />
         <div className="px-6 pt-8">
           <MonoLabel>Day {day.n} · {role?.name ?? ""} · {topic?.minutes ?? day.minutes} min</MonoLabel>
-          <RevealText key={topic?.id ?? day.n} lines={wrapWords(topic ? topic.title : dayTitle(day), 14)} className="display-hero mt-3 text-[44px] leading-[0.98]" />
+          <RevealText key={topic?.id ?? day.n} lines={titleLines} className="display-hero mt-3 text-[56px] lg:text-[88px]" lineClassName={(i) => (i > 0 && i === titleLines.length - 1 ? "text-ember-line" : "")} />
           {day.kind === "revision" && <p className="mt-3 text-[15px] text-xp">Revision day · {learn.weak.length ? "your weak topics first" : "this week's topics"}</p>}
           {topic && <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground"><span className="text-foreground">Why it matters: </span>{topic.why}</p>}
 
@@ -318,7 +320,7 @@ function MiniQuiz({ topic, onPass }: { topic: Topic; onPass: (score: number) => 
       <AnimatePresence mode="wait">
         {!finished && q ? (
           <motion.div key={i} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: dur.medium, ease: ease.enter }}>
-            <p className="mt-3 text-[16px] font-semibold leading-snug">{q.q}</p>
+            <p className="mt-3 font-display text-[24px] font-semibold leading-[1.12]">{q.q}</p>
             <div className="mt-4 flex flex-col gap-2">
               {q.options.map((o, k) => {
                 const state = picked === null ? "idle" : k === q.answer ? "right" : k === picked ? "wrong" : "dim";

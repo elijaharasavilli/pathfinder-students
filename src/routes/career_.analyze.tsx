@@ -322,7 +322,7 @@ function FastTrack() {
             return <Pill key={id} active={on} onClick={() => setPicked(on ? chosen.filter((x) => x !== id) : [...chosen, id])}>{on && <Check className="size-3.5" />}{skillById(id)?.name ?? id}</Pill>;
           })}
         </div>
-        <p className="mt-3 font-mono text-[12px] uppercase tracking-[0.12em] text-ember">— {chosen.length} skill{chosen.length === 1 ? "" : "s"} · saves ~{saved} day{saved === 1 ? "" : "s"}</p>
+        <p className="mt-3 font-mono text-[12px] uppercase tracking-[0.12em] text-ember">{chosen.length} skill{chosen.length === 1 ? "" : "s"} · saves ~{saved} day{saved === 1 ? "" : "s"}</p>
         <Button className="mt-3 w-full" onClick={apply} disabled={!chosen.length} icon={<Zap className="size-4" />}>Update my roadmap</Button>
         <p className="mt-4 text-[13px] text-muted-foreground">Not sure? Let an AI test you first — 3 questions per skill, then it tells you what to skip.</p>
         <div className="mt-2"><AiHandoff prompt={skillCheckPrompt(learner, found.map((id) => skillById(id)?.name ?? id))} label="Copy skill-check prompt" /></div>

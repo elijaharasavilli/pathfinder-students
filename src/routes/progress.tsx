@@ -92,7 +92,7 @@ function ProgressPage() {
         </section>
 
         <section className="relative z-10 -mt-8 flex flex-col px-6 pb-16 md:mt-0 md:justify-center md:py-16 md:px-0">
-          <RevealText lines={["Your tree grows", "every day you learn."]} className="display-hero text-[44px] md:text-[64px]" lineClassName={(i) => (i === 1 ? "text-muted-foreground" : "")} />
+          <RevealText lines={["Your tree grows", "every day you learn."]} className="display-hero text-[44px] md:text-[64px]" lineClassName={(i) => (i === 1 ? "text-ember-line" : "")} />
 
           {main && (
             <div className="mt-8 rounded-[20px] border border-border bg-surface p-4 edge-highlight">
@@ -159,7 +159,7 @@ function ProgressPage() {
           <motion.div initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: dur.large, ease: ease.enter }}
             className="mt-10 rounded-[20px] border border-border p-6 edge-highlight bg-ember-halo">
             <MonoLabel>— Tomorrow</MonoLabel>
-            <p className="mt-3 font-display text-[30px] font-semibold leading-[1] tracking-[-0.03em]">{progress.tomorrowTopic}</p>
+            <p className="mt-3 font-display text-[30px] font-semibold leading-[1.06] tracking-[-0.03em]">{progress.tomorrowTopic}</p>
             <p className="mt-4 text-[15px] text-muted-foreground">See you tomorrow. Your tree is waiting.</p>
           </motion.div>
 

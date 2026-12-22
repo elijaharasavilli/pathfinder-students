@@ -53,7 +53,7 @@ export function VideoManager() {
   return (
     <div className="space-y-4">
       <Panel label="Coverage" right={<span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">All languages {covAll.filled} / {covAll.total}</span>}>
-        <p className="font-mono text-[12px] uppercase tracking-[0.12em]">— {cov.filled} / {cov.total} topics filled · {role.name} · {VIDEO_LANGUAGES.find((l) => l.id === lang)?.label}</p>
+        <p className="font-mono text-[12px] uppercase tracking-[0.12em]">{cov.filled} / {cov.total} topics filled · {role.name} · {VIDEO_LANGUAGES.find((l) => l.id === lang)?.label}</p>
         <ProgressBar value={cov.total ? cov.filled / cov.total : 0} className="mt-3 h-1" />
         <div className="mt-4 flex flex-wrap gap-2">
           <Button variant="secondary" icon={<Download className="size-4" />} onClick={exportJson} className="px-4">Export JSON</Button>

@@ -48,7 +48,7 @@ function RecapPage() {
 
   const cards: ReactNode[] = [
     <Card key="days" label={`— Week ${String(week).padStart(2, "0")} · Recap`}>
-      <RevealText lines={["Your week,", "wrapped."]} className="display-hero text-[60px]" lineClassName={(i) => (i === 1 ? "text-ember-gradient" : "")} />
+      <RevealText lines={["Your week,", "wrapped."]} className="display-hero text-[60px]" lineClassName={(i) => (i === 1 ? "text-ember-line" : "")} />
       <div className="mt-10"><StatNumber value={done.length} suffix={` / ${days.length || WEEK_LEN}`} caption="Days completed" numberClassName="text-[88px]" /></div>
     </Card>,
     <Card key="min" label="— Time invested">
@@ -74,7 +74,7 @@ function RecapPage() {
       <p className="mt-4 text-[17px] text-muted-foreground">{learn.doneCount} days of leaves so far.</p>
     </Card>,
     <Card key="next" label="— Next">
-      <RevealText lines={[`Week ${week + 1}`, "starts now."]} className="display-hero text-[64px]" lineClassName={(i) => (i === 1 ? "text-ember-gradient" : "")} />
+      <RevealText lines={[`Week ${week + 1}`, "starts now."]} className="display-hero text-[64px]" lineClassName={(i) => (i === 1 ? "text-ember-line" : "")} />
       <Button className="mt-10 w-full" onClick={() => void navigate({ to: "/home" })}>Let's go</Button>
     </Card>,
   ];
