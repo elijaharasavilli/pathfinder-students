@@ -18,6 +18,32 @@ const b64urlJson = <T,>(s: string): T => JSON.parse(new TextDecoder().decode(b64
 
 export class AuthError extends Error {}
 
+/**
+ * Google's public sign-in keys, kept in memory.
+ * - A failed download is never cached (before, one bad answer broke every sign-in for an hour).
+ * - A token signed with a key we don't have yet means Google just rotated: get the keys again,
+ *   at most once a minute so a fake token can't make us hammer Google.
+ */
+export function keyStore(download: () => Promise<{ keys: unknown; maxAge: number }>, now: () => number = Date.now) {
+  let cache: { keys: Jwk[]; until: number; at: number } | null = null;
+  return {
+    async get(): Promise<Jwk[]> {
+      if (cache && cache.until > now()) return cache.keys;
+      const { keys, maxAge } = await download();
+      if (!Array.isArray(keys) || keys.length === 0) throw new Error("Google sign-in keys unavailable");
+      const age = Number.isFinite(maxAge) ? Math.min(Math.max(maxAge, 60), 86_400) : 3600;
+      cache = { keys: keys as Jwk[], until: now() + age * 1000, at: now() };
+      return cache.keys;
+    },
+    /** Forget the keys if they are more than a minute old. True = worth trying again. */
+    refreshIfOld(): boolean {
+      if (cache && now() - cache.at < 60_000) return false;
+      cache = null;
+      return true;
+    },
+  };
+}
+
 /** Throws AuthError unless the token is a valid, unexpired Firebase ID token for this project. */
 export async function verifyFirebaseToken(token: string, projectId: string, getKeys: () => Promise<Jwk[]>, nowSec = Math.floor(Date.now() / 1000)): Promise<FirebaseClaims> {
   const parts = token.split(".");

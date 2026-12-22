@@ -8,7 +8,7 @@
  *   GET  /health                             → { ok: true }
  * Every request (except /health) needs "Authorization: Bearer <Firebase ID token>".
  */
-import { cleanInterview, combineSingles, interviewPrompt, parseInterview, parseSingle, singleAnswerPrompt, checkPrompt, emailVerified, parseVerdict, AuthError, clampLimit, cleanHistory, dayKey, DEFAULT_LIMIT, isQuotaError, MODELS, MODEL_CHOICES, modelOrder, pickStyle, replyText, systemPrompt, userKey, verifyFirebaseToken, type BunnyContext, type Jwk } from "./core";
+import { keyStore, cleanInterview, combineSingles, interviewPrompt, parseInterview, parseSingle, singleAnswerPrompt, checkPrompt, emailVerified, parseVerdict, AuthError, clampLimit, cleanHistory, dayKey, DEFAULT_LIMIT, isQuotaError, MODELS, MODEL_CHOICES, modelOrder, pickStyle, replyText, systemPrompt, userKey, verifyFirebaseToken, type BunnyContext, type Jwk } from "./core";
 
 interface KV {
   get(key: string): Promise<string | null>;
@@ -23,14 +23,23 @@ interface Env {
 }
 
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
-let keyCache: { keys: Jwk[]; until: number } | null = null;
-async function googleKeys(): Promise<Jwk[]> {
-  if (keyCache && keyCache.until > Date.now()) return keyCache.keys;
+const googleKeys = keyStore(async () => {
   const res = await fetch(JWKS_URL);
-  const { keys } = (await res.json()) as { keys: Jwk[] };
+  if (!res.ok) throw new Error(`Google keys HTTP ${res.status}`);
+  const body = (await res.json()) as { keys?: unknown };
   const maxAge = Number(/max-age=(\d+)/.exec(res.headers.get("cache-control") ?? "")?.[1] ?? 3600);
-  keyCache = { keys, until: Date.now() + maxAge * 1000 };
-  return keys;
+  return { keys: body.keys, maxAge };
+});
+const getKeys = (): Promise<Jwk[]> => googleKeys.get();
+
+/** Checks the Firebase sign-in token. If Google just changed its keys, tries once more with fresh keys. */
+async function verifyToken(token: string, projectId: string) {
+  try {
+    return await verifyFirebaseToken(token, projectId, getKeys);
+  } catch (e) {
+    if (e instanceof AuthError && e.message === "unknown key" && googleKeys.refreshIfOld()) return verifyFirebaseToken(token, projectId, getKeys);
+    throw e;
+  }
 }
 
 function cors(req: Request, env: Env): Record<string, string> {
@@ -74,7 +83,7 @@ export default {
     const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     let uid: string;
     let verified = false;
-    try { const claims = await verifyFirebaseToken(token, env.FIREBASE_PROJECT_ID, googleKeys); uid = claims.sub; verified = emailVerified(claims); }
+    try { const claims = await verifyToken(token, env.FIREBASE_PROJECT_ID); uid = claims.sub; verified = emailVerified(claims); }
     catch (e) { return json({ code: "signin", error: e instanceof AuthError ? e.message : "auth failed" }, 401, h); }
     // Chat and practice checks need a verified email (stops fake accounts using up the free daily pool).
     if ((path === "/chat" || path === "/check" || path === "/interview") && !verified) return json({ code: "verify-email" }, 403, h);

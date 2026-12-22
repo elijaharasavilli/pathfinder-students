@@ -134,3 +134,7 @@ I prototyped the first UI screens with [Lovable](https://lovable.dev), then took
 [GitHub](https://github.com/elijaharasavilli)
 
 PathFinder is free for every student.
+
+## License
+
+All rights reserved. You can read the code and run it to learn from it, but not copy or reuse it without asking. See [LICENSE](LICENSE).
