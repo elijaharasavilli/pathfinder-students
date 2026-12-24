@@ -5,10 +5,11 @@
  *   POST /limit  { limit?, model? }          → { limit, model }                (admins only)
  *   POST /check  { task, work, language? }   → { verdict, feedback, remaining }  (practice check)
  *   POST /interview { role, items, language? } → { items, technical, communication, problem, good, improve, remaining }
+ *   POST /questions { job }                  → { title, questions, remaining }  (5 interview questions from a job post)
  *   GET  /health                             → { ok: true }
  * Every request (except /health) needs "Authorization: Bearer <Firebase ID token>".
  */
-import { keyStore, cleanInterview, combineSingles, interviewPrompt, parseInterview, parseSingle, singleAnswerPrompt, checkPrompt, emailVerified, parseVerdict, AuthError, clampLimit, cleanHistory, dayKey, DEFAULT_LIMIT, isQuotaError, MODELS, MODEL_CHOICES, modelOrder, pickStyle, replyText, systemPrompt, userKey, verifyFirebaseToken, type BunnyContext, type Jwk } from "./core";
+import { keyStore, cleanInterview, combineSingles, interviewPrompt, parseInterview, parseSingle, cleanJob, questionsPrompt, parseQuestions, singleAnswerPrompt, checkPrompt, emailVerified, parseVerdict, AuthError, clampLimit, cleanHistory, dayKey, DEFAULT_LIMIT, isQuotaError, MODELS, MODEL_CHOICES, modelOrder, pickStyle, replyText, systemPrompt, userKey, verifyFirebaseToken, type BunnyContext, type Jwk } from "./core";
 
 interface KV {
   get(key: string): Promise<string | null>;
@@ -86,7 +87,7 @@ export default {
     try { const claims = await verifyToken(token, env.FIREBASE_PROJECT_ID); uid = claims.sub; verified = emailVerified(claims); }
     catch (e) { return json({ code: "signin", error: e instanceof AuthError ? e.message : "auth failed" }, 401, h); }
     // Chat and practice checks need a verified email (stops fake accounts using up the free daily pool).
-    if ((path === "/chat" || path === "/check" || path === "/interview") && !verified) return json({ code: "verify-email" }, 403, h);
+    if ((path === "/chat" || path === "/check" || path === "/interview" || path === "/questions") && !verified) return json({ code: "verify-email" }, 403, h);
 
     if (path === "/chat" && req.method === "POST") {
       const limit = await currentLimit(env);
@@ -189,6 +190,28 @@ export default {
           }
           return done(combineSingles(singles));
         } catch (e) { console.warn(`bunny: single scoring failed on ${model}`, String(e)); if (isQuotaError(e)) return json({ code: "resting" }, 503, h); }
+      }
+      return json({ code: "busy" }, 502, h);
+    }
+
+    // Interview questions from a job post: counts as one Bunny message.
+    if (path === "/questions" && req.method === "POST") {
+      const limit = await currentLimit(env);
+      const key = userKey(uid);
+      const used = Number((await env.BUNNY.get(key)) ?? 0);
+      if (used >= limit) return json({ code: "daily-limit", limit, remaining: 0 }, 429, h);
+      let body: { job?: unknown };
+      try { body = await req.json(); } catch { return json({ code: "bad-request" }, 400, h); }
+      const job = cleanJob(body.job);
+      if (!job) return json({ code: "bad-request" }, 400, h);
+      const p = questionsPrompt(job);
+      const input = { messages: [{ role: "system", content: p.system }, { role: "user", content: p.user }], max_tokens: 600, temperature: 0.4 };
+      for (const model of modelOrder(await currentModel(env))) {
+        try {
+          const out = parseQuestions(replyText(await env.AI.run(model, input)));
+          if (out) { await saveCount(env, key, used + 1); return json({ ...out, remaining: Math.max(0, limit - used - 1) }, 200, h); }
+          console.warn(`bunny: questions unreadable on ${model}`);
+        } catch (e) { console.warn(`bunny: questions failed on ${model}`, String(e)); if (isQuotaError(e)) return json({ code: "resting" }, 503, h); }
       }
       return json({ code: "busy" }, 502, h);
     }

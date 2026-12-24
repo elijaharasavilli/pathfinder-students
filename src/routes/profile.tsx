@@ -1,3 +1,4 @@
+import { DEMO_USER } from "@/lib/demo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { ArrowLeftRight, Briefcase, Check, ChevronRight, Download, Compass, Feather, FileText, LogOut, ShieldCheck, Sparkles, Trash2, UserX, Volume2 } from "lucide-react";
@@ -204,12 +205,12 @@ function ProfilePage() {
         )}
         <button type="button" onClick={() => void signOutNow()} className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-t border-border text-left">
           <LogOut className="size-[18px] text-muted-foreground" />
-          <span className="min-w-0"><span className="block text-[15px] font-semibold">Sign out</span>{user?.email && <span className="block truncate text-[12px] text-muted-foreground">{user.email}</span>}</span>
+          <span className="min-w-0"><span className="block text-[15px] font-semibold">{user === DEMO_USER ? "Leave the example" : "Sign out"}</span>{user?.email && <span className="block truncate text-[12px] text-muted-foreground">{user.email}</span>}</span>
         </button>
         <button type="button" onClick={() => setResetOpen(true)} className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-t border-border text-left text-ember">
           <Trash2 className="size-[18px]" /><span className="text-[15px] font-semibold">Reset progress</span>
         </button>
-        {user && (
+        {user && user !== DEMO_USER && (
           <button type="button" onClick={() => setDeleteOpen(true)} className="grid min-h-[52px] w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-t border-border text-left text-ember">
             <UserX className="size-[18px]" /><span className="text-[15px] font-semibold">Delete my account</span>
           </button>

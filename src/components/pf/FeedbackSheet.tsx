@@ -1,3 +1,4 @@
+import { isDemo } from "@/lib/demo";
 import { useRouterState } from "@tanstack/react-router";
 import { Loader2, MessageSquareHeart, Send } from "lucide-react";
 import { useState } from "react";
@@ -36,7 +37,7 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
   const hint = FEEDBACK_KINDS.find((k) => k.id === kind)!.hint;
 
   const send = async () => {
-    if (!user) { setErr("Please sign in to send feedback."); return; }
+    if (!user || isDemo()) { setErr("Please sign in to send feedback."); return; }
     const sent = load<string[]>("feedbackSent", []);
     if (!underDailyCap(sent, todayKey())) { setErr("Thanks! You've sent a lot today — please send more tomorrow."); return; }
     const f = makeFeedback(kind, text, path, profile.name);

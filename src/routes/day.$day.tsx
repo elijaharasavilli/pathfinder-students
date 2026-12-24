@@ -1,3 +1,4 @@
+import { isDemo } from "@/lib/demo";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Copy, ExternalLink, Flag, HelpCircle, Lock, Timer, X, Upload, Sparkles } from "lucide-react";
@@ -170,7 +171,7 @@ function PracticeBox({ day, topic, task, skillId, skill, roleName, isCurrent, do
     const r = await bunnyCheck(task, saved.text, language);
     setChecking(false);
     if (r.ok) setSubmissionCheck(day, { verdict: r.verdict, feedback: r.feedback, at: new Date().toISOString() });
-    else setErr(r.code === "verify-email" ? "Verify your email first (open Bunny to resend the link), then check again." : r.code === "daily-limit" ? "You've used today's Bunny messages. Try the check tomorrow." : r.code === "resting" ? "Bunny is resting till 5:30 AM. Try the check later." : "Bunny couldn't check it right now. Please try again.");
+    else setErr(isDemo() ? "Bunny checks work for students with a free account." : r.code === "verify-email" ? "Verify your email first (open Bunny to resend the link), then check again." : r.code === "daily-limit" ? "You've used today's Bunny messages. Try the check tomorrow." : r.code === "resting" ? "Bunny is resting till 5:30 AM. Try the check later." : "Bunny couldn't check it right now. Please try again.");
   };
   const language = videoLanguageById(preferences.videoLanguages[0] ?? "en")?.label;
   const prompt = practicePrompt({ task, topic, skill, roleName, language });

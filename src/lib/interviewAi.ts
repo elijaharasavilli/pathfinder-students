@@ -5,12 +5,13 @@
 import type { InterviewQ, QGroup } from "@/data/interview";
 import type { InterviewScores } from "./bunny";
 
-export type AiKind = "mixed" | "technical" | "practical" | "hr";
+export type AiKind = "mixed" | "technical" | "practical" | "hr" | "job";
 export const AI_KINDS: { id: AiKind; label: string; hint: string }[] = [
   { id: "mixed", label: "Mixed", hint: "Like a real interview: basics, practical and HR" },
   { id: "technical", label: "Technical", hint: "Core concepts for your role" },
   { id: "practical", label: "Practical", hint: "How you would build, fix or decide" },
   { id: "hr", label: "HR", hint: "About you, teamwork and goals" },
+  { id: "job", label: "From a job post", hint: "Paste a real job post and practise for exactly that job" },
 ];
 export const AI_QUESTIONS = 5;
 export const MAX_AI_ANSWER = 1500;
@@ -64,5 +65,6 @@ export const AI_ERROR: Record<string, string> = {
   signin: "Please sign in again to use the AI interview.",
   "verify-email": "Verify your email first (check your inbox), then try again.",
   busy: "Bunny is busy right now. Tap Try again in a moment.",
+  demo: "Bunny scores with a free AI, so this last step needs a free account. Your answers stay here. To see a finished result, go back and open Asha's interview.",
   network: "No internet connection. Your answers are saved — tap Try again when you're back online.",
 };

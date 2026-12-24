@@ -1,3 +1,4 @@
+import { isDemo } from "@/lib/demo";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, ArrowUpRight, Mic, MicOff, RotateCcw, Square, Trash2, Volume2, X } from "lucide-react";
@@ -233,10 +234,10 @@ export default function BunnyChat({ open, onClose }: { open: boolean; onClose: (
                 <div className="mt-4 rounded-[18px] border border-border bg-surface p-4 text-center">
                   {resting && <div className="flex justify-center"><BunnyPose pose="sleep" size={84} /></div>}
                   <p className="mt-1 text-[15px] font-semibold">
-                    {problem === "daily-limit" ? "You've used today's Bunny messages" : problem === "resting" ? "Bunny is resting till 5:30 AM 😴" : problem === "signin" ? "Please sign in again" : problem === "network" ? "No internet connection" : "Bunny is a bit busy"}
+                    {problem === "daily-limit" ? "You've used today's Bunny messages" : problem === "resting" ? "Bunny is resting till 5:30 AM 😴" : problem === "signin" ? (isDemo() ? "Bunny answers students with an account" : "Please sign in again") : problem === "network" ? "No internet connection" : "Bunny is a bit busy"}
                   </p>
                   <p className="mt-1 text-[13px] text-muted-foreground">
-                    {resting ? "Continue now in a free AI app — copy this ready-made question:" : problem === "signin" ? "Your session expired. Sign out and sign in again from Profile." : "Please try again in a moment."}
+                    {resting ? "Continue now in a free AI app — copy this ready-made question:" : problem === "signin" ? isDemo() ? "It's free. Leave the example and sign up to talk with Bunny." : "Your session expired. Sign out and sign in again from Profile." : "Please try again in a moment."}
                   </p>
                   {resting && <div className="mt-3"><CopyButton text={fallbackPrompt(lastQuestion, context, learner.videoLanguages)} label="Copy question for ChatGPT / Gemini / Claude" className="w-full" /></div>}
                   {(problem === "busy" || problem === "network") && lastQuestion && (

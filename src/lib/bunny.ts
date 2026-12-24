@@ -3,6 +3,7 @@
  * so only signed-in students can use the free daily AI allowance.
  */
 import { getFirebase } from "./firebase";
+import { isDemo } from "./storage";
 import { HONESTY_RULES, languageRule } from "./masterPrompt";
 
 export const BUNNY_URL = "https://pathfinder-bunny.elijaharasavilli.workers.dev";
@@ -14,6 +15,7 @@ export type BunnyResult =
   | { ok: false; code: "daily-limit" | "resting" | "signin" | "busy" | "network" | "verify-email" };
 
 async function token(): Promise<string | null> {
+  if (isDemo()) return null; // the example student has no account
   try { return (await getFirebase().auth.currentUser?.getIdToken()) ?? null; } catch { return null; }
 }
 
@@ -199,6 +201,30 @@ export async function bunnyCheck(task: string, work: string, language: string | 
 }
 
 export const VERDICT_LABEL: Record<Verdict, string> = { complete: "Looks complete", partial: "Partly done", mismatch: "Doesn't match the task" };
+
+/* ---------- interview questions from a job post ---------- */
+
+export type JobQuestions = { ok: true; title: string; questions: string[] } | { ok: false; code: "daily-limit" | "resting" | "signin" | "busy" | "network" | "verify-email" };
+
+/** Bunny reads a job post and writes five questions for it. Uses one daily Bunny message. Never throws. */
+export async function bunnyQuestions(job: string, fetchImpl: typeof fetch = fetch): Promise<JobQuestions> {
+  const t = await token();
+  if (!t) return { ok: false, code: "signin" };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30_000);
+  try {
+    const res = await fetchImpl(`${BUNNY_URL}/questions`, { method: "POST", signal: ctrl.signal, headers: { "Content-Type": "application/json", Authorization: `Bearer ${t}` }, body: JSON.stringify({ job }) });
+    const data = (await res.json().catch(() => ({}))) as { title?: unknown; questions?: unknown; code?: string };
+    if (res.ok && Array.isArray(data.questions) && data.questions.length === 5 && data.questions.every((q) => typeof q === "string")) {
+      return { ok: true, title: typeof data.title === "string" ? data.title : "", questions: data.questions as string[] };
+    }
+    if (res.status === 429) return { ok: false, code: "daily-limit" };
+    if (res.status === 503) return { ok: false, code: "resting" };
+    if (res.status === 401) return { ok: false, code: "signin" };
+    if (res.status === 403 && data.code === "verify-email") return { ok: false, code: "verify-email" };
+    return { ok: false, code: "busy" };
+  } catch { return { ok: false, code: "network" }; } finally { clearTimeout(timer); }
+}
 
 /* ---------- AI mock interview ---------- */
 

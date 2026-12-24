@@ -3,6 +3,7 @@ import type { User } from "firebase/auth";
 import { completeRedirectSignIn, watchAuth } from "@/lib/auth";
 import { checkIsAdmin } from "@/lib/adminCloud";
 import { checkIsTeacher } from "@/lib/teachers";
+import { DEMO_USER, isDemo } from "@/lib/demo";
 import { watchMyAccess, type AccessMode } from "@/lib/promptAccess";
 
 /**
@@ -30,6 +31,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [promptMode, setPromptMode] = useState<AccessMode>("auto");
 
   useEffect(() => {
+    if (isDemo()) { // the example student: no account and no online services
+      setUser(DEMO_USER); setIsAdmin(false); setIsTeacher(false); setReady(true);
+      return undefined;
+    }
     // Firebase only runs in the browser: start it here, never during server rendering.
     let alive = true;
     let stop = () => {};
@@ -61,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Live access updates: when the admin unlocks prompts, the student's app unlocks instantly.
   useEffect(() => {
-    if (!user) { setPromptMode("auto"); return undefined; }
+    if (!user || user === DEMO_USER) { setPromptMode("auto"); return undefined; }
     try { return watchMyAccess(user.uid, setPromptMode); } catch { return undefined; }
   }, [user]);
 

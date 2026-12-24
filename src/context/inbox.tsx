@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useApp } from "@/context/app-store";
 import { useAuth } from "@/context/auth";
 import { popupFor, unreadCount, visibleFor, watchAnnouncements, type Announcement } from "@/lib/announcements";
+import { isDemo } from "@/lib/demo";
 import { trackOf } from "@/lib/flow";
 
 type Inbox = { visible: Announcement[]; unread: number; popup: Announcement | null; markRead: (ids: string[]) => void };
@@ -14,7 +15,7 @@ export function InboxProvider({ children }: { children: ReactNode }) {
   const [all, setAll] = useState<Announcement[]>([]);
 
   useEffect(() => {
-    if (!user) { setAll([]); return undefined; }
+    if (!user || isDemo()) { setAll([]); return undefined; }
     try { return watchAnnouncements(setAll); } catch { return undefined; }
   }, [user]);
 

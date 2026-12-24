@@ -10,6 +10,7 @@ import {
   createCloudSaver, decideInitial, getDeviceId, loadCloudState, shouldApplyRemote, stableStringify, watchCloudState, writeCloud,
   type CloudSaver, type StudentSummary,
 } from "@/lib/cloudSync";
+import { DEMO_UID, endDemo, isDemo } from "@/lib/demo";
 import { isOnboarded } from "@/lib/flow";
 import { clear, load, save } from "@/lib/storage";
 
@@ -91,6 +92,7 @@ export function CloudSync() {
 
     skipNext.current = true;
     if (!uid) { setSynced("signed-out"); return; }
+    if (uid === DEMO_UID) { setSynced(uid); return; } // example student: nothing goes online
     setSynced(null);
 
     const owner = load<string | null>("owner", null);
@@ -225,6 +227,7 @@ export function useSignOut() {
   const { clearAll } = useApp();
   const navigate = useNavigate();
   return useCallback(async () => {
+    if (isDemo()) { endDemo("/"); return; }
     try { await activeSaver?.flush(); } catch { /* keep going */ }
     stopCloud();
     await signOut();

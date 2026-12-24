@@ -22,6 +22,8 @@ https://github.com/user-attachments/assets/d13aee0a-0d68-4e9c-b97-a315fe4003d9
 ![Home, AI interview, interview score and roadmap](docs/screens-1.jpg)
 ![Ask Bunny, ATS resume, verifiable certificate and videos in four languages](docs/screens-2.jpg)
 
+**Look around first:** open the app and tap **Try it without an account**. You are Asha, an example student on day 10. Her data lives in that browser tab only and nothing is written online.
+
 ## The problem
 
 Most students ask the same two questions: *what should I learn*, and *am I ready for interviews?* What they get instead is random YouTube videos, no plan, and nobody checking their work. Teachers can't see who is falling behind until it's too late.
@@ -35,7 +37,8 @@ Most students ask the same two questions: *what should I learn*, and *am I ready
 | **One day = 3 steps:** watch the useful part of a video, pass a quick quiz, submit your practice | **Practice review:** check and comment on submitted work |
 | **Videos in English, Telugu, Tamil or Hindi** | **Feedback inbox and announcements** |
 | **Bunny, the AI tutor:** explains in your own style, even Tenglish | **Charts:** role popularity, video languages, weekly active students |
-| **AI interview:** Bunny asks 5 questions (typed or spoken) and scores technical knowledge, communication and problem solving out of 10 | |
+| **AI interview:** Bunny asks 5 questions (typed or spoken) and scores technical knowledge, communication and problem solving out of 10 | **Try it without an account:** one tap opens the real app as an example student |
+| **Interview from a job post:** paste a real post and practise for exactly that job. Bunny writes the questions; if it can't, they come from the question bank, picked by the skills in the post | |
 | **Career proof:** ATS-ready resume, public portfolio, certificates anyone can verify, interview question bank, aptitude sets | |
 | **Works like an app:** installable PWA, offline-friendly, phone-first with a full laptop layout | |
 
@@ -72,7 +75,7 @@ flowchart LR
 | Voice | Web Speech API for speaking answers and listening to questions |
 | App | PWA with a service worker (vite-plugin-pwa / Workbox), installable on Android, iOS and desktop |
 | Hosting | Vercel (app), Cloudflare Workers (Bunny AI) |
-| Quality | Vitest + Testing Library (358 tests), ESLint, Prettier, GitHub Actions |
+| Quality | Vitest + Testing Library (368 tests), ESLint, Prettier, GitHub Actions |
 | Tooling | Bun, Vite 8, nitro |
 
 ## Run it locally
@@ -101,7 +104,7 @@ Set `ALLOWED_ORIGINS` in `wrangler.toml` to the sites allowed to call it. The wo
 ## Testing
 
 ```bash
-bun run test         # 358 tests across the plan engine, scoring, parsers and UI
+bun run test         # 368 tests across the plan engine, scoring, parsers and UI
 bun run lint
 ```
 

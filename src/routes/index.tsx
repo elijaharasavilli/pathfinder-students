@@ -6,6 +6,7 @@ import { Button } from "@/components/pf/Button";
 import { ThemeToggle } from "@/components/pf/Bits";
 import { FoldedWeek, GrowingTree, LandingHeadline, LandingTitle, LanguageRow, Mountain, PaperEdge, RoleSignpost } from "@/components/pf/LandingBits";
 import { OWNER_NAME } from "@/lib/brand";
+import { startDemo } from "@/lib/demo";
 import { dur, ease } from "@/lib/motion";
 import { ROLES } from "@/data/roles";
 import { VIDEO_LANGUAGES } from "@/data/languages";
@@ -67,6 +68,7 @@ function Welcome() {
           </motion.div>
           <motion.div {...fadeUp(0.8)} className="flex flex-col gap-3 md:items-start">
             <Button className="min-h-[60px] w-full text-[17px] md:w-auto md:text-[19px] md:px-10" icon={<ArrowRight className="size-5" />} onClick={start}>Get started</Button>
+            <button type="button" onClick={() => startDemo()} className="min-h-[52px] rounded-full border border-foreground/30 px-8 text-[16px] font-semibold transition-colors hover:border-foreground">Try it without an account</button>
             <button type="button" onClick={signIn} className="min-h-12 text-[16px] font-semibold underline underline-offset-[6px]">I already have an account</button>
           </motion.div>
         </div>

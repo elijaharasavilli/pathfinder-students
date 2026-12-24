@@ -25,6 +25,7 @@ import { BottomNav } from "../components/pf/BottomNav";
 import { LaunchScreen, PwaLayer } from "../components/pf/PwaBits";
 import { ErrorReporter } from "../components/pf/ErrorReporter";
 import { QuizNudge } from "../components/pf/QuizNudge";
+import { DemoBar } from "../components/pf/DemoBar";
 
 function NotFoundComponent() {
   return (
@@ -155,6 +156,7 @@ function RootComponent() {
           <CloudSync />
           <LaunchScreen />
           <PwaLayer />
+          <DemoBar />
           <Outlet />
           <RouteGuard />
           <BottomNav />

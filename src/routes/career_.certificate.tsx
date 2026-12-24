@@ -1,3 +1,4 @@
+import { isDemo } from "@/lib/demo";
 import { createFileRoute } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { Award, Loader2, Printer } from "lucide-react";
@@ -37,7 +38,7 @@ function CertificatePage() {
   }, [id]);
 
   const claim = async () => {
-    if (!user || !eligible || name.trim().length < 2) return;
+    if (!user || isDemo() || !eligible || name.trim().length < 2) return;
     setBusy(true);
     const newId = newCertId();
     try {

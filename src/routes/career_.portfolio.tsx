@@ -1,3 +1,4 @@
+import { isDemo } from "@/lib/demo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ExternalLink, Globe, Loader2, Lock } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -53,6 +54,7 @@ function PortfolioEditor() {
     const clean = slugify(slug);
     if (!validSlug(clean)) { toast.error("Use 3–30 letters, numbers or hyphens for your link."); return; }
     if (!user) return;
+    if (isDemo()) { toast("Sign up free to publish your own page."); return; }
     setBusy(true);
     try {
       await publishPortfolio(clean, doc);

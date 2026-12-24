@@ -7,13 +7,16 @@ import { Card, fireConfetti, Pill, ScoreRing } from "@/components/pf/CareerBits"
 import { useApp } from "@/context/app-store";
 import { videoLanguageById } from "@/data/languages";
 import type { InterviewQ } from "@/data/interview";
-import { bunnyInterview } from "@/lib/bunny";
+import { bunnyInterview, bunnyQuestions } from "@/lib/bunny";
+import { isDemo } from "@/lib/demo";
+import { bankSet, jobQuestions, MAX_JOB, MIN_JOB, readJobPost } from "@/lib/jobPost";
 import { addAiMock, AI_ERROR, AI_KINDS, AI_QUESTIONS, aiTrend, makeAiMock, MAX_AI_ANSWER, pickAiSet, scoreWord, type AiKind, type AiMock } from "@/lib/interviewAi";
 import { dur, ease, spring, vibrate } from "@/lib/motion";
 import { canListen, canSpeak, listen, micErrorText, speak, stopSpeaking } from "@/lib/speech";
 import { cn } from "@/lib/utils";
 
-type Stage = { s: "setup" } | { s: "ask"; set: InterviewQ[]; i: number; answers: string[]; kind: AiKind } | { s: "scoring"; set: InterviewQ[]; answers: string[]; kind: AiKind; error: string | null } | { s: "result"; mock: AiMock };
+/** `job`: the title of the job post, when the interview is made from one. */
+type Stage = { s: "setup" } | { s: "ask"; set: InterviewQ[]; i: number; answers: string[]; kind: AiKind; job?: string } | { s: "scoring"; set: InterviewQ[]; answers: string[]; kind: AiKind; job?: string; error: string | null } | { s: "result"; mock: AiMock };
 
 /** Bunny interviews the student: 5 questions, typed or spoken answers, scored out of 10 each. */
 export function AiInterview({ qs, roleId, roleName }: { qs: InterviewQ[]; roleId: string; roleName: string }) {
@@ -22,19 +25,45 @@ export function AiInterview({ qs, roleId, roleName }: { qs: InterviewQ[]; roleId
   const language = videoLanguageById(langId)?.label;
   const [kind, setKind] = useState<AiKind>("mixed");
   const [stage, setStage] = useState<Stage>({ s: "setup" });
+  const [post, setPost] = useState("");
+  const [reading, setReading] = useState(false);
+  const [jobNote, setJobNote] = useState("");
   const history = (career.aiMocks ?? []).filter((m) => m.roleId === roleId);
-  useEffect(() => () => stopSpeaking(), []);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; stopSpeaking(); }; }, []);
+
+  /** Five questions from the pasted job post: written by Bunny, or from the question bank when Bunny can't. */
+  const startJob = async () => {
+    const read = readJobPost(post);
+    setReading(true);
+    setJobNote("");
+    const r = await bunnyQuestions(post.slice(0, MAX_JOB));
+    setReading(false);
+    if (!alive.current) return;
+    const written = r.ok ? jobQuestions(r.questions, roleId) : [];
+    if (r.ok && written.length === AI_QUESTIONS) {
+      setStage({ s: "ask", set: written, i: 0, answers: written.map(() => ""), kind: "job", job: r.title || read?.roleName || roleName });
+      return;
+    }
+    if (!read) { setJobNote("This doesn't look like a job post yet. Paste the whole text, with the job title and the skills."); return; }
+    const set = bankSet(read);
+    setJobNote(`${isDemo() ? "With an account Bunny writes new questions from the post. Here they" : "Bunny couldn't write new questions now, so these"} come from PathFinder's ${read.roleName} questions${read.skills.length ? `, picked for ${read.skills.slice(0, 3).map((s) => s.word).join(", ")}` : ""}.`);
+    setStage({ s: "ask", set, i: 0, answers: set.map(() => ""), kind: "job", job: read.roleName });
+  };
 
   const start = () => {
+    if (kind === "job") { void startJob(); return; }
+    setJobNote("");
     const set = pickAiSet(qs, kind);
     if (!set.length) return;
     setStage({ s: "ask", set, i: 0, answers: set.map(() => ""), kind });
   };
 
-  const score = async (set: InterviewQ[], answers: string[], k: AiKind) => {
-    setStage({ s: "scoring", set, answers, kind: k, error: null });
-    const r = await bunnyInterview(roleName, set.map((q, i) => ({ question: q.question, answer: answers[i] ?? "" })), language);
-    if (!r.ok) { setStage({ s: "scoring", set, answers, kind: k, error: AI_ERROR[r.code] ?? AI_ERROR["busy"]! }); return; }
+  const score = async (set: InterviewQ[], answers: string[], k: AiKind, job?: string) => {
+    const base = { s: "scoring" as const, set, answers, kind: k, ...(job ? { job } : {}) };
+    setStage({ ...base, error: null });
+    const r = await bunnyInterview(job ?? roleName, set.map((q, i) => ({ question: q.question, answer: answers[i] ?? "" })), language);
+    if (!r.ok) { setStage({ ...base, error: AI_ERROR[isDemo() ? "demo" : r.code] ?? AI_ERROR["busy"]! }); return; }
     const mock = makeAiMock(roleId, k, set, answers, r);
     updateCareer((c) => ({ ...c, aiMocks: addAiMock(c.aiMocks, mock) }));
     vibrate([20, 40, 20]);
@@ -42,10 +71,10 @@ export function AiInterview({ qs, roleId, roleName }: { qs: InterviewQ[]; roleId
     setStage({ s: "result", mock });
   };
 
-  if (stage.s === "ask") return <Ask key={stage.i} stage={stage} langId={langId} onAnswer={(text) => {
+  if (stage.s === "ask") return <Ask key={stage.i} stage={stage} note={stage.kind === "job" ? jobNote : ""} langId={langId} onAnswer={(text) => {
     const answers = stage.answers.map((a, j) => (j === stage.i ? text : a));
     if (stage.i + 1 < stage.set.length) setStage({ ...stage, i: stage.i + 1, answers });
-    else void score(stage.set, answers, stage.kind);
+    else void score(stage.set, answers, stage.kind, stage.job);
   }} />;
 
   if (stage.s === "scoring") return (
@@ -60,7 +89,7 @@ export function AiInterview({ qs, roleId, roleName }: { qs: InterviewQ[]; roleId
         <>
           <p className="font-display text-[22px] font-semibold">Couldn't score yet</p>
           <p className="mt-2 text-[14px] text-muted-foreground">{stage.error}</p>
-          <Button className="mt-5 w-full" onClick={() => void score(stage.set, stage.answers, stage.kind)} icon={<RotateCcw className="size-4" />}>Try again</Button>
+          <Button className="mt-5 w-full" onClick={() => void score(stage.set, stage.answers, stage.kind, stage.job)} icon={<RotateCcw className="size-4" />}>Try again</Button>
           <Button variant="ghost" className="mt-2 w-full" onClick={() => setStage({ s: "setup" })}>Back</Button>
         </>
       )}
@@ -80,13 +109,23 @@ export function AiInterview({ qs, roleId, roleName }: { qs: InterviewQ[]; roleId
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Interview type">
         {AI_KINDS.map((k) => (
           <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} onClick={() => setKind(k.id)}
-            className={cn("rounded-[16px] border p-3 text-left", kind === k.id ? "border-ember bg-ember/10" : "border-border bg-surface")}>
+            className={cn("rounded-[16px] border p-3 text-left", k.id === "job" && "col-span-2", kind === k.id ? "border-ember bg-ember/10" : "border-border bg-surface")}>
             <span className="block text-[15px] font-semibold">{k.label}</span>
             <span className="mt-0.5 block text-[12px] leading-snug text-muted-foreground">{k.hint}</span>
           </button>
         ))}
       </div>
-      <Button className="mt-5 w-full" onClick={start} icon={<Sparkles className="size-4" />}>Start AI interview</Button>
+      {kind === "job" && (
+        <div className="mt-4">
+          <label htmlFor="job-post" className="mb-2 block"><MonoLabel>— The job post</MonoLabel></label>
+          <textarea id="job-post" value={post} onChange={(e) => { setPost(e.target.value.slice(0, MAX_JOB)); setJobNote(""); }} rows={7}
+            placeholder="Paste the whole post here: title, what you will do, skills they want."
+            className="w-full resize-y rounded-[16px] border border-border bg-surface p-4 text-[15px] leading-relaxed outline-none focus:border-ember" />
+          {jobNote && <p role="status" className="mt-2 text-[13px] text-xp">{jobNote}</p>}
+        </div>
+      )}
+      <Button className="mt-5 w-full" onClick={start} disabled={reading || (kind === "job" && post.trim().length < MIN_JOB)} icon={reading ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}>{reading ? "Bunny is reading the post…" : kind === "job" ? "Make my interview" : "Start AI interview"}</Button>
+      {kind === "job" && post.trim().length < MIN_JOB && <p className="mt-2 text-center text-[12px] text-muted-foreground">Paste the full post to start. Writing the questions uses 1 more Bunny message.</p>}
       {history.length > 0 && (
         <section className="mt-8">
           <MonoLabel className="mb-3 flex items-center gap-1.5"><History className="size-3.5" />— Your AI interviews</MonoLabel>
@@ -106,7 +145,7 @@ export function AiInterview({ qs, roleId, roleName }: { qs: InterviewQ[]; roleId
   );
 }
 
-function Ask({ stage, langId, onAnswer }: { stage: Extract<Stage, { s: "ask" }>; langId: string; onAnswer: (text: string) => void }) {
+function Ask({ stage, note, langId, onAnswer }: { stage: Extract<Stage, { s: "ask" }>; note: string; langId: string; onAnswer: (text: string) => void }) {
   const q = stage.set[stage.i]!;
   const [text, setText] = useState(stage.answers[stage.i] ?? "");
   const [listening, setListening] = useState(false);
@@ -131,7 +170,8 @@ function Ask({ stage, langId, onAnswer }: { stage: Extract<Stage, { s: "ask" }>;
 
   return (
     <div>
-      <MonoLabel className="mb-3 block">— Question {stage.i + 1} / {stage.set.length}</MonoLabel>
+      <MonoLabel className="mb-3 block">— Question {stage.i + 1} / {stage.set.length}{stage.job && ` · ${stage.job}`}</MonoLabel>
+      {note && stage.i === 0 && <p className="mb-4 rounded-[14px] bg-xp/10 p-3 text-[13px] leading-relaxed">{note}</p>}
       <div className="mb-4 h-[3px] overflow-hidden rounded-full bg-foreground/10"><motion.div className="h-full origin-left bg-ember" animate={{ scaleX: (stage.i + 1) / stage.set.length }} transition={{ duration: 0.5, ease: ease.move }} /></div>
       <AnimatePresence mode="wait">
         <motion.div key={q.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: dur.medium, ease: ease.enter }}>
