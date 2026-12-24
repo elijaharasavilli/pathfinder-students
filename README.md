@@ -18,7 +18,9 @@
 </div>
 
 ## Demo
-https://github.com/user-attachments/assets/d13aee0a-0d68-4e9c-b97-a315fe4003d9
+
+https://github.com/user-attachments/assets/48209a45-2e99-4357-97d8-bac34f1499be
+
 ![Home, AI interview, interview score and roadmap](docs/screens-1.jpg)
 ![Ask Bunny, ATS resume, verifiable certificate and videos in four languages](docs/screens-2.jpg)
 
